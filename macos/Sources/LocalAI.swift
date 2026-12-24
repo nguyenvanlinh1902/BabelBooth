@@ -1,0 +1,170 @@
+import AVFoundation
+import Foundation
+
+/// Dịch (envit5) và giọng Việt (VieNeu-TTS) chạy offline trong một tiến trình Python phụ
+/// (xem Resources/ai_helper.py).
+@MainActor
+final class LocalAI: ObservableObject {
+    enum State { case missing, loading, ready, failed }
+    struct TranslationFailed: LocalizedError {
+        var errorDescription: String? { "bộ dịch trên máy gặp lỗi" }
+    }
+    struct Preset: Identifiable, Hashable {
+        let id: String
+        let label: String
+        let lang: Lang
+    }
+
+    static let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("TA-TV/voice")
+
+    @Published private(set) var state: State = .missing
+    @Published private(set) var presets: [Preset] = []
+
+    enum ListenEvent { case listening, sentence(String, Lang), language(String), failed(String) }
+    var onListen: ((ListenEvent) -> Void)?
+
+    private let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
+    private var process: Process?
+    private var input: FileHandle?
+    private var streams: [Int32: AsyncStream<AVAudioPCMBuffer>.Continuation] = [:]
+    private var translations: [Int32: CheckedContinuation<String, Error>] = [:]
+    private var nextID: Int32 = 0
+
+    func start(helper: URL?) {
+        let python = Self.directory.appendingPathComponent(".venv/bin/python")
+        guard process == nil, let helper, FileManager.default.isExecutableFile(atPath: python.path) else { return }
+        // Tiến trình phụ chết giữa chừng không được kéo app chết theo khi ghi vào pipe.
+        signal(SIGPIPE, SIG_IGN)
+
+        let process = Process()
+        let stdin = Pipe(), stdout = Pipe()
+        process.executableURL = python
+        process.arguments = ["-I", helper.path]
+        process.environment = ProcessInfo.processInfo.environment.merging([
+            "HF_HOME": Self.directory.appendingPathComponent("models").path,
+            "HF_HUB_OFFLINE": "1",
+        ]) { $1 }
+        process.standardInput = stdin
+        process.standardOutput = stdout
+        process.standardError = FileHandle.nullDevice
+        do { try process.run() } catch {
+            state = .failed
+            return
+        }
+        self.process = process
+        input = stdin.fileHandleForWriting
+        state = .loading
+
+        let output = stdout.fileHandleForReading
+        Thread.detachNewThread { [weak self] in
+            while let header = Self.read(8, from: output) {
+                let id = header.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 0, as: Int32.self) }
+                let size = header.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 4, as: Int32.self) }
+                guard let body = Self.read(Int(size), from: output) else { break }
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.receive(id, body) } }
+            }
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.closed() } }
+        }
+    }
+
+    /// Trả về nil nếu chưa sẵn sàng, để nơi gọi dùng giọng Apple.
+    func speak(_ text: String, voice: String, lang: Lang) -> AsyncStream<AVAudioPCMBuffer>? {
+        let (stream, continuation) = AsyncStream<AVAudioPCMBuffer>.makeStream()
+        guard let id = send(["op": "speak", "text": text, "voice": voice, "lang": lang.rawValue]) else { return nil }
+        streams[id] = continuation
+        return stream
+    }
+
+    func translate(_ text: String, from source: Lang) async throws -> String {
+        try await withCheckedThrowingContinuation { continuation in
+            guard let id = send(["op": "translate", "text": text, "source": source.rawValue]) else {
+                continuation.resume(throwing: TranslationFailed())
+                return
+            }
+            translations[id] = continuation
+        }
+    }
+
+    /// Chỉ những tiếng này được dịch, tiếng khác nghe thấy thì bỏ qua.
+    func setLanguages(_ langs: [Lang]) { _ = send(["op": "languages", "codes": langs.map(\.rawValue)]) }
+
+    /// Bật/tắt nghe liên tục. Lần bật đầu mất vài giây để nạp model.
+    func listen(_ on: Bool) { _ = send(["op": "listen", "on": on]) }
+
+    func feed(_ pcm: Data) { _ = send(["op": "audio", "pcm": pcm.base64EncodedString()]) }
+
+    private func receiveListen(_ body: Data) {
+        guard let info = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else { return }
+        if let text = info["text"] as? String, let lang = Lang(rawValue: info["lang"] as? String ?? "") {
+            onListen?(.sentence(text, lang))
+        }
+        if let code = info["language"] as? String { onListen?(.language(code)) }
+        if let error = info["error"] as? String { onListen?(.failed(error)) }
+        if info["listening"] != nil { onListen?(.listening) }
+    }
+
+    /// Đợi nạp xong. `false` nếu chưa cài hoặc bị lỗi.
+    func waitUntilReady() async -> Bool {
+        for await value in $state.values where value != .loading { return value == .ready }
+        return false
+    }
+
+    /// Phản hồi được xử lý trên main thread nên luôn tới sau khi nơi gọi đã đăng ký id.
+    private func send(_ request: [String: Any]) -> Int32? {
+        guard state == .ready, let input else { return nil }
+        nextID += 1
+        var request = request
+        request["id"] = Int(nextID)
+        guard var data = try? JSONSerialization.data(withJSONObject: request) else { return nil }
+        data.append(0x0A)
+        do { try input.write(contentsOf: data) } catch { return nil }
+        return nextID
+    }
+
+    private func receive(_ id: Int32, _ body: Data) {
+        if id == -1 {
+            let info = try? JSONSerialization.jsonObject(with: body) as? [String: [[String: String]]]
+            presets = (info?["voices"] ?? []).compactMap { item in
+                guard let id = item["id"], let label = item["label"], let lang = Lang(rawValue: item["lang"] ?? "") else { return nil }
+                return Preset(id: id, label: label, lang: lang)
+            }
+            state = .ready
+        } else if id == -2 {
+            receiveListen(body)
+        } else if let translation = translations.removeValue(forKey: id) {
+            if let text = String(data: body, encoding: .utf8), !text.isEmpty {
+                translation.resume(returning: text)
+            } else {
+                translation.resume(throwing: TranslationFailed())
+            }
+        } else if body.isEmpty {
+            streams.removeValue(forKey: id)?.finish()
+        } else if let stream = streams[id] {
+            let frames = body.count / 4
+            guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)),
+                  let target = buffer.floatChannelData else { return }
+            buffer.frameLength = AVAudioFrameCount(frames)
+            body.withUnsafeBytes { UnsafeMutableRawPointer(target[0]).copyMemory(from: $0.baseAddress!, byteCount: frames * 4) }
+            stream.yield(buffer)
+        }
+    }
+
+    private func closed() {
+        state = .failed
+        streams.values.forEach { $0.finish() }
+        streams.removeAll()
+        translations.values.forEach { $0.resume(throwing: TranslationFailed()) }
+        translations.removeAll()
+        input = nil
+    }
+
+    nonisolated private static func read(_ count: Int, from handle: FileHandle) -> Data? {
+        var data = Data()
+        while data.count < count {
+            guard let part = try? handle.read(upToCount: count - data.count), !part.isEmpty else { return nil }
+            data.append(part)
+        }
+        return data
+    }
+}

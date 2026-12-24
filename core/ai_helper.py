@@ -1,0 +1,258 @@
+"""Tiến trình phụ của TA-TV, dùng chung cho macOS và Windows: nghe tiếng Anh và tiếng Việt (Parakeet), dịch Anh ↔ Việt (envit5) và đọc
+tiếng Việt (VieNeu-TTS), tiếng Anh (Kokoro), đều offline.
+
+stdin : mỗi dòng một JSON
+        {"id": int, "op": "speak", "text": str, "voice": str, "lang": "en" | "vi"}
+        {"id": int, "op": "translate", "text": str, "source": "en" | "vi"}
+        {"op": "listen", "on": bool}
+        {"op": "languages", "codes": ["en", "vi"]}   chỉ dịch các tiếng này
+        {"op": "audio", "pcm": base64 của mẫu int16 mono 16 kHz}
+stdout: các khung [int32 id][int32 số byte][dữ liệu], little-endian. Số byte = 0: hết yêu cầu.
+        id = -1: JSON báo sẵn sàng kèm danh sách giọng.
+        id = -2: JSON từ phần nghe: {"listening": true}, {"text": câu, "lang": mã}, {"language": mã} hoặc {"error": str}.
+        speak: mẫu float32 mono 48 kHz. translate: bản dịch UTF-8 (không có khung dữ liệu nếu lỗi).
+Tự thoát khi app đóng stdin.
+"""
+import base64
+import gc
+import json
+import os
+import queue
+import re
+import struct
+import sys
+import threading
+import unicodedata
+
+# Thư viện có thể print ra stdout, nên giữ stdout thật cho giao thức và đẩy phần còn lại sang stderr.
+out = os.fdopen(os.dup(1), "wb", buffering=0)
+os.dup2(2, 1)
+
+
+# ONNX Runtime và Hugging Face mặc định gửi thống kê sử dụng; phải tắt trước khi nạp chúng.
+os.environ["ORT_DISABLE_TELEMETRY"] = "1"
+os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
+
+lock = threading.Lock()
+# Chạy với -I nên thư mục chứa script không tự có trong sys.path.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+TRANSLATOR = ("luigi000/envit5-translation-ct2-int8", "f68ae0e2639dacde555fe91a36b74d662848d681")
+IDLE_UNLOAD = 120  # không đọc tiếng Anh chừng này giây thì trả RAM của giọng Anh
+TOKENIZER = "VietAI/envit5-translation"
+ENGLISH_VOICE = ("csukuangfj/kokoro-multi-lang-v1_0", "f7b96bb6bef5c5da4d3aa4f4e0498fbbf62dc78b")
+# Số thứ tự của giọng trong Kokoro v1.0.
+ENGLISH_SPEAKERS = {
+    "af_heart": (3, "Heart — Nữ · Mỹ · Ấm, tự nhiên"),
+    "af_bella": (2, "Bella — Nữ · Mỹ"),
+    "am_michael": (16, "Michael — Nam · Mỹ"),
+    "am_puck": (18, "Puck — Nam · Mỹ · Nhanh"),
+}
+
+
+def send(request_id, payload=b""):
+    data = memoryview(struct.pack("<ii", request_id, len(payload)) + payload)
+    with lock:
+        while data:
+            data = data[out.write(data):]
+
+
+def log(error):
+    print(f"helper: {error!r}", file=sys.stderr, flush=True)
+
+
+def load_translator():
+    import ctranslate2
+    from huggingface_hub import hf_hub_download, snapshot_download
+    from tokenizers import Tokenizer
+
+    repo, revision = TRANSLATOR
+    model = ctranslate2.Translator(
+        snapshot_download(repo, revision=revision), device="cpu", compute_type="int8", intra_threads=4
+    )
+    tokenizer = Tokenizer.from_file(hf_hub_download(TOKENIZER, "tokenizer.json"))
+
+    def translate(text, source):
+        # Luôn dịch từng câu: đưa nhiều câu một lượt thì model hay bỏ sót câu sau.
+        parts = [part.strip() for part in re.split(r"(?<=[.!?…])\s+|\n+", text) if part.strip()]
+        batch = [tokenizer.encode(f"{source}: {part}").tokens for part in parts]
+        results = model.translate_batch(batch, beam_size=2, max_decoding_length=256, repetition_penalty=1.1)
+        # Ghép thẳng từ token: đổi qua id của tokenizer sẽ làm hỏng vài chữ có dấu.
+        decoded = (
+            unicodedata.normalize("NFC", "".join(r.hypotheses[0]).replace("▁", " ").replace("<unk>", ""))
+            for r in results
+        )
+        # Model luôn mở đầu bằng "en:" hoặc "vi:", đôi khi ghi sai mã.
+        lines = (re.sub(r"^\s*(en|vi)\s*:\s*(-\s+)?", "", line).strip() for line in decoded)
+        return " ".join(keep_ending(part, line) for part, line in zip(parts, lines))
+
+    return translate
+
+
+def keep_ending(source, translated):
+    """Giữ dấu cuối của câu gốc, vì giọng đọc lên xuống theo dấu câu.
+
+    Model hay đổi dấu phẩy giữa câu thành dấu chấm, làm giọng hạ xuống như đã hết ý.
+    """
+    if translated and source[-1] in ",?!":
+        return translated.rstrip(" .,;:?!…") + source[-1]
+    return translated
+
+
+def load_english_voice():
+    import sherpa_onnx
+    from huggingface_hub import snapshot_download
+
+    repo, revision = ENGLISH_VOICE
+    path = snapshot_download(repo, revision=revision)
+    kokoro = sherpa_onnx.OfflineTtsKokoroModelConfig(
+        model=f"{path}/model.onnx", voices=f"{path}/voices.bin", tokens=f"{path}/tokens.txt",
+        data_dir=f"{path}/espeak-ng-data", lexicon=f"{path}/lexicon-us-en.txt",
+    )
+    model = sherpa_onnx.OfflineTtsModelConfig(kokoro=kokoro, num_threads=4)
+    return sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=model))
+
+
+def load_vietnamese_voice():
+    import onnxruntime
+    from speech import IS_APPLE
+    from vieneu import Vieneu
+
+    default_options = onnxruntime.SessionOptions
+
+    def lean_options():
+        """Đọc thẳng trọng số từ file, không chép thêm bản riêng vào RAM. Chậm hơn chút."""
+        options = default_options()
+        options.enable_cpu_mem_arena = False
+        options.add_session_config_entry("session.disable_prepacking", "1")
+        return options
+
+    # Vieneu không cho truyền SessionOptions nên phải thay tạm lúc nạp.
+    onnxruntime.SessionOptions = lean_options
+    try:
+        # Tác giả báo bản int8 có thể méo tiếng trên CPU Intel/AMD đời cũ, nên chỉ dùng cho chip Apple.
+        return Vieneu(precision="int8") if IS_APPLE else Vieneu()
+    finally:
+        onnxruntime.SessionOptions = default_options
+
+
+class VietnameseSpeaker:
+    def __init__(self):
+        self.tts = load_vietnamese_voice()
+
+    def speak(self, request):
+        return self.tts.infer_stream(request["text"], voice=request["voice"])
+
+    def unload(self):
+        """Luôn giữ sẵn vì đây là chiều dịch chính."""
+
+
+class EnglishSpeaker:
+    """Chỉ nạp khi có câu tiếng Việt đầu tiên cần đọc sang tiếng Anh."""
+
+    tts = None
+
+    def speak(self, request):
+        import numpy as np
+        import soxr
+
+        self.tts = self.tts or load_english_voice()
+        audio = self.tts.generate(request["text"], sid=ENGLISH_SPEAKERS[request["voice"]][0])
+        yield soxr.resample(np.asarray(audio.samples, dtype=np.float32), audio.sample_rate, 48_000)
+
+    def unload(self):
+        self.tts = None
+        gc.collect()
+
+
+def speak_loop(speaker, requests):
+    import numpy as np
+
+    while True:
+        try:
+            request = requests.get(timeout=IDLE_UNLOAD)
+        except queue.Empty:
+            speaker.unload()
+            continue
+        try:
+            for chunk in speaker.speak(request):
+                samples = np.asarray(chunk, dtype="<f4").reshape(-1)
+                if samples.size:
+                    send(request["id"], samples.tobytes())
+        except Exception as error:
+            log(error)
+        send(request["id"])
+
+
+def listen_loop(requests):
+    def event(**fields):
+        send(-2, json.dumps(fields).encode())
+
+    try:
+        import cabin
+
+        cabin.run(
+            requests,
+            on_ready=lambda: event(listening=True),
+            on_text=lambda text, code: event(text=text, lang=code),
+            on_language=lambda code: event(language=code),
+        )
+    except Exception as error:
+        log(error)
+        event(error=str(error))
+
+
+def main():
+    translate = load_translator()
+    translate("Hello.", "en")
+    vietnamese = VietnameseSpeaker()
+    voices = [{"label": label.replace("⭐", "").strip(), "id": name, "lang": "vi"} for label, name in vietnamese.tts.list_preset_voices()]
+    voices += [{"label": label, "id": name, "lang": "en"} for name, (_, label) in ENGLISH_SPEAKERS.items()]
+    # Lần đọc đầu chậm hơn, làm nóng trước khi báo sẵn sàng.
+    vietnamese.tts.infer("Xin chào.", voice=voices[0]["id"])
+    send(-1, json.dumps({"voices": voices}).encode())
+
+    # Đọc ở luồng riêng để câu mới vẫn được dịch trong lúc đang tạo giọng.
+    speakers = {"vi": vietnamese, "en": EnglishSpeaker()}
+    speak_requests = {code: queue.Queue() for code in speakers}
+    for code, speaker in speakers.items():
+        threading.Thread(target=speak_loop, args=(speaker, speak_requests[code]), daemon=True).start()
+
+    # Model nghe nặng nên chỉ nạp khi thực sự bật dịch cabin.
+    listen_requests = queue.Queue()
+    threading.Thread(target=listen_loop, args=(listen_requests,), daemon=True).start()
+
+    import numpy as np
+
+    while line := sys.stdin.readline():
+        request = json.loads(line)
+        if request["op"] == "audio":
+            pcm = np.frombuffer(base64.b64decode(request["pcm"]), dtype="<i2")
+            listen_requests.put(pcm.astype(np.float32) / 32768)
+            continue
+        if request["op"] == "languages":
+            listen_requests.put(set(request["codes"]))
+            continue
+        if request["op"] == "listen":
+            listen_requests.put("start" if request["on"] else "stop")
+            continue
+        if request["op"] == "speak":
+            speak_requests[request["lang"]].put(request)
+            continue
+        try:
+            send(request["id"], translate(request["text"], request["source"]).encode())
+        except Exception as error:
+            log(error)
+        send(request["id"])
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--download"]:
+        import cabin
+
+        cabin.load_models()
+        load_translator()
+        load_english_voice()
+        load_vietnamese_voice().infer("Xin chào.")
+    else:
+        main()

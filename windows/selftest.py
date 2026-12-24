@@ -1,0 +1,56 @@
+"""Kiểm tra cả chuỗi nghe → dịch → đọc bằng file WAV 16 kHz mono, không cần loa hay giao diện. Dùng trong CI.
+
+python selftest.py en.wav vi.wav
+"""
+import sys
+import time
+import wave
+
+import numpy as np
+
+from engine import DATA, Engine
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+DATA.mkdir(parents=True, exist_ok=True)
+spoken, entries, translations, errors = [], {}, {}, []
+
+
+def notify(kind, value):
+    print(f"{kind}: {value}" if kind != "voices" else f"voices: {len(value)}", flush=True)
+    if kind == "entry":
+        entries[value[0]] = value
+    elif kind == "translation":
+        translations[value[0]] = value[1]
+    elif kind == "error":
+        errors.append(value)
+
+
+opened = []
+engine = Engine(notify, {}, output=lambda samples: spoken.append(np.abs(samples).max()))
+engine.open_audio = lambda: opened.append(True)
+engine.start()
+deadline = time.time() + 180
+while not opened and not errors and time.time() < deadline:
+    time.sleep(0.1)
+assert opened, f"Không khởi động được: {errors}"
+for path in sys.argv[1:]:
+    with wave.open(path) as source:
+        assert (source.getframerate(), source.getnchannels(), source.getsampwidth()) == (16_000, 1, 2)
+        data = source.readframes(source.getnframes()) + bytes(32_000)
+    for start in range(0, len(data), 6_400):
+        engine.feed(data[start:start + 6_400])
+        time.sleep(0.2)
+time.sleep(15)
+if sys.platform == "win32":
+    import psutil
+
+    helper = psutil.Process(engine.helper.process.pid)
+    memory = sum(p.memory_full_info().uss for p in [helper, *helper.children(recursive=True)])
+    print(f"RAM của bộ AI sau khi dịch cả hai chiều: {memory >> 20} MB")
+engine.close()
+languages = {entry[1] for entry in entries.values()}
+assert languages == {"en", "vi"}, f"Chỉ nghe được {languages}"
+assert len(translations) == len(entries), "Có câu chưa được dịch"
+assert spoken and max(spoken) > 0.05, "Không có tiếng đọc"
+print(f"OK: {len(entries)} câu, {len(spoken)} đoạn âm thanh")

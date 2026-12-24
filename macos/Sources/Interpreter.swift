@@ -1,0 +1,437 @@
+import AVFoundation
+import Foundation
+import NaturalLanguage
+
+/// Đổi tiếng micro sang int16 mono 16 kHz cho bộ nghe. Tap của AVAudioEngine chạy ở thread riêng nên cần khoá.
+private final class MicrophoneFeed: @unchecked Sendable {
+    private let lock = NSLock()
+    private let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16_000, channels: 1, interleaved: true)!
+    private var converter: AVAudioConverter?
+    private var pending = Data()
+    private var paused = false
+    let onSamples: (Data) -> Void
+
+    init(onSamples: @escaping (Data) -> Void) { self.onSamples = onSamples }
+
+    func setPaused(_ value: Bool) {
+        lock.lock(); defer { lock.unlock() }
+        paused = value
+        pending.removeAll()
+    }
+
+    func append(_ buffer: AVAudioPCMBuffer) {
+        lock.lock(); defer { lock.unlock() }
+        guard !paused else { return }
+        if converter?.inputFormat != buffer.format { converter = AVAudioConverter(from: buffer.format, to: target) }
+        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * 16_000 / buffer.format.sampleRate) + 64
+        guard let converter, let output = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { return }
+        var used = false
+        converter.convert(to: output, error: nil) { _, status in
+            status.pointee = used ? .noDataNow : .haveData
+            defer { used = true }
+            return used ? nil : buffer
+        }
+        guard let samples = output.int16ChannelData?[0] else { return }
+        pending.append(Data(bytes: samples, count: Int(output.frameLength) * 2))
+        guard pending.count >= 6_400 else { return }
+        let chunk = pending
+        pending.removeAll()
+        DispatchQueue.main.async { self.onSamples(chunk) }
+    }
+}
+
+@MainActor
+final class Interpreter: ObservableObject {
+    @Published var mode = Mode(rawValue: UserDefaults.standard.string(forKey: "mode") ?? "") ?? .auto {
+        didSet {
+            UserDefaults.standard.set(mode.rawValue, forKey: "mode")
+            ai.setLanguages(mode.langs)
+        }
+    }
+    @Published var voiceMode: VoiceMode = .parallel { didSet { if isRunning, source == .microphone, oldValue != voiceMode { restart() } } }
+    /// Đang đọc bản dịch trong lúc vẫn nghe.
+    @Published private(set) var isDubbing = false
+    @Published var source = Source(rawValue: UserDefaults.standard.string(forKey: "source") ?? "") ?? .system {
+        didSet {
+            guard oldValue != source else { return }
+            UserDefaults.standard.set(source.rawValue, forKey: "source")
+            errorMessage = nil
+            if isRunning { restart() }
+        }
+    }
+    /// Âm lượng tiếng gốc trong lúc đọc bản dịch.
+    @Published var originalVolume = UserDefaults.standard.object(forKey: "originalVolume") as? Double ?? 0.2 {
+        didSet {
+            UserDefaults.standard.set(originalVolume, forKey: "originalVolume")
+            updateOriginalGain()
+        }
+    }
+    @Published private(set) var isRunning = false
+    /// Câu đang được đọc, để phụ đề khớp với giọng.
+    @Published private(set) var speakingID: UUID?
+    @Published private(set) var status = ""
+    /// Chế độ lần lượt: đang đọc nên tạm ngừng nghe micro.
+    @Published private(set) var isSpeaking = false
+    @Published private(set) var entries: [Entry] = []
+    @Published var errorMessage: String?
+
+    /// Giọng đọc của từng tiếng; rỗng là dùng giọng của macOS.
+    /// Mặc định chọn giọng nhiều ngữ điệu và nói nhanh sẵn, để đỡ phải tua nhanh.
+    @Published var voices: [Lang: String] = [
+        .vi: UserDefaults.standard.string(forKey: "vietnameseVoice") ?? "Trúc Ly",
+        .en: UserDefaults.standard.string(forKey: "englishVoice") ?? "af_heart",
+    ] {
+        didSet {
+            UserDefaults.standard.set(voices[.vi], forKey: "vietnameseVoice")
+            UserDefaults.standard.set(voices[.en], forKey: "englishVoice")
+        }
+    }
+
+    let hub = TranslationHub()
+    let ai = LocalAI()
+
+    private let engine = AVAudioEngine()
+    private lazy var microphone = MicrophoneFeed { [weak self] data in
+        MainActor.assumeIsolated { self?.ai.feed(data) }
+    }
+    private let systemAudio = SystemAudio()
+    private var session = 0
+    private let soloEngine = AVAudioEngine()
+    private let voiceTrack: VoiceTrack
+    /// Dùng khi không nghe song song: engine riêng, không đụng tới micro.
+    private let soloTrack: VoiceTrack
+    private var voiceQueue: [(text: String, lang: Lang, ready: AsyncStream<AVAudioPCMBuffer>?, queued: Date, entry: UUID?)] = []
+    /// Đọc nhanh làm mất ngữ điệu, nên chỉ nhích hơn bình thường một chút rồi tăng dần khi bị trễ.
+    private let cabinRate: Float = 1.05
+    private var voiceTask: Task<Void, Never>?
+    private var echoGuard = EchoGuard()
+    private var parallelActive = false
+    private var observers: [NSObjectProtocol] = []
+
+    init() {
+        voiceTrack = VoiceTrack(engine: engine)
+        soloTrack = VoiceTrack(engine: soloEngine)
+        soloTrack.connect()
+        ai.start(helper: Bundle.main.url(forResource: "ai_helper", withExtension: "py"))
+        // Cắm/rút tai nghe làm engine tự dừng, phải mở lại với thiết bị mới.
+        observers.append(NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.isRunning, self.source == .microphone, !self.engine.isRunning else { return }
+                self.restart()
+            }
+        })
+        observers.append(NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: soloEngine, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, !self.soloEngine.isRunning else { return }
+                self.soloTrack.stop()
+            }
+        })
+    }
+
+    // MARK: - Bật / tắt
+
+    func toggle() {
+        isRunning ? stop() : start()
+    }
+
+    func start() {
+        guard !isRunning else { return }
+        errorMessage = nil
+        isRunning = true
+        session += 1
+        let session = session
+        status = "Đang chuẩn bị, đợi vài giây…"
+        Task {
+            guard await ai.waitUntilReady() else {
+                isRunning = false
+                errorMessage = "Chưa cài bộ dịch trên máy. Chạy ./setup-ai.sh rồi mở lại app."
+                return
+            }
+            guard isRunning, session == self.session else { return }
+            ai.onListen = { [weak self] in self?.handle($0) }
+            ai.setLanguages(mode.langs)
+            ai.listen(true)
+        }
+    }
+
+    func stop() {
+        guard isRunning else { return }
+        isRunning = false
+        ai.listen(false)
+        stopDubbing()
+        systemAudio.stop()
+        closeMicrophone()
+    }
+
+    private func restart() {
+        stop()
+        start()
+    }
+
+    private func handle(_ event: LocalAI.ListenEvent) {
+        guard isRunning else { return }
+        switch event {
+        case .listening:
+            Task { source == .system ? await openSystemAudio() : await openMicrophone() }
+        case .sentence(let text, let lang):
+            // Khử vọng đôi khi để lọt giọng máy vào micro.
+            if source == .microphone, echoGuard.isEcho(text, lang: lang, from: Date().addingTimeInterval(-8), to: Date()) { return }
+            addEntry(Entry(lang: lang, text: text))
+        case .language(let code):
+            switch Lang(rawValue: code) {
+            case nil: status = "Đang nghe: không phải tiếng Anh hay tiếng Việt nên để nguyên."
+            case let lang? where !mode.langs.contains(lang): status = "Đang nghe \(lang.label), để nguyên theo chiều dịch đã chọn."
+            case let lang?: status = "Đang dịch \(lang.label) → \(lang.other.label)…"
+            }
+        case .failed(let message):
+            stop()
+            errorMessage = "Bộ nghe gặp lỗi: \(message)"
+        }
+    }
+
+    // MARK: - Âm thanh của máy
+
+    private func openSystemAudio() async {
+        // Engine phải chạy thì macOS mới biết app này là một nguồn phát, để loại nó khỏi phần thu.
+        if !soloEngine.isRunning { try? soloEngine.start() }
+        systemAudio.onSamples = { [weak self] data in
+            MainActor.assumeIsolated { self?.ai.feed(data) }
+        }
+        systemAudio.onDeviceChange = { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.isRunning, self.source == .system else { return }
+                self.stopDubbing()
+                Task { await self.openSystemAudio() }
+            }
+        }
+        updateOriginalGain()
+        let session = session
+        status = "Nếu macOS hỏi quyền ghi âm thanh hệ thống, bấm “Cho phép”."
+        do {
+            try await systemAudio.start()
+            // Người dùng đã tắt trong lúc đợi cấp quyền.
+            guard isRunning, session == self.session else {
+                if !isRunning { systemAudio.stop() }
+                return
+            }
+            status = "Đã sẵn sàng. Mở video là app tự dịch."
+        } catch {
+            stop()
+            errorMessage = "\(error.localizedDescription). Kiểm tra System Settings → Privacy & Security → Screen & System Audio Recording, bật TA-TV rồi thử lại."
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
+            guard let self, self.isRunning, session == self.session, !self.systemAudio.hasHeardAnything else { return }
+            self.status = "Chưa nghe thấy gì. Nếu video đang phát, bật TA-TV trong System Settings → Privacy & Security → Screen & System Audio Recording."
+        }
+    }
+
+    private func updateOriginalGain() {
+        systemAudio.setGain(isRunning && isDubbing ? Float(originalVolume) : 1)
+    }
+
+    // MARK: - Micro
+
+    private func openMicrophone() async {
+        let session = session
+        guard await AVCaptureDevice.requestAccess(for: .audio) else {
+            stop()
+            errorMessage = "Chưa cấp quyền micro. Mở System Settings → Privacy & Security → Microphone và bật TA-TV."
+            return
+        }
+        // Người dùng đã tắt trong lúc đợi cấp quyền.
+        guard isRunning, session == self.session else { return }
+
+        let input = engine.inputNode
+        parallelActive = configureParallel(voiceMode == .parallel)
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            stop()
+            errorMessage = "Không tìm thấy micro."
+            return
+        }
+        input.removeTap(onBus: 0)
+        let microphone = microphone
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+            microphone.append(firstChannel(of: buffer))
+        }
+        do {
+            engine.prepare()
+            try engine.start()
+            status = "Đang nghe. Bạn nói tiếng Anh hoặc tiếng Việt."
+        } catch {
+            stop()
+            errorMessage = "Không mở được micro: \(error.localizedDescription)"
+        }
+    }
+
+    private func closeMicrophone() {
+        parallelActive = false
+        guard engine.isRunning else { return }
+        engine.inputNode.removeTap(onBus: 0)
+        engine.stop()
+    }
+
+    /// Bật/tắt khử vọng và đường phát giọng đọc. Phải gọi khi engine đang dừng.
+    private func configureParallel(_ wanted: Bool) -> Bool {
+        let input = engine.inputNode
+        do {
+            if input.isVoiceProcessingEnabled != wanted { try input.setVoiceProcessingEnabled(wanted) }
+        } catch {
+            errorMessage = "Thiết bị âm thanh này không bật được khử vọng nên app sẽ đọc lần lượt: \(error.localizedDescription)"
+            return false
+        }
+        guard wanted else {
+            voiceTrack.disconnect()
+            return false
+        }
+        // Không hạ tiếng app khác (video, cuộc gọi) nhiều hơn mức tối thiểu.
+        input.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
+        voiceTrack.connect()
+        return true
+    }
+
+    // MARK: - Lịch sử và dịch
+
+    /// Dịch câu gõ tay, tự đoán ngôn ngữ từ chữ.
+    func submitTyped(_ raw: String) {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        let lang: Lang
+        switch mode {
+        case .en: lang = .en
+        case .vi: lang = .vi
+        case .auto:
+            let detector = NLLanguageRecognizer()
+            detector.languageConstraints = [.english, .vietnamese]
+            detector.processString(text)
+            lang = detector.dominantLanguage == .vietnamese ? .vi : .en
+        }
+        addEntry(Entry(lang: lang, text: text))
+    }
+
+    func clear() {
+        entries.removeAll()
+    }
+
+    private func addEntry(_ entry: Entry) {
+        entries.append(entry)
+        // Video dài sinh rất nhiều câu, chỉ giữ phần gần nhất.
+        if entries.count > 300 { entries.removeFirst(entries.count - 300) }
+        translate(entry.id, speak: source == .system || voiceMode != .off)
+    }
+
+    private func translate(_ id: UUID, speak: Bool) {
+        guard let entry = entries.first(where: { $0.id == id }) else { return }
+        let text = entry.text
+        let lang = entry.lang
+        Task {
+            do {
+                // Chưa cài model trên máy thì mới nhờ tới gói dịch của Apple.
+                let translated = await ai.waitUntilReady()
+                    ? try await ai.translate(text, from: lang)
+                    : try await hub.translate(text, from: lang)
+                update(id, lang: lang, text: text) { $0.translation = translated }
+                if speak { say(translated, in: lang.other, entry: id) }
+            } catch {
+                update(id, lang: lang, text: text) { $0.error = "Không dịch được: \(error.localizedDescription)" }
+            }
+        }
+    }
+
+    /// Chỉ ghi kết quả nếu entry chưa bị đổi ngôn ngữ trong lúc chờ dịch.
+    private func update(_ id: UUID, lang: Lang, text: String, change: (inout Entry) -> Void) {
+        guard let index = entries.firstIndex(where: { $0.id == id }),
+              entries[index].lang == lang, entries[index].text == text else { return }
+        change(&entries[index])
+    }
+
+    func reportTranslationSetupError(_ message: String) {
+        errorMessage = "Chưa sẵn sàng dịch offline: \(message). Tải gói ngôn ngữ ở System Settings → General → Language & Region → Translation Languages."
+    }
+
+    // MARK: - Đọc bản dịch
+
+    func say(_ text: String, in lang: Lang, entry: UUID? = nil) {
+        // Tạo giọng ngay từ lúc xếp hàng để hết câu trước là đọc được liền.
+        voiceQueue.append((text, lang, voiceStream(text, lang), Date(), entry))
+        // Tụt lại quá xa thì bỏ câu cũ như phiên dịch cabin thật; chữ vẫn còn trong lịch sử.
+        if isRunning, source == .system, voiceQueue.count > 4 { voiceQueue.removeFirst() }
+        if voiceTask == nil { voiceTask = Task { await dub() } }
+    }
+
+    /// Đọc lần lượt các câu trong hàng đợi. Ở chế độ song song micro vẫn mở.
+    private func dub() async {
+        while !Task.isCancelled, !voiceQueue.isEmpty {
+            let item = voiceQueue.removeFirst()
+            let cabin = isRunning && source == .system
+            let parallel = isRunning && parallelActive
+            let live = parallel || cabin
+            isDubbing = live
+            updateOriginalGain()
+            if !parallel {
+                if !live, isRunning { pauseListening() }
+                if !soloEngine.isRunning { try? soloEngine.start() }
+            }
+            let track = parallel ? voiceTrack : soloTrack
+            track.setRate(base: cabin ? cabinRate : 1, waited: live ? Date().timeIntervalSince(item.queued) : 0)
+
+            let began = {
+                self.echoGuard.began(item.text, lang: item.lang)
+                self.speakingID = item.entry
+            }
+            var played = false
+            if let chunks = item.ready {
+                played = await track.play(chunks, onStart: began)
+            }
+            if !played, !Task.isCancelled {
+                _ = await track.play(await track.appleVoice(item.text, lang: item.lang), onStart: began)
+            }
+            if !Task.isCancelled { echoGuard.ended() }
+        }
+        guard !Task.isCancelled else { return }
+        isDubbing = false
+        speakingID = nil
+        voiceTask = nil
+        updateOriginalGain()
+        if !(isRunning && source == .system) { soloEngine.pause() }
+        if isSpeaking { speakingFinished() }
+    }
+
+    /// Tạm ngừng nghe để micro không thu lại chính giọng máy đọc.
+    private func pauseListening() {
+        guard !isSpeaking else { return }
+        isSpeaking = true
+        microphone.setPaused(true)
+        // Thêm một khoảng lặng để bộ nghe chốt câu đang dở, không nối nó vào câu sau.
+        ai.feed(Data(count: 16_000 * 2 * 6 / 10))
+    }
+
+    /// nil nếu chọn giọng của macOS hoặc giọng trên máy chưa dùng được.
+    private func voiceStream(_ text: String, _ lang: Lang) -> AsyncStream<AVAudioPCMBuffer>? {
+        guard let voice = voices[lang], !voice.isEmpty else { return nil }
+        return ai.speak(text, voice: voice, lang: lang)
+    }
+
+    private func stopDubbing() {
+        voiceTask?.cancel()
+        voiceTask = nil
+        voiceQueue.removeAll()
+        voiceTrack.stop()
+        soloTrack.stop()
+        if isSpeaking { speakingFinished() }
+        echoGuard.ended()
+        isDubbing = false
+        speakingID = nil
+        updateOriginalGain()
+    }
+
+    private func speakingFinished() {
+        isSpeaking = false
+        microphone.setPaused(false)
+    }
+}
