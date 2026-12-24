@@ -83,7 +83,7 @@ final class Interpreter: ObservableObject {
     /// Mặc định chọn giọng nhiều ngữ điệu và nói nhanh sẵn, để đỡ phải tua nhanh.
     @Published var voices: [Lang: String] = [
         .vi: UserDefaults.standard.string(forKey: "vietnameseVoice") ?? "Trúc Ly",
-        .en: UserDefaults.standard.string(forKey: "englishVoice") ?? "af_heart",
+        .en: UserDefaults.standard.string(forKey: "englishVoice") ?? "M3",
     ] {
         didSet {
             UserDefaults.standard.set(voices[.vi], forKey: "vietnameseVoice")

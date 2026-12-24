@@ -1,4 +1,4 @@
-"""Đổi số thành chữ tiếng Anh. Giọng Kokoro bỏ qua mọi chữ số nên nếu không đổi thì "25%" sẽ mất hẳn."""
+"""Đổi số thành chữ tiếng Anh. Giọng đọc hay sót hoặc đọc sai chữ số ("$3.5 million", "2024")."""
 import re
 
 ONES = (

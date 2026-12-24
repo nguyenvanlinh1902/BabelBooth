@@ -239,7 +239,7 @@ class App:
         self.overlay.render_captions()
 
     def fill_voices(self):
-        for lang, default in (("vi", "Trúc Ly"), ("en", "af_heart")):
+        for lang, default in (("vi", "Trúc Ly"), ("en", "M3")):
             options = {v["label"]: v["id"] for v in self.voices if v["lang"] == lang}
             current = self.settings.get(f"voice_{lang}", default)
             self.choices(self.voice_menus[lang], options, current, lambda v, code=lang: self.set_voice(code, v))

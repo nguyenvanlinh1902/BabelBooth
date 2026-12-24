@@ -349,7 +349,7 @@ class Engine:
         self.helper.send(translated, op="translate", text=text, source=source)
 
     def say(self, text, lang, entry=None):
-        voice = self.settings.get(f"voice_{lang}", {"vi": "Trúc Ly", "en": "af_heart"}[lang])
+        voice = self.settings.get(f"voice_{lang}", {"vi": "Trúc Ly", "en": "M3"}[lang])
         self.helper.send(self.speaker.add(entry), op="speak", text=text, voice=voice, lang=lang)
 
     def speaking(self, entry):

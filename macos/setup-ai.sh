@@ -1,7 +1,7 @@
 #!/bin/bash
 # Cài bộ nghe tiếng Anh (Parakeet v3, CC-BY-4.0), tiếng Việt (Parakeet CTC Vietnamese, NVIDIA Open
 # Model License), bộ dịch Anh ↔ Việt (envit5, OpenRAIL) giọng Việt (VieNeu-TTS v3 Turbo, Apache 2.0)
-# và giọng Anh (Kokoro v1.0, Apache 2.0).
+# và giọng Anh (Supertonic 3, OpenRAIL-M).
 # Miễn phí, chạy offline trên máy. Chỉ cần chạy một lần.
 # Gỡ: xoá thư mục "~/Library/Application Support/BabelBooth/voice".
 set -euo pipefail
