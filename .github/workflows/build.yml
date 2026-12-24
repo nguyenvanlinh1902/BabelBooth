@@ -24,6 +24,8 @@ jobs:
         shell: cmd
         working-directory: windows
         run: cl /nologo /EHsc /O2 /MT /W3 /D_WIN32_WINNT=0x0A00 loopback.cpp /Fe:loopback.exe ole32.lib mmdevapi.lib runtimeobject.lib && del loopback.obj
+      - name: Check spoken numbers
+        run: python -X utf8 tests/test_numbers_en.py
       - name: Package
         shell: pwsh
         run: |

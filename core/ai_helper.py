@@ -155,9 +155,10 @@ class EnglishSpeaker:
     def speak(self, request):
         import numpy as np
         import soxr
+        from numbers_en import spell_numbers
 
         self.tts = self.tts or load_english_voice()
-        audio = self.tts.generate(request["text"], sid=ENGLISH_SPEAKERS[request["voice"]][0])
+        audio = self.tts.generate(spell_numbers(request["text"]), sid=ENGLISH_SPEAKERS[request["voice"]][0])
         yield soxr.resample(np.asarray(audio.samples, dtype=np.float32), audio.sample_rate, 48_000)
 
     def unload(self):
