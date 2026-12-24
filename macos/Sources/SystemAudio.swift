@@ -8,7 +8,7 @@ final class SystemAudio: @unchecked Sendable {
     struct Failure: LocalizedError {
         let step: String
         let status: OSStatus
-        var errorDescription: String? { "\(step) (mã \(status))" }
+        var errorDescription: String? { tr("\(step) (code \(status))", "\(step) (mã \(status))") }
     }
 
     /// Nhận mẫu int16 mono 16 kHz trên main thread.
@@ -24,9 +24,9 @@ final class SystemAudio: @unchecked Sendable {
     private var aggregate = AudioObjectID(kAudioObjectUnknown)
     private var ioProc: AudioDeviceIOProcID?
     private var deviceListener: AudioObjectPropertyListenerBlock?
-    private let queue = DispatchQueue(label: "tatv.system-audio")
+    private let queue = DispatchQueue(label: "babelbooth.system-audio")
     /// Mọi thao tác mở/đóng thiết bị chạy lần lượt ở đây.
-    private let control = DispatchQueue(label: "tatv.system-audio.control")
+    private let control = DispatchQueue(label: "babelbooth.system-audio.control")
     private var converter: AVAudioConverter?
     private var pending = Data()
 
@@ -68,16 +68,16 @@ final class SystemAudio: @unchecked Sendable {
         description.uuid = UUID()
         description.isPrivate = true
         description.muteBehavior = .mutedWhenTapped
-        try check(AudioHardwareCreateProcessTap(description, &tap), "Không lấy được âm thanh của máy")
+        try check(AudioHardwareCreateProcessTap(description, &tap), tr("Could not capture system audio", "Không lấy được âm thanh của máy"))
 
         var output = AudioObjectID(kAudioObjectUnknown)
-        try read(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice, &output, "Không tìm thấy loa")
+        try read(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice, &output, tr("No speaker found", "Không tìm thấy loa"))
         var uidRef: Unmanaged<CFString>?
-        try read(output, kAudioDevicePropertyDeviceUID, &uidRef, "Không đọc được thiết bị loa")
-        guard let uid = uidRef?.takeRetainedValue() as String? else { throw Failure(step: "Không đọc được thiết bị loa", status: -1) }
+        try read(output, kAudioDevicePropertyDeviceUID, &uidRef, tr("Could not read the output device", "Không đọc được thiết bị loa"))
+        guard let uid = uidRef?.takeRetainedValue() as String? else { throw Failure(step: tr("Could not read the output device", tr("Could not read the output device", "Không đọc được thiết bị loa")), status: -1) }
 
         let config: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "TA-TV",
+            kAudioAggregateDeviceNameKey: "BabelBooth",
             kAudioAggregateDeviceUIDKey: UUID().uuidString,
             kAudioAggregateDeviceMainSubDeviceKey: uid,
             kAudioAggregateDeviceIsPrivateKey: true,
@@ -89,13 +89,13 @@ final class SystemAudio: @unchecked Sendable {
                 kAudioSubTapDriftCompensationKey: true,
             ]],
         ]
-        try check(AudioHardwareCreateAggregateDevice(config as CFDictionary, &aggregate), "Không tạo được đường âm thanh")
+        try check(AudioHardwareCreateAggregateDevice(config as CFDictionary, &aggregate), tr("Could not create the audio path", "Không tạo được đường âm thanh"))
 
         var rate = Float64(0)
-        try read(aggregate, kAudioDevicePropertyNominalSampleRate, &rate, "Không đọc được tần số lấy mẫu")
+        try read(aggregate, kAudioDevicePropertyNominalSampleRate, &rate, tr("Could not read the sample rate", "Không đọc được tần số lấy mẫu"))
         guard let source = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1),
               let converter = AVAudioConverter(from: source, to: Self.speechFormat) else {
-            throw Failure(step: "Định dạng âm thanh không hỗ trợ", status: -1)
+            throw Failure(step: tr("Unsupported audio format", "Định dạng âm thanh không hỗ trợ"), status: -1)
         }
         self.converter = converter
 
@@ -143,8 +143,8 @@ final class SystemAudio: @unchecked Sendable {
                 self.lock.lock(); self.heard = true; self.lock.unlock()
             }
             self.queue.async { self.forward(mono) }
-        }, "Không đọc được âm thanh của máy")
-        try check(AudioDeviceStart(aggregate, ioProc), "Không bật được đường âm thanh")
+        }, tr("Could not read system audio", "Không đọc được âm thanh của máy"))
+        try check(AudioDeviceStart(aggregate, ioProc), tr("Could not start the audio path", "Không bật được đường âm thanh"))
 
         let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.onDeviceChange?() }
         var address = Self.address(kAudioHardwarePropertyDefaultOutputDevice)
@@ -202,8 +202,8 @@ final class SystemAudio: @unchecked Sendable {
         let status = AudioObjectGetPropertyData(
             AudioObjectID(kAudioObjectSystemObject), &address, UInt32(MemoryLayout<pid_t>.size), &pid, &size, &object
         )
-        try check(status, "Không tách được giọng dịch khỏi âm thanh của máy")
-        guard object != kAudioObjectUnknown else { throw Failure(step: "Không tách được giọng dịch khỏi âm thanh của máy", status: -1) }
+        try check(status, tr("Could not separate the translated voice from system audio", "Không tách được giọng dịch khỏi âm thanh của máy"))
+        guard object != kAudioObjectUnknown else { throw Failure(step: tr("Could not separate the translated voice from system audio", tr("Could not separate the translated voice from system audio", "Không tách được giọng dịch khỏi âm thanh của máy")), status: -1) }
         return object
     }
 

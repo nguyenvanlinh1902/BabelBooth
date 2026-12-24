@@ -14,6 +14,7 @@ Xếp loại dưới đây dựa trên phản hồi khi dùng thật trong lúc 
 | Tắt là trả lại âm lượng như cũ | ✅ | 🟡 đạt với card âm thanh ảo, chưa thử loa thật |
 | Không làm máy ì | ✅ từ 4,8 GB còn 1,7–2,5 GB | 🟡 RAM khoảng 2,5 GB, chưa thử trên máy yếu |
 | Cài đặt không cần gõ lệnh | ❌ | 🟡 bấm đúp file .bat |
+| Giao diện đúng ngôn ngữ của người dùng | ✅ Anh, Việt | ✅ Anh, Việt |
 | Không bị hệ điều hành cảnh báo khi mở | ❌ chưa ký số | ❌ chưa ký số |
 
 ## Càng tốt càng thích
@@ -24,6 +25,8 @@ Xếp loại dưới đây dựa trên phản hồi khi dùng thật trong lúc 
 | Chất lượng dịch | Ổn với câu thường, yếu với từ kỹ thuật | Model dịch hiểu ngữ cảnh câu trước |
 | Nghe câu Việt chen tiếng Anh | Yếu | Danh sách từ riêng của người dùng |
 | Ngữ điệu giọng đọc | Theo dấu câu | Theo cảm xúc người nói |
+| Số ngôn ngữ | 2 | 10 trở lên |
+| Lưu lại phụ đề (.srt, .txt) | Chưa có | Có |
 | Dung lượng tải | 6 GB trên Mac | Khoảng 2 GB, bằng cách phát hành sẵn model đã nén |
 
 ## Có thì bất ngờ thích
@@ -32,7 +35,6 @@ Xếp loại dưới đây dựa trên phản hồi khi dùng thật trong lúc 
 |---|---|
 | Phụ đề song ngữ nổi, khớp với câu đang đọc | ✅ |
 | Chạy offline, miễn phí, riêng tư | ✅ |
-| Lưu lại phụ đề (.srt, .txt) | ❌ |
 | Mỗi người nói một giọng (nam / nữ) | ❌ |
 | Bấm vào từ trong phụ đề để tra nghĩa | ❌ |
 
@@ -45,11 +47,31 @@ Xếp loại dưới đây dựa trên phản hồi khi dùng thật trong lúc 
 - Đọc đè cả nhạc có lời, thông báo, video người dùng vốn đã hiểu. Nên cho chọn chỉ dịch một app (ví dụ Chrome).
 - Tự chạy ngay khi mở app: cần có lựa chọn tắt.
 
+## So với các dự án cùng loại
+
+Theo trang giới thiệu của họ, tháng 12/2026. "Không nêu" nghĩa là trang không nói tới.
+
+| | BabelBooth | [my-translator](https://github.com/phuc-nt/my-translator) | [live-translator](https://github.com/umutcetinkaya/live-translator) | [LiveTranslate](https://github.com/TheDeathDragon/LiveTranslate) |
+|---|---|---|---|---|
+| Hệ điều hành | macOS, Windows | macOS, Windows | macOS | Windows |
+| Chạy hoàn toàn trên máy | ✅ | Thử nghiệm, chỉ chip Apple | ✅ | ✅ |
+| Đọc bản dịch bằng giọng nói | ✅ trên máy | Mặc định qua mạng | ✅ | Không nêu |
+| Số ngôn ngữ nguồn | **2** | 70+ qua dịch vụ trả phí, 4 khi chạy trên máy | 14 | Khoảng 100 với Whisper |
+| Bộ cài | ❌ | ✅ | ✅ đã ký số | ✅ đã ký số |
+| Lưu bản ghi | ❌ | ✅ .md | Không nêu | ✅ TXT, SRT, CSV |
+| Từ riêng của người dùng | ❌ | ✅ | Không nêu | Không nêu |
+
+**Điểm khác biệt nên giữ:** phiên dịch bằng giọng nói cả hai chiều, giọng Việt tự nhiên, chạy hoàn toàn trên máy ở cả macOS và Windows.
+
+**Đang thua:** số ngôn ngữ, bộ cài, lưu bản ghi. Người dùng my-translator cũng hay phàn nàn về bản ghi thiếu câu, không xem lại được cả buổi, và muốn chỉnh âm lượng theo từng app.
+
 ## Thứ tự nên làm
 
-1. **Có người thử bản Windows trên máy thật.** Đây là rủi ro lớn nhất.
-2. **Bộ cài bấm là chạy, có ký số** cho cả hai hệ điều hành. Cần tài khoản Apple Developer và chứng chỉ Windows, đều mất phí.
-3. **Chọn app cần dịch**, để bỏ điều gây khó chịu nhất.
-4. **Giảm dung lượng tải trên Mac.**
-5. **Lưu phụ đề**: ít việc mà dễ được thích.
-6. Từ riêng của người dùng, giọng theo người nói.
+1. **Có người thử bản Windows trên máy thật.** Vẫn là rủi ro lớn nhất.
+2. **Bộ cài bấm là chạy, có ký số.** Đây là rào cản lớn nhất với người mới. Windows có thể xin ký miễn phí qua chương trình cho mã nguồn mở của SignPath, phải được duyệt. macOS cần tài khoản Apple Developer trả phí.
+3. **Thêm ngôn ngữ**, bắt buộc nếu muốn có người dùng quốc tế. Model nghe tiếng Anh đang dùng vốn đã hiểu 25 thứ tiếng châu Âu, và Kokoro đọc được thêm vài thứ tiếng. Phần thiếu là model dịch đa ngữ có giấy phép thoáng, cần đo RAM và chất lượng trước khi chọn.
+4. **Lưu phụ đề** (.srt, .txt): ít việc, đối thủ đã có.
+5. **Chọn app cần dịch**: chưa thấy dự án nào ở trên nêu, có thể thành điểm mạnh.
+6. **Từ riêng của người dùng**, để tên riêng và từ kỹ thuật không bị dịch sai.
+7. **Giảm dung lượng tải trên Mac** từ 6 GB xuống khoảng 2 GB.
+8. Chuyển ghi chú trong mã nguồn sang tiếng Anh để người nước ngoài đóng góp được.

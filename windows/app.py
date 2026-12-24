@@ -1,4 +1,4 @@
-"""TA-TV cho Windows: khung phụ đề song ngữ nổi ở góc trên màn hình và biểu tượng ở khay hệ thống."""
+"""BabelBooth cho Windows: khung phụ đề song ngữ nổi ở góc trên màn hình và biểu tượng ở khay hệ thống."""
 import json
 import sys
 
@@ -8,11 +8,11 @@ from PySide6.QtWidgets import (
     QAbstractButton, QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QSystemTrayIcon, QToolButton, QVBoxLayout, QWidget,
 )
 
-from engine import DATA, Engine
+import engine
+from engine import DATA, Engine, tr
 
 WIDTH, MARGIN = 420, 12
 GREEN = QColor(51, 199, 89)
-DIRECTIONS = {"Tự động": ["en", "vi"], "Anh → Việt": ["en"], "Việt → Anh": ["vi"]}
 STYLE = """
 #card { background: rgba(20, 22, 27, 235); border: 1px solid rgba(255,255,255,36); border-radius: 14px; }
 QLabel { color: white; background: transparent; }
@@ -44,7 +44,7 @@ class Switch(QAbstractButton):
         self.setCheckable(True)
         self.setFixedSize(QSize(42, 24))
         self.setCursor(Qt.PointingHandCursor)
-        self.setAccessibleName("Bật hoặc tắt dịch")
+        self.setAccessibleName(tr("Turn translation on or off", "Bật hoặc tắt dịch"))
 
     def paintEvent(self, _):
         painter = QPainter(self)
@@ -88,12 +88,12 @@ class Overlay(QWidget):
         bar = QHBoxLayout()
         self.switch = Switch()
         self.title = QLabel(objectName="title")
-        self.corner = self.button("⇤", "Chuyển góc", self.flip)
+        self.corner = self.button("⇤", tr("Switch corner", "Chuyển góc"), self.flip)
         bar.addWidget(self.switch)
         bar.addWidget(self.title)
         bar.addStretch()
         bar.addWidget(self.corner)
-        bar.addWidget(self.button("✕", "Ẩn (mở lại từ khay hệ thống)", self.hide))
+        bar.addWidget(self.button("✕", tr("Hide (reopen from the system tray)", "Ẩn (mở lại từ khay hệ thống)"), self.hide))
         layout.addLayout(bar)
 
         self.captions = QLabel(objectName="status", wordWrap=True, textFormat=Qt.RichText)
@@ -110,7 +110,7 @@ class Overlay(QWidget):
 
     def render_captions(self):
         running = self.switch.isChecked()
-        self.title.setText("Đang dịch" if running else "Dịch Anh ⇄ Việt")
+        self.title.setText(tr("Translating", "Đang dịch") if running else tr("English ⇄ Vietnamese", "Dịch Anh ⇄ Việt"))
         self.captions.setVisible(running or bool(self.message))
         start = next((i for i, e in enumerate(self.entries) if e["id"] == self.speaking), len(self.entries) - 1)
         visible = self.entries[max(start, 0):][:2]
@@ -167,14 +167,15 @@ def escape(text):
 class App:
     def __init__(self):
         self.settings = Settings()
+        engine.INTERFACE = self.settings.get("interface", "")
         self.overlay = Overlay(self.settings)
         self.bridge = Bridge()
         self.bridge.event.connect(self.handle)
         self.engine = Engine(self.bridge.event.emit, self.settings)
         self.overlay.switch.clicked.connect(self.toggle)
-        self.voice_menus = {}
+        self.voice_menus, self.voices = {}, []
         self.tray = QSystemTrayIcon(self.icon())
-        self.tray.setToolTip("TA-TV")
+        self.tray.setToolTip("BabelBooth")
         self.menu = self.build_menu()
         self.tray.setContextMenu(self.menu)
         self.tray.activated.connect(lambda reason: reason == QSystemTrayIcon.Trigger and self.overlay.show())
@@ -199,13 +200,21 @@ class App:
 
     def build_menu(self):
         menu = QMenu()
-        menu.addAction("Hiện phụ đề song ngữ", self.overlay.show)
-        self.choices(menu.addMenu("Chiều dịch"), DIRECTIONS, self.settings.get("languages", ["en", "vi"]), self.set_direction)
+        menu.addAction(tr("Show bilingual captions", "Hiện phụ đề song ngữ"), self.overlay.show)
+        directions = {
+            tr("Automatic", "Tự động"): ["en", "vi"],
+            tr("English → Vietnamese", "Anh → Việt"): ["en"],
+            tr("Vietnamese → English", "Việt → Anh"): ["vi"],
+        }
+        self.choices(menu.addMenu(tr("Direction", "Chiều dịch")), directions, self.settings.get("languages", ["en", "vi"]), self.set_direction)
         levels = {f"{n}%": n / 100 for n in (10, 20, 35, 50, 100)}
-        self.choices(menu.addMenu("Tiếng gốc khi đang dịch"), levels, self.engine.duck_level, self.set_original)
-        self.voice_menus = {"vi": menu.addMenu("Giọng Việt"), "en": menu.addMenu("Giọng Anh")}
+        self.choices(menu.addMenu(tr("Original volume while speaking", "Tiếng gốc khi đang dịch")), levels, self.engine.duck_level, self.set_original)
+        self.voice_menus = {"vi": menu.addMenu(tr("Vietnamese voice", "Giọng Việt")), "en": menu.addMenu(tr("English voice", "Giọng Anh"))}
+        languages = {tr("System", "Theo máy"): "", "English": "en", "Tiếng Việt": "vi"}
+        self.choices(menu.addMenu("Language / Ngôn ngữ"), languages, engine.INTERFACE, self.set_interface)
+        self.fill_voices()
         menu.addSeparator()
-        menu.addAction("Thoát", QApplication.quit)
+        menu.addAction(tr("Quit", "Thoát"), QApplication.quit)
         return menu
 
     @staticmethod
@@ -221,6 +230,19 @@ class App:
     def set_direction(self, codes):
         self.settings["languages"] = codes
         self.engine.helper.send(op="languages", codes=codes)
+
+    def set_interface(self, code):
+        self.settings["interface"] = engine.INTERFACE = code
+        old, self.menu = self.menu, self.build_menu()
+        self.tray.setContextMenu(self.menu)
+        old.deleteLater()
+        self.overlay.render_captions()
+
+    def fill_voices(self):
+        for lang, default in (("vi", "Trúc Ly"), ("en", "af_heart")):
+            options = {v["label"]: v["id"] for v in self.voices if v["lang"] == lang}
+            current = self.settings.get(f"voice_{lang}", default)
+            self.choices(self.voice_menus[lang], options, current, lambda v, code=lang: self.set_voice(code, v))
 
     def set_original(self, level):
         self.settings["original"] = self.engine.duck_level = level
@@ -250,10 +272,8 @@ class App:
         elif kind == "speaking":
             overlay.speaking = value
         elif kind == "voices":
-            for lang, default in (("vi", "Trúc Ly"), ("en", "af_heart")):
-                options = {v["label"]: v["id"] for v in value if v["lang"] == lang}
-                current = self.settings.get(f"voice_{lang}", default)
-                self.choices(self.voice_menus[lang], options, current, lambda v, code=lang: self.set_voice(code, v))
+            self.voices = value
+            self.fill_voices()
         overlay.render_captions()
 
 

@@ -3,19 +3,26 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>TA-TV</string>
+    <string>BabelBooth</string>
     <key>CFBundleDisplayName</key>
-    <string>TA-TV</string>
+    <string>BabelBooth</string>
     <key>CFBundleIdentifier</key>
     <string>com.linhnv.tatv</string>
     <key>CFBundleExecutable</key>
-    <string>TATV</string>
+    <string>BabelBooth</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0</string>
+    <string>0.2.0</string>
     <key>CFBundleVersion</key>
     <string>1</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>vi</string>
+    </array>
     <key>LSUIElement</key>
     <true/>
     <key>LSMinimumSystemVersion</key>
@@ -23,8 +30,8 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSAudioCaptureUsageDescription</key>
-    <string>TA-TV cần nghe âm thanh đang phát trên máy (YouTube, Zoom…) để dịch sang tiếng Việt.</string>
+    <string>BabelBooth listens to the audio playing on this Mac (YouTube, Zoom…) to translate it.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>TA-TV cần micro để nghe bạn nói và dịch Anh ↔ Việt.</string>
+    <string>BabelBooth uses the microphone to translate what you say.</string>
 </dict>
 </plist>

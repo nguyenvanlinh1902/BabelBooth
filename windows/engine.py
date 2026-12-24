@@ -1,4 +1,4 @@
-"""Phần không giao diện của TA-TV cho Windows: thu tiếng máy, gọi lõi AI, phát giọng dịch và hạ tiếng gốc."""
+"""Phần không giao diện của BabelBooth cho Windows: thu tiếng máy, gọi lõi AI, phát giọng dịch và hạ tiếng gốc."""
 import base64
 import collections
 import json
@@ -15,7 +15,21 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 CORE = HERE.parent / "core" / "ai_helper.py"
-DATA = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".ta-tv")) / "TA-TV"
+DATA = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".babelbooth")) / "BabelBooth"
+INTERFACE = ""  # "en", "vi" hoặc rỗng là theo máy
+
+
+def tr(english, vietnamese):
+    """Chữ trên giao diện, theo ngôn ngữ người dùng chọn hoặc ngôn ngữ của máy."""
+    code = INTERFACE
+    if not code and sys.platform == "win32":
+        import ctypes
+
+        # 0x2A là mã tiếng Việt của Windows.
+        code = "vi" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x2A else "en"
+    return vietnamese if code == "vi" else english
+
+
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 MAX_WAITING = 3  # tụt lại quá xa thì bỏ câu cũ, như phiên dịch cabin thật
 
@@ -236,8 +250,6 @@ class Speaker:
 class Engine:
     """notify(kind, value): status, entry, translation, speaking, running, voices, error."""
 
-    LABELS = {"en": "Tiếng Anh", "vi": "Tiếng Việt"}
-
     def __init__(self, notify, settings, output=None):
         self.notify, self.settings = notify, settings
         self.running = self.ready = self.closing = False
@@ -257,7 +269,7 @@ class Engine:
             return
         self.running = True
         self.notify("running", True)
-        self.notify("status", "Đang chuẩn bị, đợi vài giây…")
+        self.notify("status", tr("Getting ready, a few seconds…", "Đang chuẩn bị, đợi vài giây…"))
         if self.ready:
             self.listen()
 
@@ -284,7 +296,7 @@ class Engine:
 
     def audio_failed(self, message):
         self.stop()
-        self.notify("error", f"Không lấy được âm thanh của máy. Cần Windows 10 bản 2004 trở lên. {message}")
+        self.notify("error", tr("Could not capture system audio. Windows 10 version 2004 or later is required.", "Không lấy được âm thanh của máy. Cần Windows 10 bản 2004 trở lên.") + f" {message}")
 
     def event(self, kind, value):
         if kind == "ready":
@@ -297,24 +309,26 @@ class Engine:
             self.audio.stop()
             self.ducker.restore()
             self.notify("running", False)
-            self.notify("error", f"Bộ AI đã dừng. Chạy lại setup.bat, hoặc xem {DATA / 'helper.log'}")
+            self.notify("error", tr("The AI engine stopped. Run setup.bat again, or see", "Bộ AI đã dừng. Chạy lại setup.bat, hoặc xem") + f" {DATA / 'helper.log'}")
         elif kind == "listen" and self.running:
             self.heard(value)
 
     def heard(self, value):
         if "listening" in value:
             self.open_audio()
-            self.notify("status", "Đã sẵn sàng. Mở video là app tự dịch.")
+            self.notify("status", tr("Ready. Play a video and it is translated automatically.", "Đã sẵn sàng. Mở video là app tự dịch."))
         elif "error" in value:
             self.stop()
-            self.notify("error", f"Bộ nghe gặp lỗi: {value['error']}")
+            self.notify("error", tr("Listening failed:", "Bộ nghe gặp lỗi:") + f" {value['error']}")
         elif "language" in value:
             code = value["language"]
-            other = {"en": "vi", "vi": "en"}.get(code)
-            if other and code in self.settings.get("languages", ["en", "vi"]):
-                self.notify("status", f"Đang dịch {self.LABELS[code]} → {self.LABELS[other]}…")
+            if code in self.settings.get("languages", ["en", "vi"]):
+                self.notify("status", tr(
+                    "Translating English → Vietnamese…" if code == "en" else "Translating Vietnamese → English…",
+                    "Đang dịch Tiếng Anh → Tiếng Việt…" if code == "en" else "Đang dịch Tiếng Việt → Tiếng Anh…",
+                ))
             else:
-                self.notify("status", "Đang nghe, để nguyên tiếng này.")
+                self.notify("status", tr("Listening, this language is left as is.", "Đang nghe, để nguyên tiếng này."))
         elif "text" in value:
             self.translate(value["text"], value["lang"])
 

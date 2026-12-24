@@ -27,29 +27,29 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory TA-TV | Out-Null
-          Copy-Item -Recurse core, windows, README.md, LICENSE TA-TV
-          Compress-Archive TA-TV TA-TV-windows.zip
+          New-Item -ItemType Directory BabelBooth | Out-Null
+          Copy-Item -Recurse core, windows, README.md, LICENSE BabelBooth
+          Compress-Archive BabelBooth BabelBooth-windows.zip
       - uses: actions/upload-artifact@v4
-        with: { name: TA-TV-windows, path: TA-TV-windows.zip }
+        with: { name: BabelBooth-windows, path: BabelBooth-windows.zip }
       - name: Install like a user
         shell: cmd
-        run: TA-TV\windows\setup.bat
+        run: BabelBooth\windows\setup.bat
       - name: Listen, translate and speak
         shell: pwsh
-        working-directory: TA-TV/windows
+        working-directory: BabelBooth/windows
         run: |
           $env:PYTHONUTF8 = "1"
-          $py = "$env:LOCALAPPDATA\TA-TV\.venv\Scripts\python.exe"
+          $py = "$env:LOCALAPPDATA\BabelBooth\.venv\Scripts\python.exe"
           & $py make_samples.py; if ($LASTEXITCODE) { exit 1 }
           & $py selftest.py en.wav vi.wav; $code = $LASTEXITCODE
-          Get-Content "$env:LOCALAPPDATA\TA-TV\helper.log" -Tail 20
+          Get-Content "$env:LOCALAPPDATA\BabelBooth\helper.log" -Tail 20
           exit $code
       - name: Open the app window
         shell: pwsh
-        working-directory: TA-TV/windows
+        working-directory: BabelBooth/windows
         run: |
-          $py = "$env:LOCALAPPDATA\TA-TV\.venv\Scripts\python.exe"
+          $py = "$env:LOCALAPPDATA\BabelBooth\.venv\Scripts\python.exe"
           $p = Start-Process $py -ArgumentList "-X","utf8","app.py" -PassThru -RedirectStandardError app.log
           Start-Sleep 25
           Get-Process python, loopback -ErrorAction SilentlyContinue | Format-Table Name, Id, @{n="MB";e={[int]($_.PrivateMemorySize64/1MB)}}
@@ -60,10 +60,10 @@ jobs:
         uses: LABSN/sound-ci-helpers@19599c3a177e6420c061a473b5aa63d1bc73c925 # v1.0.6
       - name: Capture and duck real audio
         shell: pwsh
-        working-directory: TA-TV/windows
+        working-directory: BabelBooth/windows
         run: |
           $env:PYTHONUTF8 = "1"
-          & "$env:LOCALAPPDATA\TA-TV\.venv\Scripts\python.exe" audiotest.py
+          & "$env:LOCALAPPDATA\BabelBooth\.venv\Scripts\python.exe" audiotest.py
           exit $LASTEXITCODE
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -73,7 +73,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
-        with: { name: TA-TV-windows }
-      - run: gh release create "$GITHUB_REF_NAME" TA-TV-windows.zip --repo "$GITHUB_REPOSITORY" --title "TA-TV $GITHUB_REF_NAME" --prerelease --notes "Bản Windows thử nghiệm. Trên macOS, cài từ mã nguồn theo README."
+        with: { name: BabelBooth-windows }
+      - run: gh release create "$GITHUB_REF_NAME" BabelBooth-windows.zip --repo "$GITHUB_REPOSITORY" --title "BabelBooth $GITHUB_REF_NAME" --prerelease --notes "Experimental Windows build. On macOS, install from source as described in the README."
         env:
           GH_TOKEN: ${{ github.token }}

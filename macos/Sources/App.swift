@@ -24,11 +24,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
-struct TATVApp: App {
+struct BabelBoothApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        MenuBarExtra("TA-TV", systemImage: "captions.bubble.fill") {
+        MenuBarExtra("BabelBooth", systemImage: "captions.bubble.fill") {
             StatusMenu(interpreter: delegate.interpreter, overlay: delegate.overlay)
         }
     }
@@ -52,7 +52,7 @@ struct ContentView: View {
     private var header: some View {
         VStack(spacing: 10) {
             HStack(spacing: 12) {
-                Picker("Nguồn", selection: $interpreter.source) {
+                Picker(tr("Source", "Nguồn"), selection: $interpreter.source) {
                     ForEach(Source.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
@@ -63,26 +63,26 @@ struct ContentView: View {
                 } label: {
                     Image(systemName: "trash")
                 }
-                .help("Xoá lịch sử")
+                .help(tr("Clear history", "Xoá lịch sử"))
                 .disabled(interpreter.entries.isEmpty)
             }
             HStack(spacing: 12) {
-                Picker("Chiều dịch", selection: $interpreter.mode) {
+                Picker(tr("Direction", "Chiều dịch"), selection: $interpreter.mode) {
                     ForEach(Mode.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 if interpreter.source == .microphone {
-                    Picker("Giọng", selection: $interpreter.voiceMode) {
+                    Picker(tr("Voice", "Giọng"), selection: $interpreter.voiceMode) {
                         ForEach(VoiceMode.allCases) { Text($0.title).tag($0) }
                     }
                     .fixedSize()
-                    .help("Song song: vừa nghe vừa đọc bản dịch. Lần lượt: đọc xong mới nghe tiếp.")
+                    .help(tr("Parallel: keeps listening while speaking. Turn by turn: listens again after speaking.", "Song song: vừa nghe vừa đọc bản dịch. Lần lượt: đọc xong mới nghe tiếp."))
                 }
             }
             if interpreter.source == .system {
                 HStack(spacing: 8) {
-                    Text("Tiếng gốc khi đang dịch")
+                    Text(tr("Original volume while speaking", "Tiếng gốc khi đang dịch"))
                     Slider(value: $interpreter.originalVolume, in: 0...1)
                     Text("\(Int(interpreter.originalVolume * 100))%").monospacedDigit().frame(width: 40, alignment: .trailing)
                 }
@@ -97,8 +97,8 @@ struct ContentView: View {
                 LazyVStack(spacing: 10) {
                     if interpreter.entries.isEmpty {
                         Text(interpreter.source == .system
-                            ? "Mở YouTube xem video như bình thường.\nVideo tiếng Anh được đọc bằng tiếng Việt, video tiếng Việt được đọc bằng tiếng Anh."
-                            : "Bấm micro rồi nói tiếng Anh hoặc tiếng Việt.\nApp tự nhận ngôn ngữ và dịch sang ngôn ngữ còn lại.")
+                            ? tr("Just play a video as usual.\nEnglish videos are spoken in Vietnamese, Vietnamese videos in English.", "Mở YouTube xem video như bình thường.\nVideo tiếng Anh được đọc bằng tiếng Việt, video tiếng Việt được đọc bằng tiếng Anh.")
+                            : tr("Press the microphone and speak English or Vietnamese.\nThe language is detected and translated to the other one.", "Bấm micro rồi nói tiếng Anh hoặc tiếng Việt.\nApp tự nhận ngôn ngữ và dịch sang ngôn ngữ còn lại."))
                             .multilineTextAlignment(.center)
                             .foregroundStyle(.secondary)
                             .padding(.top, 80)
@@ -144,9 +144,9 @@ struct ContentView: View {
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut("l", modifiers: [.command])
-                .help(interpreter.isRunning ? "Dừng (⌘L)" : "Bắt đầu (⌘L)")
+                .help(interpreter.isRunning ? tr("Stop (⌘L)", "Dừng (⌘L)") : tr("Start (⌘L)", "Bắt đầu (⌘L)"))
 
-                TextField("Hoặc gõ câu cần dịch rồi Enter…", text: $typed)
+                TextField(tr("Or type a sentence and press Enter…", "Hoặc gõ câu cần dịch rồi Enter…"), text: $typed)
                     .textFieldStyle(.roundedBorder)
                     .onSubmit {
                         interpreter.submitTyped(typed)
@@ -158,8 +158,8 @@ struct ContentView: View {
     }
 
     private var statusText: String {
-        if interpreter.isSpeaking { return "Đang đọc bản dịch…" }
-        return interpreter.isRunning ? interpreter.status : "Đang tắt. Bấm nút để bật."
+        if interpreter.isSpeaking { return tr("Speaking the translation…", "Đang đọc bản dịch…") }
+        return interpreter.isRunning ? interpreter.status : tr("Off. Press the button to start.", "Đang tắt. Bấm nút để bật.")
     }
 }
 
@@ -195,8 +195,8 @@ struct VoicePicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if ai.state == .ready {
-                row("Giọng Việt", .vi, sample: "Trời ơi, thật không vậy? Nhanh đến thế cơ à! Để mình thử lại xem sao.")
-                row("Giọng Anh", .en, sample: "Oh wow, are you serious? That was fast! Let me try it again.")
+                row(tr("Vietnamese voice", "Giọng Việt"), .vi, sample: "Trời ơi, thật không vậy? Nhanh đến thế cơ à! Để mình thử lại xem sao.")
+                row(tr("English voice", "Giọng Anh"), .en, sample: "Oh wow, are you serious? That was fast! Let me try it again.")
             } else {
                 Text(note).font(.caption).foregroundStyle(.secondary)
             }
@@ -211,20 +211,20 @@ struct VoicePicker: View {
             Picker(title, selection: Binding(get: { interpreter.voices[lang] ?? "" }, set: { interpreter.voices[lang] = $0 })) {
                 ForEach(ai.presets.filter { $0.lang == lang }) { Text($0.label).tag($0.id) }
                 Divider()
-                Text("Giọng của macOS").tag("")
+                Text(tr("macOS voice", "Giọng của macOS")).tag("")
             }
             .fixedSize()
             Button { interpreter.say(sample, in: lang) } label: { Image(systemName: "speaker.wave.2") }
-                .help("Nghe thử giọng này")
+                .help(tr("Preview this voice", "Nghe thử giọng này"))
                 .disabled(interpreter.isSpeaking || interpreter.isDubbing)
         }
     }
 
     private var note: String {
         switch ai.state {
-        case .loading: return "Đang nạp bộ dịch và giọng đọc…"
-        case .failed: return "Bộ dịch trên máy bị lỗi, đang dùng dịch và giọng của macOS. Chạy lại ./setup-ai.sh nếu cần."
-        default: return "Đang dùng dịch và giọng của macOS. Chạy ./setup-ai.sh để cài bản chạy trên máy (miễn phí)."
+        case .loading: return tr("Loading translation and voices…", "Đang nạp bộ dịch và giọng đọc…")
+        case .failed: return tr("The on-device models failed, using macOS translation and voices. Run ./setup-ai.sh again if needed.", "Bộ dịch trên máy bị lỗi, đang dùng dịch và giọng của macOS. Chạy lại ./setup-ai.sh nếu cần.")
+        default: return tr("Using macOS translation and voices. Run ./setup-ai.sh to install the free on-device models.", "Đang dùng dịch và giọng của macOS. Chạy ./setup-ai.sh để cài bản chạy trên máy (miễn phí).")
         }
     }
 }
@@ -275,14 +275,14 @@ struct EntryCard: View {
                     } label: {
                         Image(systemName: "speaker.wave.2")
                     }
-                    .help("Đọc bản dịch")
+                    .help(tr("Speak the translation", "Đọc bản dịch"))
                     Button {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(translation, forType: .string)
                     } label: {
                         Image(systemName: "doc.on.doc")
                     }
-                    .help("Copy bản dịch")
+                    .help(tr("Copy the translation", "Copy bản dịch"))
                 }
             }
             .buttonStyle(.borderless)

@@ -16,7 +16,7 @@ Nghe tiếng đang phát trên máy, dịch và đọc đè lên khi người n�
 
 ## Tối ưu RAM
 
-Đo từng phần riêng lẻ trên MacBook M4, macOS 15.5:
+Đo từng phần riêng lẻ trên Mac mini M4, macOS 15.5:
 
 | Phần | Trước | Sau | Cách làm |
 |---|---|---|---|

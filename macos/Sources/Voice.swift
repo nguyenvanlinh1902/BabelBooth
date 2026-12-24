@@ -8,9 +8,9 @@ enum VoiceMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .parallel: return "Song song"
-        case .turn: return "Lần lượt"
-        case .off: return "Tắt"
+        case .parallel: return tr("Parallel", "Song song")
+        case .turn: return tr("Turn by turn", "Lần lượt")
+        case .off: return tr("Off", "Tắt")
         }
     }
 }

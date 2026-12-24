@@ -1,4 +1,4 @@
-"""Tiến trình phụ của TA-TV, dùng chung cho macOS và Windows: nghe tiếng Anh và tiếng Việt (Parakeet), dịch Anh ↔ Việt (envit5) và đọc
+"""Tiến trình phụ của BabelBooth, dùng chung cho macOS và Windows: nghe tiếng Anh và tiếng Việt (Parakeet), dịch Anh ↔ Việt (envit5) và đọc
 tiếng Việt (VieNeu-TTS), tiếng Anh (Kokoro), đều offline.
 
 stdin : mỗi dòng một JSON
@@ -43,10 +43,10 @@ TOKENIZER = "VietAI/envit5-translation"
 ENGLISH_VOICE = ("csukuangfj/kokoro-multi-lang-v1_0", "f7b96bb6bef5c5da4d3aa4f4e0498fbbf62dc78b")
 # Số thứ tự của giọng trong Kokoro v1.0.
 ENGLISH_SPEAKERS = {
-    "af_heart": (3, "Heart — Nữ · Mỹ · Ấm, tự nhiên"),
-    "af_bella": (2, "Bella — Nữ · Mỹ"),
-    "am_michael": (16, "Michael — Nam · Mỹ"),
-    "am_puck": (18, "Puck — Nam · Mỹ · Nhanh"),
+    "af_heart": (3, "Heart — Female · US · Warm"),
+    "af_bella": (2, "Bella — Female · US"),
+    "am_michael": (16, "Michael — Male · US"),
+    "am_puck": (18, "Puck — Male · US · Fast"),
 }
 
 

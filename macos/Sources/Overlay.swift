@@ -78,7 +78,7 @@ final class OverlayController: ObservableObject {
                 contentRect: CGRect(x: 0, y: 0, width: 520, height: 720),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
             )
-            window.title = "TA-TV"
+            window.title = "BabelBooth"
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView: ContentView()
                 .environmentObject(interpreter)
@@ -177,9 +177,9 @@ struct OverlayView: View {
 
     private var bar: some View {
         HStack(spacing: 10) {
-            Toggle("Dịch song ngữ", isOn: Binding(get: { interpreter.isRunning }, set: { _ in interpreter.toggle() }))
+            Toggle(tr("Live translation", "Dịch song ngữ"), isOn: Binding(get: { interpreter.isRunning }, set: { _ in interpreter.toggle() }))
                 .toggleStyle(VividSwitch())
-            Text(interpreter.isRunning ? "Đang dịch" : interpreter.mode == .auto ? "Dịch Anh ⇄ Việt" : "Dịch \(interpreter.mode.title)")
+            Text(interpreter.isRunning ? tr("Translating", "Đang dịch") : interpreter.mode == .auto ? tr("English ⇄ Vietnamese", "Dịch Anh ⇄ Việt") : tr("\(interpreter.mode.title)", "Dịch \(interpreter.mode.title)"))
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
             Spacer()
@@ -187,15 +187,15 @@ struct OverlayView: View {
                 Image(systemName: "waveform")
                     .foregroundStyle(.green)
                     .symbolEffect(.variableColor.iterative)
-                    .accessibilityLabel("Đang đọc bản dịch")
+                    .accessibilityLabel(tr("Speaking the translation", "Đang đọc bản dịch"))
             }
             iconButton(overlay.corner == .right ? "arrow.left.to.line" : "arrow.right.to.line",
-                       overlay.corner == .right ? "Chuyển sang góc trái" : "Chuyển sang góc phải") {
+                       overlay.corner == .right ? tr("Move to the left corner", "Chuyển sang góc trái") : tr("Move to the right corner", "Chuyển sang góc phải")) {
                 overlay.corner = overlay.corner == .right ? .left : .right
             }
             iconButton(overlay.isExpanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
-                       overlay.isExpanded ? "Thu gọn" : "Mở cửa sổ đầy đủ") { overlay.toggleExpanded() }
-            iconButton("xmark", "Ẩn khung này (mở lại từ biểu tượng trên thanh menu)") { overlay.isVisible = false }
+                       overlay.isExpanded ? tr("Collapse", "Thu gọn") : tr("Open the full window", "Mở cửa sổ đầy đủ")) { overlay.toggleExpanded() }
+            iconButton("xmark", tr("Hide (reopen from the menu bar icon)", "Ẩn khung này (mở lại từ biểu tượng trên thanh menu)")) { overlay.isVisible = false }
         }
         .padding(.leading, 12)
         .padding(.trailing, 8)
@@ -261,20 +261,25 @@ struct StatusMenu: View {
     @ObservedObject var overlay: OverlayController
 
     var body: some View {
-        Toggle("Bật dịch", isOn: Binding(get: { interpreter.isRunning }, set: { _ in interpreter.toggle() }))
-        Toggle("Hiện phụ đề song ngữ", isOn: $overlay.isVisible)
-        Picker("Nguồn nghe", selection: $interpreter.source) {
+        Toggle(tr("Translate", "Bật dịch"), isOn: Binding(get: { interpreter.isRunning }, set: { _ in interpreter.toggle() }))
+        Toggle(tr("Show bilingual captions", "Hiện phụ đề song ngữ"), isOn: $overlay.isVisible)
+        Picker(tr("Listen to", "Nguồn nghe"), selection: $interpreter.source) {
             ForEach(Source.allCases) { Text($0.title).tag($0) }
         }
-        Picker("Chiều dịch", selection: $interpreter.mode) {
+        Picker(tr("Direction", "Chiều dịch"), selection: $interpreter.mode) {
             ForEach(Mode.allCases) { Text($0.title).tag($0) }
         }
-        Picker("Vị trí phụ đề", selection: $overlay.corner) {
-            Text("Góc trên trái").tag(OverlayController.Corner.left)
-            Text("Góc trên phải").tag(OverlayController.Corner.right)
+        Picker(tr("Caption position", "Vị trí phụ đề"), selection: $overlay.corner) {
+            Text(tr("Top left", "Góc trên trái")).tag(OverlayController.Corner.left)
+            Text(tr("Top right", "Góc trên phải")).tag(OverlayController.Corner.right)
+        }
+        Picker("Language / Ngôn ngữ", selection: $interpreter.interface) {
+            Text(tr("System", "Theo máy")).tag("")
+            Text("English").tag("en")
+            Text("Tiếng Việt").tag("vi")
         }
         Divider()
-        Button("Mở cửa sổ đầy đủ") { overlay.expand() }
-        Button("Thoát") { NSApp.terminate(nil) }
+        Button(tr("Open the full window", "Mở cửa sổ đầy đủ")) { overlay.expand() }
+        Button(tr("Quit", "Thoát")) { NSApp.terminate(nil) }
     }
 }

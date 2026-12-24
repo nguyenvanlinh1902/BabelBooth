@@ -1,10 +1,10 @@
 #!/bin/bash
-# Build TA-TV.app vào thư mục build/. Chỉ cần Command Line Tools, không cần Xcode.
+# Build BabelBooth.app vào thư mục build/. Chỉ cần Command Line Tools, không cần Xcode.
 # Gọi swiftc trực tiếp vì SwiftPM của Command Line Tools trên máy này không link được manifest.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-APP="build/TA-TV.app"
+APP="build/BabelBooth.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 
@@ -26,11 +26,12 @@ swiftc -O -swift-version 5 -parse-as-library \
     -target arm64-apple-macosx15.0 \
     ${FLAGS[@]+"${FLAGS[@]}"} \
     Sources/*.swift \
-    -o "$APP/Contents/MacOS/TATV"
+    -o "$APP/Contents/MacOS/BabelBooth"
 cp Info.plist "$APP/Contents/Info.plist"
 mkdir -p "$APP/Contents/Resources"
 cp ../core/*.py "$APP/Contents/Resources/"
+cp -R vi.lproj "$APP/Contents/Resources/"
 # Ghim designated requirement theo bundle id để macOS không hỏi lại quyền sau mỗi lần build.
 codesign --force --sign - -r='designated => identifier "com.linhnv.tatv"' "$APP"
 
-echo "Xong: $APP"
+echo "Done: $APP"

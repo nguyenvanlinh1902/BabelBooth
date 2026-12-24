@@ -1,0 +1,2 @@
+"NSAudioCaptureUsageDescription" = "BabelBooth cần nghe âm thanh đang phát trên máy (YouTube, Zoom…) để dịch.";
+"NSMicrophoneUsageDescription" = "BabelBooth cần micro để nghe bạn nói và dịch.";

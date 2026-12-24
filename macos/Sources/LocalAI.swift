@@ -7,7 +7,7 @@ import Foundation
 final class LocalAI: ObservableObject {
     enum State { case missing, loading, ready, failed }
     struct TranslationFailed: LocalizedError {
-        var errorDescription: String? { "bộ dịch trên máy gặp lỗi" }
+        var errorDescription: String? { tr("the on-device translator failed", "bộ dịch trên máy gặp lỗi") }
     }
     struct Preset: Identifiable, Hashable {
         let id: String
@@ -16,7 +16,7 @@ final class LocalAI: ObservableObject {
     }
 
     static let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("TA-TV/voice")
+        .appendingPathComponent("BabelBooth/voice")
 
     @Published private(set) var state: State = .missing
     @Published private(set) var presets: [Preset] = []

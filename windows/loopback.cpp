@@ -1,6 +1,6 @@
 // Ghi mọi âm thanh đang phát trên máy, TRỪ một tiến trình (và tiến trình con), ra stdout: int16 mono 16 kHz.
 // Dùng: loopback.exe <pid cần loại>. Cần Windows 10 bản 2004 trở lên.
-// Phải loại chính TA-TV ra, nếu không giọng dịch sẽ bị nghe và dịch lại mãi.
+// Phải loại chính BabelBooth ra, nếu không giọng dịch sẽ bị nghe và dịch lại mãi.
 #include <windows.h>
 #include <audioclient.h>
 #include <audioclientactivationparams.h>

@@ -48,6 +48,10 @@ final class Interpreter: ObservableObject {
             ai.setLanguages(mode.langs)
         }
     }
+    /// Ngôn ngữ giao diện: "" là theo máy.
+    @Published var interface = UserDefaults.standard.string(forKey: "interface") ?? "" {
+        willSet { UserDefaults.standard.set(newValue, forKey: "interface") }
+    }
     @Published var voiceMode: VoiceMode = .parallel { didSet { if isRunning, source == .microphone, oldValue != voiceMode { restart() } } }
     /// Đang đọc bản dịch trong lúc vẫn nghe.
     @Published private(set) var isDubbing = false
@@ -144,11 +148,11 @@ final class Interpreter: ObservableObject {
         isRunning = true
         session += 1
         let session = session
-        status = "Đang chuẩn bị, đợi vài giây…"
+        status = tr("Getting ready, a few seconds…", "Đang chuẩn bị, đợi vài giây…")
         Task {
             guard await ai.waitUntilReady() else {
                 isRunning = false
-                errorMessage = "Chưa cài bộ dịch trên máy. Chạy ./setup-ai.sh rồi mở lại app."
+                errorMessage = tr("The on-device models are not installed. Run ./setup-ai.sh, then reopen the app.", "Chưa cài bộ dịch trên máy. Chạy ./setup-ai.sh rồi mở lại app.")
                 return
             }
             guard isRunning, session == self.session else { return }
@@ -183,13 +187,13 @@ final class Interpreter: ObservableObject {
             addEntry(Entry(lang: lang, text: text))
         case .language(let code):
             switch Lang(rawValue: code) {
-            case nil: status = "Đang nghe: không phải tiếng Anh hay tiếng Việt nên để nguyên."
-            case let lang? where !mode.langs.contains(lang): status = "Đang nghe \(lang.label), để nguyên theo chiều dịch đã chọn."
-            case let lang?: status = "Đang dịch \(lang.label) → \(lang.other.label)…"
+            case nil: status = tr("Listening: not English or Vietnamese, left as is.", "Đang nghe: không phải tiếng Anh hay tiếng Việt nên để nguyên.")
+            case let lang? where !mode.langs.contains(lang): status = tr("Listening to \(lang.label), left as is for the chosen direction.", "Đang nghe \(lang.label), để nguyên theo chiều dịch đã chọn.")
+            case let lang?: status = tr("Translating \(lang.label) → \(lang.other.label)…", "Đang dịch \(lang.label) → \(lang.other.label)…")
             }
         case .failed(let message):
             stop()
-            errorMessage = "Bộ nghe gặp lỗi: \(message)"
+            errorMessage = tr("Listening failed: \(message)", "Bộ nghe gặp lỗi: \(message)")
         }
     }
 
@@ -210,7 +214,7 @@ final class Interpreter: ObservableObject {
         }
         updateOriginalGain()
         let session = session
-        status = "Nếu macOS hỏi quyền ghi âm thanh hệ thống, bấm “Cho phép”."
+        status = tr("If macOS asks to record system audio, click “Allow”.", "Nếu macOS hỏi quyền ghi âm thanh hệ thống, bấm “Cho phép”.")
         do {
             try await systemAudio.start()
             // Người dùng đã tắt trong lúc đợi cấp quyền.
@@ -218,15 +222,15 @@ final class Interpreter: ObservableObject {
                 if !isRunning { systemAudio.stop() }
                 return
             }
-            status = "Đã sẵn sàng. Mở video là app tự dịch."
+            status = tr("Ready. Play a video and it is translated automatically.", "Đã sẵn sàng. Mở video là app tự dịch.")
         } catch {
             stop()
-            errorMessage = "\(error.localizedDescription). Kiểm tra System Settings → Privacy & Security → Screen & System Audio Recording, bật TA-TV rồi thử lại."
+            errorMessage = tr("\(error.localizedDescription). Turn on BabelBooth in System Settings → Privacy & Security → Screen & System Audio Recording, then try again.", "\(error.localizedDescription). Kiểm tra System Settings → Privacy & Security → Screen & System Audio Recording, bật BabelBooth rồi thử lại.")
             return
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
             guard let self, self.isRunning, session == self.session, !self.systemAudio.hasHeardAnything else { return }
-            self.status = "Chưa nghe thấy gì. Nếu video đang phát, bật TA-TV trong System Settings → Privacy & Security → Screen & System Audio Recording."
+            self.status = tr("Nothing heard yet. If a video is playing, turn on BabelBooth in System Settings → Privacy & Security → Screen & System Audio Recording.", "Chưa nghe thấy gì. Nếu video đang phát, bật BabelBooth trong System Settings → Privacy & Security → Screen & System Audio Recording.")
         }
     }
 
@@ -240,7 +244,7 @@ final class Interpreter: ObservableObject {
         let session = session
         guard await AVCaptureDevice.requestAccess(for: .audio) else {
             stop()
-            errorMessage = "Chưa cấp quyền micro. Mở System Settings → Privacy & Security → Microphone và bật TA-TV."
+            errorMessage = tr("No microphone access. Turn on BabelBooth in System Settings → Privacy & Security → Microphone.", "Chưa cấp quyền micro. Mở System Settings → Privacy & Security → Microphone và bật BabelBooth.")
             return
         }
         // Người dùng đã tắt trong lúc đợi cấp quyền.
@@ -251,7 +255,7 @@ final class Interpreter: ObservableObject {
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else {
             stop()
-            errorMessage = "Không tìm thấy micro."
+            errorMessage = tr("No microphone found.", "Không tìm thấy micro.")
             return
         }
         input.removeTap(onBus: 0)
@@ -262,10 +266,10 @@ final class Interpreter: ObservableObject {
         do {
             engine.prepare()
             try engine.start()
-            status = "Đang nghe. Bạn nói tiếng Anh hoặc tiếng Việt."
+            status = tr("Listening. Speak English or Vietnamese.", "Đang nghe. Bạn nói tiếng Anh hoặc tiếng Việt.")
         } catch {
             stop()
-            errorMessage = "Không mở được micro: \(error.localizedDescription)"
+            errorMessage = tr("Could not open the microphone: \(error.localizedDescription)", "Không mở được micro: \(error.localizedDescription)")
         }
     }
 
@@ -282,7 +286,7 @@ final class Interpreter: ObservableObject {
         do {
             if input.isVoiceProcessingEnabled != wanted { try input.setVoiceProcessingEnabled(wanted) }
         } catch {
-            errorMessage = "Thiết bị âm thanh này không bật được khử vọng nên app sẽ đọc lần lượt: \(error.localizedDescription)"
+            errorMessage = tr("Echo cancellation is unavailable on this device, so speech takes turns: \(error.localizedDescription)", "Thiết bị âm thanh này không bật được khử vọng nên app sẽ đọc lần lượt: \(error.localizedDescription)")
             return false
         }
         guard wanted else {
@@ -338,7 +342,7 @@ final class Interpreter: ObservableObject {
                 update(id, lang: lang, text: text) { $0.translation = translated }
                 if speak { say(translated, in: lang.other, entry: id) }
             } catch {
-                update(id, lang: lang, text: text) { $0.error = "Không dịch được: \(error.localizedDescription)" }
+                update(id, lang: lang, text: text) { $0.error = tr("Could not translate: \(error.localizedDescription)", "Không dịch được: \(error.localizedDescription)") }
             }
         }
     }
@@ -351,7 +355,7 @@ final class Interpreter: ObservableObject {
     }
 
     func reportTranslationSetupError(_ message: String) {
-        errorMessage = "Chưa sẵn sàng dịch offline: \(message). Tải gói ngôn ngữ ở System Settings → General → Language & Region → Translation Languages."
+        errorMessage = tr("Offline translation is not ready: \(message). Download the languages in System Settings → General → Language & Region → Translation Languages.", "Chưa sẵn sàng dịch offline: \(message). Tải gói ngôn ngữ ở System Settings → General → Language & Region → Translation Languages.")
     }
 
     // MARK: - Đọc bản dịch

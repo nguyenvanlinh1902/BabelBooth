@@ -1,76 +1,87 @@
-# TA-TV
+# BabelBooth
 
-Dịch cabin Anh ⇄ Việt cho mọi thứ đang phát trên máy tính: mở YouTube, Zoom hay phim, TA-TV tự hạ nhỏ tiếng gốc, đọc bản dịch đè lên và hiện phụ đề song ngữ ở góc màn hình.
+A simultaneous interpreter's booth on your computer. Play a video, a call or a film, and BabelBooth lowers the original sound, speaks the translation over it and shows bilingual captions in a corner of the screen.
 
-Miễn phí, chạy hoàn toàn trên máy, không cần API key. Âm thanh không gửi đi đâu, thống kê sử dụng của các thư viện đi kèm cũng được tắt. Mạng chỉ cần khi cài đặt.
+Free, no API key. Everything runs on your machine: your audio never leaves it, and usage statistics in the bundled libraries are switched off. The network is only needed during setup.
 
-*Live English ⇄ Vietnamese voice-over and bilingual captions for anything playing on your computer. Free, fully local, no API key.*
+**Languages today: English ⇄ Vietnamese.** More are planned, see [Roadmap](#roadmap).
 
-## Tình trạng
+[Tiếng Việt](README.vi.md)
+
+## Status
 
 | | macOS | Windows |
 |---|---|---|
-| Mức độ | Dùng được hằng ngày | **Thử nghiệm**, mới kiểm tra tự động trên Windows của GitHub với card âm thanh ảo, rất cần người dùng thử |
-| Yêu cầu | Chip Apple (M1 trở lên), macOS 15 | 64-bit, Windows 10 bản 2004 trở lên |
-| Nghe tiếng của máy | Có | Có |
-| Nghe micro | Có | Chưa |
-| Chạy model nghe bằng | GPU | CPU |
-| RAM | Khoảng 1,7–2,5 GB | Khoảng 2,5 GB |
-| Tải về lần đầu | Khoảng 6 GB | Khoảng 3 GB |
+| Maturity | In daily use | **Experimental**: only tested automatically, on GitHub's Windows machines with a virtual sound card |
+| Requires | Apple silicon, macOS 15 | 64-bit Windows 10 version 2004 or later |
+| System audio | Yes | Yes |
+| Microphone | Yes | Not yet |
+| Memory in use | About 1.7–2.5 GB | About 2.5 GB |
+| First download | About 6 GB | About 3 GB |
 
-Nên có 16 GB RAM.
+16 GB of memory is recommended.
 
-## Cài trên macOS
+## Install on macOS
 
-Cần [uv](https://docs.astral.sh/uv/) và Command Line Tools (`xcode-select --install`), không cần Xcode.
+You need [uv](https://docs.astral.sh/uv/) and the Command Line Tools (`xcode-select --install`). Xcode is not required.
 
 ```bash
-git clone https://github.com/nguyenvanlinh1902/TA-TV.git
-cd TA-TV
-./macos/setup-ai.sh     # tải model, chỉ một lần
+git clone https://github.com/nguyenvanlinh1902/BabelBooth.git
+cd BabelBooth
+./macos/setup-ai.sh     # downloads the models, once
 ./macos/build.sh
-open macos/build/TA-TV.app
+open macos/build/BabelBooth.app
 ```
 
-Lần đầu mở, macOS hỏi quyền ghi âm thanh hệ thống: bấm **Cho phép**.
+The first time, macOS asks to record system audio: click **Allow**.
 
-## Cài trên Windows
+## Install on Windows
 
-1. Tải file zip ở trang [Releases](https://github.com/nguyenvanlinh1902/TA-TV/releases) và giải nén.
-2. Bấm đúp `windows\setup.bat`, đợi tải model.
-3. Bấm đúp `windows\TA-TV.bat`.
+1. Download the zip from [Releases](https://github.com/nguyenvanlinh1902/BabelBooth/releases) and extract it.
+2. Double-click `windows\setup.bat` and wait for the models.
+3. Double-click `windows\BabelBooth.bat`.
 
-File chưa được ký số nên SmartScreen có thể cảnh báo.
+The files are not signed yet, so SmartScreen may warn you.
 
-## Cách hoạt động
+The interface is in English or Vietnamese. It follows your system, or you can choose in the menu.
+
+## How it works
 
 ```
-Tiếng của máy ──► nghe (Parakeet Anh + Việt) ──► dịch (envit5) ──► đọc (VieNeu-TTS / Kokoro) ──► loa
-      │                                             │
-      └── hạ nhỏ khi đang đọc                       └──► phụ đề song ngữ
+System audio ──► speech recognition ──► translation ──► voice ──► speakers
+      │          (Parakeet EN + VI)      (envit5)    (VieNeu / Kokoro)
+      └── lowered while speaking            └──► bilingual captions
 ```
 
-- `core/`: phần AI dùng chung, chạy thành tiến trình riêng.
-- `macos/`: app SwiftUI, lấy tiếng máy bằng Core Audio process tap.
-- `windows/`: app Qt, lấy tiếng máy bằng WASAPI process loopback.
+- Two recognisers listen at once and the more confident one wins, so the language is detected even in very short sentences.
+- Speech is cut at clauses instead of full sentences, as a human interpreter does.
+- The app's own voice is excluded from what it hears.
 
-Vì sao làm vậy và còn thiếu gì: [docs/giai-phap.md](docs/giai-phap.md), [docs/kano.md](docs/kano.md).
+`core/` holds the shared AI process, `macos/` the SwiftUI app and `windows/` the Qt app. Design notes, in Vietnamese: [docs/giai-phap.md](docs/giai-phap.md).
 
-## Hạn chế đã biết
+## Known limits
 
-- Trễ vài giây so với người nói, vì phải nghe đủ ý mới dịch được.
-- Câu tiếng Việt chen từ tiếng Anh ("deploy", "app") hay bị nghe sai.
-- Giọng đọc không bắt chước cảm xúc hay giọng của người trong video.
+- The translation runs a few seconds behind the speaker.
+- Sentences mixing Vietnamese with English words are often misheard.
+- The voice does not imitate the speaker's emotion.
 
-## Giấy phép
+## Roadmap
 
-Mã nguồn: MIT. Các model được tải riêng từ Hugging Face và có giấy phép riêng:
+1. Real-world testing on Windows. Reports are very welcome.
+2. More languages, starting with those the English recogniser already understands.
+3. One-click, signed installers.
+4. Choose which app to translate.
+5. Save captions, custom vocabulary, smaller download on macOS.
 
-| Model | Việc | Giấy phép |
+## Licence
+
+The code is MIT. Models are downloaded separately from Hugging Face under their own licences:
+
+| Model | Used for | Licence |
 |---|---|---|
-| [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | Nghe tiếng Anh | CC-BY-4.0 |
-| [Parakeet CTC 0.6b Vietnamese](https://huggingface.co/nvidia/parakeet-ctc-0.6b-Vietnamese) | Nghe tiếng Việt | NVIDIA Open Model License |
-| [envit5-translation](https://huggingface.co/VietAI/envit5-translation) | Dịch | OpenRAIL |
-| [VieNeu-TTS v3 Turbo](https://github.com/pnnbao97/VieNeu-TTS) | Giọng Việt | Apache-2.0 |
-| [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) | Giọng Anh | Apache-2.0 |
-| [Whisper tiny](https://huggingface.co/Systran/faster-whisper-tiny) | Nhận ra tiếng thứ ba | MIT |
+| [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | English recognition | CC-BY-4.0 |
+| [Parakeet CTC 0.6b Vietnamese](https://huggingface.co/nvidia/parakeet-ctc-0.6b-Vietnamese) | Vietnamese recognition | NVIDIA Open Model License |
+| [envit5-translation](https://huggingface.co/VietAI/envit5-translation) | Translation | OpenRAIL |
+| [VieNeu-TTS v3 Turbo](https://github.com/pnnbao97/VieNeu-TTS) | Vietnamese voice | Apache-2.0 |
+| [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) | English voice | Apache-2.0 |
+| [Whisper tiny](https://huggingface.co/Systran/faster-whisper-tiny) | Spotting other languages | MIT |
