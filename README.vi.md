@@ -15,7 +15,7 @@ Miễn phí, chạy hoàn toàn trên máy, không cần API key. Âm thanh khô
 | Nghe tiếng của máy | Có | Có |
 | Nghe micro | Có | Chưa |
 | Chạy model nghe bằng | GPU | CPU |
-| RAM | Khoảng 1,1–2,1 GB | Khoảng 1,4–2,2 GB với tiếng Anh, tiếng khác tốn thêm |
+| RAM | Khoảng 1,1–2,1 GB | Khoảng 1,3–2,2 GB |
 | Tải về lần đầu | Khoảng 6 GB | Khoảng 3 GB |
 
 Máy 8 GB RAM có thể đủ nhưng chưa thử; nên có 16 GB.
