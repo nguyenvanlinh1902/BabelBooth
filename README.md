@@ -4,7 +4,7 @@ A simultaneous interpreter's booth on your computer. Play a video, a call or a f
 
 Free, no API key. Everything runs on your machine: your audio never leaves it, and usage statistics in the bundled libraries are switched off. The network is only needed during setup.
 
-**Vietnamese ⇄ 28 languages.** English is ready after setup. Add or remove the others inside the app, under **Add or remove languages…** in the menu (25–450 MB each; the first ones are larger because later ones share their voice and recogniser). Installed languages work offline.
+**Vietnamese ⇄ 28 languages.** English is ready after setup. Add or remove the others inside the app, on the **Languages** page (25–450 MB each; the first ones are larger because later ones share their voice and recogniser). Installed languages work offline.
 
 [Tiếng Việt](README.vi.md)
 
@@ -45,6 +45,14 @@ The files are not signed yet, so SmartScreen may warn you.
 
 The interface is in English or Vietnamese. It follows your system, or you can choose in the menu.
 
+## iPhone app (preview)
+
+Open `ios/BabelBooth.xcodeproj` in Xcode, pick your account under Signing and run it on iOS 18 or later. Two people talk into one phone and the translation comes out of the speaker or earphones. This version **needs the network to listen**: speech is sent to Apple for recognition. It has only been tried in the simulator, not on a real iPhone.
+
+## Transcripts
+
+The original words appear while they are being spoken. Translated sentences are kept on your machine under **Transcripts**, where you can search, export to .txt or .srt, or delete.
+
 ## Languages
 
 You choose one language to translate to and from Vietnamese; which of the two is being spoken is detected automatically.
@@ -79,6 +87,7 @@ System audio ──► speech recognition ──► translation ──► voice 
 
 ## Known limits
 
+- Horns and street noise are filtered out, but several people talking at once is still often misheard.
 - The translation runs a few seconds behind the speaker.
 - Sentences mixing Vietnamese with English words are often misheard.
 - The voice does not imitate the speaker's emotion.
@@ -86,10 +95,10 @@ System audio ──► speech recognition ──► translation ──► voice 
 ## Roadmap
 
 1. Real-world testing on Windows. Reports are very welcome.
-2. Phone apps for travelling. Indonesian, Hindi, Khmer and Lao once good enough free models exist.
+2. Test the iPhone app on real phones and make it listen offline; then Android. Indonesian, Hindi, Khmer and Lao once good enough free models exist.
 3. One-click, signed installers.
 4. Choose which app to translate.
-5. Save captions, custom vocabulary, smaller download on macOS.
+5. Custom vocabulary, smaller download on macOS.
 
 ## Licence
 
@@ -106,4 +115,5 @@ The code is MIT. Models are downloaded separately, from Hugging Face or this pro
 | [SenseVoice Small](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) by FunASR | Chinese, Japanese and Korean recognition | [FunASR Model License](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE) |
 | [Zipformer Thai](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html) | Thai recognition | Apache-2.0 |
 | [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) | Voice for the other languages | OpenRAIL |
+| [DPDFNet](https://github.com/ceva-ip/DPDFNet) by Ceva | Noise filter | Apache-2.0 |
 | [Whisper tiny](https://huggingface.co/Systran/faster-whisper-tiny) | Spotting other languages | MIT |

@@ -82,6 +82,39 @@ Thử hội thoại xen kẽ với tiếng Việt, 5 câu FLEURS mỗi tiếng, 
 
 Chưa thêm được: Indonesia, Hindi, Mã Lai (chưa có model nghe đủ nhẹ và đủ tốt), Khmer và Lào (Firefox chưa có model dịch).
 
+## Lọc tạp âm
+
+Bộ lọc DPDFNet-8 (15 MB) chỉ bật khi tiếng nền gần to bằng tiếng nói, và tự tắt khi yên. Nó làm trễ 40 ms và tốn khoảng một phần tư một nhân CPU trong lúc bật.
+
+Tỉ lệ nghe sai khi trộn tạp âm vào 14 đoạn giọng thật, không lọc → có lọc:
+
+| Tạp âm | Tiếng Anh | Tiếng Việt |
+|---|---|---|
+| Yên tĩnh | 8% → 8% | 10% → 10% |
+| Còi xe to bằng tiếng nói | 14% → 12% | 21% → 13% |
+| Đường phố, nhỏ hơn tiếng nói 10 dB | 8% → 7% | 22% → 14% |
+| Đường phố, nhỏ hơn tiếng nói 5 dB | 12% → 10% | 28% → 19% |
+| Đường phố to bằng tiếng nói | 20% → 18% | 67% → 29% |
+
+- Lọc thường trực làm tiếng sạch nghe kém đi, nên phải đo tiếng nền rồi mới bật.
+- Chưa xử lý được nhiều người nói cùng lúc: vẫn sai khoảng 50–70%, vì bộ lọc giữ lại mọi giọng người.
+- Đã thử thêm GTCRN và DPDFNet-2: nhẹ hơn nhưng kém hơn.
+
+## App iPhone (bản thử)
+
+Mã nguồn ở `ios/`, cần Xcode và iOS 18. Bản này dùng đồ có sẵn của Apple nên app rất nhẹ:
+
+| Việc | Cách làm | Cần mạng |
+|---|---|---|
+| Nghe | Speech của Apple, hai tiếng cùng nghe, chọn bên tự tin hơn | Có: Apple chưa có bộ nghe tiếng Việt chạy trên máy |
+| Dịch | Translation của Apple | Chỉ khi tải gói tiếng |
+| Đọc | Giọng của hệ thống | Không |
+| Bỏ qua tạp âm | SoundAnalysis: không có giọng người thì không nghe | Không |
+
+Mới build và mở từng màn hình trên máy ảo, chưa chạy trên iPhone thật.
+
+iOS không cho app nghe tiếng của app khác như trên máy tính, nên bản iPhone nghe qua micro.
+
 ## Chạy không cần mạng
 
-Chỉ cần mạng lúc cài và lúc tải thêm tiếng mới. Đã chặn toàn bộ mạng của tiến trình AI trên Mac rồi cho nghe, dịch và đọc cả hai chiều: chạy bình thường.
+Phần này nói về bản máy tính. Chỉ cần mạng lúc cài và lúc tải thêm tiếng mới. Đã chặn toàn bộ mạng của tiến trình AI trên Mac rồi cho nghe, dịch và đọc cả hai chiều: chạy bình thường.

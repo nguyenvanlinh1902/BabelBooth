@@ -15,6 +15,7 @@ Xếp loại dưới đây dựa trên phản hồi khi dùng thật trong lúc 
 | Không làm máy ì | ✅ từ 4,8 GB còn 1,1–1,7 GB | 🟡 RAM khoảng 1,4–2,2 GB, chưa thử trên máy yếu |
 | Cài đặt không cần gõ lệnh | ❌ | 🟡 bấm đúp file .bat |
 | Giao diện đúng ngôn ngữ của người dùng | ✅ Anh, Việt | ✅ Anh, Việt |
+| Nghe được khi có còi xe, tiếng đường phố | 🟡 giảm lỗi rõ, chưa xử lý được nhiều người nói cùng lúc | 🟡 cùng lõi |
 | Không bị hệ điều hành cảnh báo khi mở | ❌ chưa ký số | ❌ chưa ký số |
 
 ## Càng tốt càng thích
@@ -26,7 +27,8 @@ Xếp loại dưới đây dựa trên phản hồi khi dùng thật trong lúc 
 | Nghe câu Việt chen tiếng Anh | Yếu | Danh sách từ riêng của người dùng |
 | Ngữ điệu giọng đọc | Theo dấu câu | Theo cảm xúc người nói |
 | Số ngôn ngữ | 29 | 10 trở lên |
-| Lưu lại phụ đề (.srt, .txt) | Chưa có | Có |
+| Chữ hiện ngay khi đang nói | Có, chữ gốc hiện trước bản dịch | Bản dịch cũng hiện dần |
+| Lưu lại phụ đề (.srt, .txt) | Có, tìm lại và xuất file được | Có |
 | Dung lượng tải | 6 GB trên Mac | Khoảng 2 GB, bằng cách phát hành sẵn model đã nén |
 
 ## Có thì bất ngờ thích
@@ -58,20 +60,19 @@ Theo trang giới thiệu của họ, tháng 12/2026. "Không nêu" nghĩa là t
 | Đọc bản dịch bằng giọng nói | ✅ trên máy | Mặc định qua mạng | ✅ | Không nêu |
 | Số ngôn ngữ nguồn | **29**, luôn có một đầu là tiếng Việt | 70+ qua dịch vụ trả phí, 4 khi chạy trên máy | 14 | Khoảng 100 với Whisper |
 | Bộ cài | ❌ | ✅ | ✅ đã ký số | ✅ đã ký số |
-| Lưu bản ghi | ❌ | ✅ .md | Không nêu | ✅ TXT, SRT, CSV |
+| Lưu bản ghi | ✅ TXT, SRT | ✅ .md | Không nêu | ✅ TXT, SRT, CSV |
 | Từ riêng của người dùng | ❌ | ✅ | Không nêu | Không nêu |
 
 **Điểm khác biệt nên giữ:** phiên dịch bằng giọng nói cả hai chiều, giọng Việt tự nhiên, chạy hoàn toàn trên máy ở cả macOS và Windows.
 
-**Đang thua:** bộ cài, lưu bản ghi. Người dùng my-translator cũng hay phàn nàn về bản ghi thiếu câu, không xem lại được cả buổi, và muốn chỉnh âm lượng theo từng app.
+**Đang thua:** bộ cài, từ riêng của người dùng. Người dùng my-translator cũng hay phàn nàn về bản ghi thiếu câu, không xem lại được cả buổi, và muốn chỉnh âm lượng theo từng app.
 
 ## Thứ tự nên làm
 
 1. **Có người thử bản Windows trên máy thật.** Vẫn là rủi ro lớn nhất.
 2. **Bộ cài bấm là chạy, có ký số.** Đây là rào cản lớn nhất với người mới. Windows có thể xin ký miễn phí qua chương trình cho mã nguồn mở của SignPath, phải được duyệt. macOS cần tài khoản Apple Developer trả phí.
-3. **App điện thoại** cho người đi du lịch, dùng lại các gói ngôn ngữ đã có.
-4. **Lưu phụ đề** (.srt, .txt): ít việc, đối thủ đã có.
-5. **Chọn app cần dịch**: chưa thấy dự án nào ở trên nêu, có thể thành điểm mạnh.
-6. **Từ riêng của người dùng**, để tên riêng và từ kỹ thuật không bị dịch sai.
-7. **Giảm dung lượng tải trên Mac** từ 6 GB xuống khoảng 2 GB.
-8. Chuyển ghi chú trong mã nguồn sang tiếng Anh để người nước ngoài đóng góp được.
+3. **App iPhone**: đã có bản thử trong `ios/`, cần chạy trên máy thật. Sau đó đưa bộ nghe tiếng Việt vào máy để không cần mạng.
+4. **Chọn app cần dịch**: chưa thấy dự án nào ở trên nêu, có thể thành điểm mạnh.
+5. **Từ riêng của người dùng**, để tên riêng và từ kỹ thuật không bị dịch sai.
+6. **Giảm dung lượng tải trên Mac** từ 6 GB xuống khoảng 2 GB.
+7. Chuyển ghi chú trong mã nguồn sang tiếng Anh để người nước ngoài đóng góp được.

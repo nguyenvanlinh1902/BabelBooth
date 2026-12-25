@@ -42,9 +42,17 @@ Lần đầu mở, macOS hỏi quyền ghi âm thanh hệ thống: bấm **Cho p
 
 File chưa được ký số nên SmartScreen có thể cảnh báo.
 
+## App iPhone (bản thử)
+
+Mở `ios/BabelBooth.xcodeproj` bằng Xcode, chọn tài khoản của bạn ở mục Signing rồi chạy trên máy có iOS 18 trở lên. Hai người nói vào một máy, app dịch và đọc ra loa hoặc tai nghe. Bản này **cần mạng khi nghe**: tiếng nói được gửi tới Apple để nhận dạng. Mới thử trên máy ảo, chưa thử trên iPhone thật.
+
+## Bản ghi
+
+Chữ gốc hiện ngay khi đang nói. Mọi câu đã dịch được lưu trên máy ở mục **Bản ghi**: tìm lại, xuất ra .txt hoặc .srt, hoặc xoá.
+
 ## Các thứ tiếng
 
-Bạn chọn một tiếng để dịch qua lại với tiếng Việt (bấm vào "Anh ⇄ Việt" trên khung phụ đề, hoặc trong menu). Muốn có thêm tiếng thì mở **Thêm hoặc gỡ ngôn ngữ…**, mỗi tiếng 25–450 MB, tiếng đầu nặng hơn vì các tiếng sau dùng chung giọng đọc và bộ nghe. Tiếng đã cài dùng không cần mạng, không dùng nữa thì gỡ cho nhẹ máy. Ai đang nói tiếng gì thì app tự nhận.
+Bạn chọn một tiếng để dịch qua lại với tiếng Việt (bấm vào "Anh ⇄ Việt" trên khung phụ đề, hoặc trong menu). Muốn có thêm tiếng thì mở **Ngôn ngữ**, mỗi tiếng 25–450 MB, tiếng đầu nặng hơn vì các tiếng sau dùng chung giọng đọc và bộ nghe. Tiếng đã cài dùng không cần mạng, không dùng nữa thì gỡ cho nhẹ máy. Ai đang nói tiếng gì thì app tự nhận.
 
 | Tiếng | Nghe | Đọc thành tiếng |
 |---|---|---|
@@ -76,6 +84,7 @@ Vì sao làm vậy và còn thiếu gì: [docs/giai-phap.md](docs/giai-phap.md),
 
 ## Hạn chế đã biết
 
+- Có bộ lọc còi xe và tiếng đường phố, nhưng nhiều người nói cùng lúc thì vẫn hay nghe sai.
 - Trễ vài giây so với người nói, vì phải nghe đủ ý mới dịch được.
 - Câu tiếng Việt chen từ tiếng Anh ("deploy", "app") hay bị nghe sai.
 - Giọng đọc không bắt chước cảm xúc hay giọng của người trong video.
@@ -95,4 +104,5 @@ Mã nguồn: MIT. Các model được tải riêng từ Hugging Face hoặc [b�
 | [SenseVoice Small](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) của FunASR | Nghe tiếng Trung, Nhật, Hàn | [FunASR Model License](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE) |
 | [Zipformer Thai](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html) | Nghe tiếng Thái | Apache-2.0 |
 | [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) | Giọng cho các tiếng khác | OpenRAIL |
+| [DPDFNet](https://github.com/ceva-ip/DPDFNet) của Ceva | Lọc tạp âm | Apache-2.0 |
 | [Whisper tiny](https://huggingface.co/Systran/faster-whisper-tiny) | Nhận ra tiếng thứ ba | MIT |
