@@ -1,0 +1,345 @@
+{
+  "$schema": "languages.schema.json",
+  "version": 1,
+  "languages": {
+    "en": {
+      "name": {"en": "English", "vi": "Tiếng Anh"},
+      "speech": {"engine": "parakeet"},
+      "translation": null,
+      "voice": {"engine": "phonon"}
+    },
+    "zh": {
+      "name": {"en": "Chinese", "vi": "Tiếng Trung"},
+      "spaces": false,
+      "speech": {"engine": "sensevoice", "component": "sensevoice"},
+      "translation": {"engine": "firefox", "component": "zh"},
+      "voice": null
+    },
+    "ko": {
+      "name": {"en": "Korean", "vi": "Tiếng Hàn"},
+      "speech": {"engine": "sensevoice", "component": "sensevoice"},
+      "translation": {"engine": "firefox", "component": "ko"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "ja": {
+      "name": {"en": "Japanese", "vi": "Tiếng Nhật"},
+      "spaces": false,
+      "speech": {"engine": "sensevoice", "component": "sensevoice"},
+      "translation": {"engine": "firefox", "component": "ja"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "th": {
+      "name": {"en": "Thai", "vi": "Tiếng Thái"},
+      "spaces": false,
+      "speech": {"engine": "zipformer", "component": "thai", "vietnamese_threshold": 0.4},
+      "translation": {"engine": "firefox", "component": "th"},
+      "voice": null
+    },
+    "ru": {
+      "name": {"en": "Russian", "vi": "Tiếng Nga"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "ru"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "fr": {
+      "name": {"en": "French", "vi": "Tiếng Pháp"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "fr"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "de": {
+      "name": {"en": "German", "vi": "Tiếng Đức"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "de"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "es": {
+      "name": {"en": "Spanish", "vi": "Tiếng Tây Ban Nha"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "es"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "it": {
+      "name": {"en": "Italian", "vi": "Tiếng Ý"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "it"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "pt": {
+      "name": {"en": "Portuguese", "vi": "Tiếng Bồ Đào Nha"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "pt"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "nl": {
+      "name": {"en": "Dutch", "vi": "Tiếng Hà Lan"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "nl"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "pl": {
+      "name": {"en": "Polish", "vi": "Tiếng Ba Lan"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "pl"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "cs": {
+      "name": {"en": "Czech", "vi": "Tiếng Séc"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "cs"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "sk": {
+      "name": {"en": "Slovak", "vi": "Tiếng Slovak"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "sk"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "hu": {
+      "name": {"en": "Hungarian", "vi": "Tiếng Hungary"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "hu"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "ro": {
+      "name": {"en": "Romanian", "vi": "Tiếng Romania"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "ro"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "bg": {
+      "name": {"en": "Bulgarian", "vi": "Tiếng Bulgaria"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "bg"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "uk": {
+      "name": {"en": "Ukrainian", "vi": "Tiếng Ukraina"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "uk"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "hr": {
+      "name": {"en": "Croatian", "vi": "Tiếng Croatia"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "hr"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "sv": {
+      "name": {"en": "Swedish", "vi": "Tiếng Thụy Điển"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "sv"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "da": {
+      "name": {"en": "Danish", "vi": "Tiếng Đan Mạch"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "da"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "fi": {
+      "name": {"en": "Finnish", "vi": "Tiếng Phần Lan"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "fi"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "et": {
+      "name": {"en": "Estonian", "vi": "Tiếng Estonia"},
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "et"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "sl": {
+      "name": {"en": "Slovenian", "vi": "Tiếng Slovenia"},
+      "experimental": true,
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "sl"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "el": {
+      "name": {"en": "Greek", "vi": "Tiếng Hy Lạp"},
+      "experimental": true,
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "el"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "lv": {
+      "name": {"en": "Latvian", "vi": "Tiếng Latvia"},
+      "experimental": true,
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "lv"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    },
+    "lt": {
+      "name": {"en": "Lithuanian", "vi": "Tiếng Litva"},
+      "experimental": true,
+      "speech": {"engine": "parakeet"},
+      "translation": {"engine": "firefox", "component": "lt"},
+      "voice": {"engine": "supertonic", "component": "supertonic"}
+    }
+  },
+  "families": {
+    "slavic-baltic": ["ru", "uk", "be", "pl", "cs", "sk", "sl", "hr", "bs", "sr", "bg", "mk", "lt", "lv"],
+    "romance": ["es", "pt", "gl", "ca", "it", "ro"],
+    "nordic-germanic": ["sv", "da", "no", "nn", "de", "nl", "fi", "et"]
+  },
+  "components": {
+    "zh": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/zh.tar.xz", "size": 66458036, "sha256": "8cc9d95fba8d705645cda880c761f162ca784edd69bc4a4e482229c7cd429a78"}
+      ]
+    },
+    "ko": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/ko.tar.xz", "size": 66107704, "sha256": "04b595d93accd4ae4b1a6598ced457f96126218e2a1b79fc606f4ebeb8959049"}
+      ]
+    },
+    "ja": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/ja.tar.xz", "size": 65743520, "sha256": "f862f2683c0648f7c1626f7f2f536ba7ad33c3590b309e3dbfab3a905c850d05"}
+      ]
+    },
+    "th": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/th.tar.xz", "size": 45605828, "sha256": "3b1b543bdb82130a35c8962ea4ba0f29f1c736c6f73e9abdca611c5f2a065da0"}
+      ]
+    },
+    "ru": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/ru.tar.xz", "size": 43966884, "sha256": "048b0f52821d7a1fd85b380145cd2eccc3f0dd7acf02f6b7de496879046c5f81"}
+      ]
+    },
+    "fr": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/fr.tar.xz", "size": 45979876, "sha256": "dbbdefa28000069324f97257e8fb427cb4656f026c149aa2e02750e26e8008eb"}
+      ]
+    },
+    "de": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/de.tar.xz", "size": 44774400, "sha256": "5c65200d66e2432c47deb548a8274381b08efaf0db6a1cd9610abde268b31a5f"}
+      ]
+    },
+    "es": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/es.tar.xz", "size": 45597856, "sha256": "b2819f17df14f80cead8a187ec82648aeb24884940eb53212d3167fb33e42c28"}
+      ]
+    },
+    "it": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/it.tar.xz", "size": 47108992, "sha256": "a68b0190b26a7dd8ac3f43b5d754d37bd209c15c3ffa318e07ca4498d3325741"}
+      ]
+    },
+    "pt": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/pt.tar.xz", "size": 45625648, "sha256": "1d0ba8a2b718e6fe5af8f565e15445a8d6bcc6750d44243272d73e76798aed79"}
+      ]
+    },
+    "nl": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/nl.tar.xz", "size": 45684228, "sha256": "4520597c6305569ce58018ba2a149ece589e553e661322e472f4518874de999a"}
+      ]
+    },
+    "pl": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/pl.tar.xz", "size": 44554204, "sha256": "7f512f4202d42b4d9ae0e81e9b67813b5276ac4c7e2d7def29b6cfe056fb990e"}
+      ]
+    },
+    "cs": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/cs.tar.xz", "size": 45688192, "sha256": "59cb4a38a4844b053f35d5d930bea97e6c5613ff17fa33538256b13ffe0a9f0b"}
+      ]
+    },
+    "sk": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/sk.tar.xz", "size": 35587264, "sha256": "abe78faa1528f3ecd30d02f4af437d677d2fcd63a9c8c46c7c3888172af11c12"}
+      ]
+    },
+    "hu": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/hu.tar.xz", "size": 44942932, "sha256": "e01fc76db11fc134a8559c0253a6bd8c18e24ff1d93952a2b44a621680ceb398"}
+      ]
+    },
+    "ro": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/ro.tar.xz", "size": 24897060, "sha256": "33c4374d284ca7bd07eca3f5e77bae1aa27d6c8f02aec9065364b6727dfe4108"}
+      ]
+    },
+    "bg": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/bg.tar.xz", "size": 45321916, "sha256": "28d95c49d9fcbfca0141dbf9807cea0ed484982f87b1ab0eefda5c4c38686289"}
+      ]
+    },
+    "uk": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/uk.tar.xz", "size": 35363712, "sha256": "5c9801bf691a6b5391fde7e6d79a499b8ad0f4f93fc87653b0ed181e96ab0f53"}
+      ]
+    },
+    "hr": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/hr.tar.xz", "size": 45279328, "sha256": "863f4dc9877257b7b55d444c1e9955c8ee6e7bf08c08644f4fce2281eecc0db8"}
+      ]
+    },
+    "sv": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/sv.tar.xz", "size": 25796020, "sha256": "10461b8bd111fb1b4439db836db5c3ff0fc9d6c0b9be11534450c2d9203e60c3"}
+      ]
+    },
+    "da": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/da.tar.xz", "size": 25356984, "sha256": "a60f4a0fbf8208b2bbeb0d902ccc9db64b7bfe7d2023375d3af826195bd2faf1"}
+      ]
+    },
+    "fi": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/fi.tar.xz", "size": 45002012, "sha256": "52bd3faee30641594651690f0628e40877cb939d900a25ff95d10a0f329e13fb"}
+      ]
+    },
+    "et": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/et.tar.xz", "size": 45299172, "sha256": "4f5d4db50d4977df1cd93a7aa3d2eda9aabdfa4f39b4276fecc6023ebf4de9e6"}
+      ]
+    },
+    "sl": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/sl.tar.xz", "size": 46092552, "sha256": "be3f5ef4ae94696d5d729cfbaaca56523b133936898e765abd6861db2528536b"}
+      ]
+    },
+    "el": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/el.tar.xz", "size": 25699740, "sha256": "8359b94f3a7082aea89cb10167764f23a46b281606e7c34f0c632762232652e5"}
+      ]
+    },
+    "lv": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/lv.tar.xz", "size": 36498980, "sha256": "bf1dee3164c37e7d6ece291a9b6e8fc3b0e4f981d7feb2f44e5cc84d7d3839ee"}
+      ]
+    },
+    "lt": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/lt.tar.xz", "size": 35288112, "sha256": "e86c9ac4fb427d8c56031640b8274e873cad6063b6438664e0832fcf51955e97"}
+      ]
+    },
+    "thai": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/speech-th.tar.xz", "size": 122144756, "sha256": "a96c93b91209a540c4828684d518ffc602ad41e90a81fbe4f14d298290104bde"}
+      ]
+    },
+    "sensevoice": {
+      "files": [
+        {"url": "https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/2365baeacb507f821a0c8120fcee3d484dba7a07/model.int8.onnx", "size": 239233841, "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"},
+        {"url": "https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/2365baeacb507f821a0c8120fcee3d484dba7a07/tokens.txt", "size": 315894, "sha256": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"}
+      ]
+    },
+    "supertonic": {
+      "files": [
+        {"url": "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/duration_predictor.int8.onnx", "size": 3700147, "sha256": "c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db"},
+        {"url": "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/text_encoder.int8.onnx", "size": 36416150, "sha256": "c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff"},
+        {"url": "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/vector_estimator.int8.onnx", "size": 78400833, "sha256": "20cd86fa5c6effedfda0e7cffe5b0569ca401c440a0c3a1d72bf39286c0db3fd"},
+        {"url": "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/vocoder.int8.onnx", "size": 25991073, "sha256": "e923d60f53f95eb1ce235f1dc33ec56d9c057823c96fa6f8acf98f32b0da6152"},
+        {"url": "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/tts.json", "size": 8253, "sha256": "42078d3aef1cd43ab43021f3c54f47d2d75ceb4e75f627f118890128b06a0d09"},
+        {"url": "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/unicode_indexer.bin", "size": 262144, "sha256": "8402ca48e5189a8950138580b0fff64db6f072f24ac07cd54ba8b2fbb9883b30"},
+        {"url": "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/voice.bin", "size": 517168, "sha256": "67d5209b0ee8ce6c74105ffbe12fe6a7628aea3b4ba2fcb308a4a67938a93ce8"}
+      ]
+    }
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BabelBooth language catalogue",
+  "description": "Every language BabelBooth can translate to and from Vietnamese, in menu order. See docs/languages.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "languages",
+    "families",
+    "components"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "const": 1
+    },
+    "languages": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z]{2}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "speech",
+          "translation",
+          "voice"
+        ],
+        "properties": {
+          "name": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "en",
+              "vi"
+            ],
+            "properties": {
+              "en": {
+                "type": "string"
+              },
+              "vi": {
+                "type": "string"
+              }
+            }
+          },
+          "experimental": {
+            "type": "boolean",
+            "default": false,
+            "description": "Warn that many words are misheard or misread"
+          },
+          "spaces": {
+            "type": "boolean",
+            "default": true,
+            "description": "false when words are written without spaces between them"
+          },
+          "speech": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "engine"
+            ],
+            "properties": {
+              "engine": {
+                "enum": [
+                  "parakeet",
+                  "sensevoice",
+                  "zipformer"
+                ]
+              },
+              "component": {
+                "type": "string",
+                "description": "Key in components"
+              },
+              "vietnamese_threshold": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "exclusiveMaximum": 1,
+                "default": 0.25,
+                "description": "Only for engines other than parakeet: treat speech as Vietnamese when Whisper gives it at least this share"
+              }
+            }
+          },
+          "translation": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "engine",
+                  "component"
+                ],
+                "properties": {
+                  "engine": {
+                    "const": "firefox"
+                  },
+                  "component": {
+                    "type": "string",
+                    "description": "Key in components"
+                  }
+                }
+              }
+            ],
+            "description": "To and from English. null for English itself"
+          },
+          "voice": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "engine"
+                ],
+                "properties": {
+                  "engine": {
+                    "enum": [
+                      "phonon",
+                      "supertonic"
+                    ]
+                  },
+                  "component": {
+                    "type": "string",
+                    "description": "Key in components"
+                  }
+                }
+              }
+            ],
+            "description": "null: macOS uses the system voice, Windows shows captions only"
+          }
+        }
+      }
+    },
+    "families": {
+      "type": "object",
+      "description": "Languages Whisper tiny confuses with each other, including ones the app does not offer",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z]{2}$"
+        }
+      }
+    },
+    "components": {
+      "type": "object",
+      "description": "Downloaded folders. Several languages may share one",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "files"
+        ],
+        "properties": {
+          "files": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "url",
+                "size",
+                "sha256"
+              ],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "pattern": "^https://"
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

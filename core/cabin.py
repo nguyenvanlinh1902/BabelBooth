@@ -99,7 +99,7 @@ class Cabin:
         và model tiếng kia chỉ nằm trong RAM khi gần đây có người nói tiếng đó."""
         current = self.main_language()
         other = "vi" if current == self.foreign else self.foreign
-        if self.foreign in languages.SPACELESS | languages.SENSEVOICE:
+        if languages.speech(self.foreign)["engine"] != "parakeet":
             return self.listen_by_sound(current, other)
         sentences, confidence = self.transcribe(current)
         now = time.monotonic()
@@ -123,7 +123,7 @@ class Cabin:
         Whisper bản nhỏ hay nghe tiếng Việt thành tiếng châu Á, nên chỉ cần hơi giống tiếng Việt đã tính là tiếng Việt."""
         now = time.monotonic()
         if not self.compared:
-            vietnamese = self.share("vi", self.foreign) > (0.4 if self.foreign == "th" else 0.25)
+            vietnamese = self.share("vi", self.foreign) > languages.speech(self.foreign).get("vietnamese_threshold", 0.25)
             if vietnamese != (current == "vi"):
                 current, other = other, current
                 self.last_used[current] = now
@@ -193,7 +193,7 @@ class Cabin:
         return self.is_other
 
     def starts_word(self, token):
-        return (token.text.startswith(" ") or self.language in languages.SPACELESS) and any(c.isalnum() for c in token.text)
+        return (token.text.startswith(" ") or not languages.has_spaces(self.language)) and any(c.isalnum() for c in token.text)
 
     def cut_clause(self, tokens):
         """Dịch luôn vế đã nói xong, không đợi hết câu."""

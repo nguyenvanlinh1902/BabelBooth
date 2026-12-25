@@ -18,7 +18,12 @@ final class LocalAI: ObservableObject {
     struct Choice: Identifiable, Hashable {
         let lang: Lang
         let isExperimental: Bool
-        let hasVoice: Bool
+        /// Nhóm giọng trên máy, nil nếu chỉ có giọng của macOS.
+        let voiceGroup: String?
+        let isInstalled: Bool
+        let isRemovable: Bool
+        /// Số byte sẽ tải nếu chưa cài, hoặc sẽ trống ra nếu gỡ.
+        let size: Int64
         var id: String { lang.code }
         var label: String { isExperimental ? tr("\(lang.label) (experimental)", "\(lang.label) (thử nghiệm)") : lang.label }
     }
@@ -33,9 +38,11 @@ final class LocalAI: ObservableObject {
 
     enum ListenEvent { case listening, sentence(String, Lang), language(String), failed(String) }
     var onListen: ((ListenEvent) -> Void)?
-    enum ForeignEvent { case progress(Double), ready, failed(String) }
-    /// Tiến trình đổi tiếng nước ngoài.
-    var onForeign: ((Lang, ForeignEvent) -> Void)?
+    /// Đã đổi tiếng nước ngoài, hoặc `false` nếu tiếng đó chưa cài.
+    var onForeign: ((Lang, Bool) -> Void)?
+    /// Các tiếng đang tải: phần đã xong từ 0 tới 1.
+    @Published private(set) var installing: [Lang: Double] = [:]
+    @Published var installError: String?
 
     private let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
     private var process: Process?
@@ -102,7 +109,23 @@ final class LocalAI: ObservableObject {
     /// Chỉ những tiếng này được dịch, tiếng khác nghe thấy thì bỏ qua.
     func setLanguages(_ langs: [Lang]) { _ = send(["op": "languages", "codes": langs.map(\.code)]) }
 
-    /// Tải gói của `lang` nếu chưa có rồi chuyển sang tiếng đó, kết quả về qua `onForeign`.
+    func install(_ lang: Lang) {
+        installError = nil
+        installing[lang] = 0
+        _ = send(["op": "install", "code": lang.code])
+    }
+
+    func cancelInstall(_ lang: Lang) {
+        installing[lang] = nil
+        _ = send(["op": "cancel", "code": lang.code])
+    }
+
+    func remove(_ lang: Lang) {
+        installError = nil
+        _ = send(["op": "remove", "code": lang.code])
+    }
+
+    /// Chuyển sang một tiếng đã cài, kết quả về qua `onForeign`.
     func setForeign(_ lang: Lang) { _ = send(["op": "foreign", "code": lang.code]) }
 
     /// Bật/tắt nghe liên tục. Lần bật đầu mất vài giây để nạp model.
@@ -121,11 +144,27 @@ final class LocalAI: ObservableObject {
     }
 
     private func receiveForeign(_ body: Data) {
-        guard let info = try? JSONSerialization.jsonObject(with: body) as? [String: Any], let code = info["foreign"] as? String else { return }
+        guard let info = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else { return }
+        if let code = info["foreign"] as? String { onForeign?(Lang(code: code), info["ready"] as? Bool ?? false) }
+        if let items = info["languages"] as? [[String: Any]] { choices = items.compactMap(Self.choice) }
+        guard let code = info["install"] as? String else { return }
         let lang = Lang(code: code)
-        if let progress = info["progress"] as? Double { onForeign?(lang, .progress(progress)) }
-        if let error = info["error"] as? String { onForeign?(lang, .failed(error)) }
-        if info["ready"] != nil { onForeign?(lang, .ready) }
+        if let progress = info["progress"] as? Double {
+            // Vừa bấm huỷ thì vẫn có thể còn một tin tiến độ tới sau.
+            if installing[lang] != nil { installing[lang] = progress }
+        } else {
+            if info["cancelled"] == nil { installing[lang] = nil }
+            if let error = info["error"] as? String { installError = "\(lang.label): \(error)" }
+        }
+    }
+
+    private static func choice(_ item: [String: Any]) -> Choice? {
+        guard let code = item["code"] as? String else { return nil }
+        return Choice(
+            lang: Lang(code: code), isExperimental: item["experimental"] as? Bool ?? false, voiceGroup: item["voice"] as? String,
+            isInstalled: item["installed"] as? Bool ?? false, isRemovable: item["removable"] as? Bool ?? false,
+            size: (item["size"] as? NSNumber)?.int64Value ?? 0
+        )
     }
 
     /// Đợi nạp xong. `false` nếu chưa cài hoặc bị lỗi.
@@ -153,10 +192,7 @@ final class LocalAI: ObservableObject {
                 guard let id = item["id"] as? String, let label = item["label"] as? String, let group = item["lang"] as? String else { return nil }
                 return Preset(id: id, label: label, group: group)
             }
-            choices = (info?["languages"] ?? []).compactMap { item in
-                guard let code = item["code"] as? String else { return nil }
-                return Choice(lang: Lang(code: code), isExperimental: item["experimental"] as? Bool ?? false, hasVoice: item["voice"] as? Bool ?? false)
-            }
+            choices = (info?["languages"] ?? []).compactMap(Self.choice)
             state = .ready
         } else if id == -2 {
             receiveListen(body)

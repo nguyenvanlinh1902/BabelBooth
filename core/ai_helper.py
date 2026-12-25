@@ -1,18 +1,20 @@
 """Tiến trình phụ của BabelBooth, dùng chung cho macOS và Windows: nghe, dịch và đọc giữa tiếng Việt và một
-tiếng nước ngoài, đều offline. Mặc định là tiếng Anh; các tiếng khác (languages.py) được tải khi người dùng chọn.
+tiếng nước ngoài, đều offline. Mặc định là tiếng Anh; các tiếng khác (languages.py) được cài thêm trong app.
 
 stdin : mỗi dòng một JSON
         {"id": int, "op": "speak", "text": str, "voice": str, "lang": mã}
         {"id": int, "op": "translate", "text": str, "source": mã, "target": mã}   một trong hai là "vi"
-        {"op": "foreign", "code": mã}   đổi tiếng nước ngoài, tải gói của nó nếu chưa có
+        {"op": "foreign", "code": mã}   đổi sang một tiếng nước ngoài đã cài
+        {"op": "install" | "cancel" | "remove", "code": mã}   cài, huỷ cài hoặc gỡ gói của một tiếng
         {"op": "listen", "on": bool}
         {"op": "languages", "codes": ["en", "vi"]}   chỉ dịch các tiếng này
         {"op": "audio", "pcm": base64 của mẫu int16 mono 16 kHz}
 stdout: các khung [int32 id][int32 số byte][dữ liệu], little-endian. Số byte = 0: hết yêu cầu.
         id = -1: JSON báo sẵn sàng kèm danh sách giọng và danh sách tiếng nước ngoài.
         id = -2: JSON từ phần nghe: {"listening": true}, {"text": câu, "lang": mã}, {"language": mã} hoặc {"error": str}.
-        id = -3: JSON từ việc đổi tiếng: {"foreign": mã, "progress": 0…1}, {"foreign": mã, "ready": true}
-                 hoặc {"foreign": mã, "error": str}.
+        id = -3: JSON về gói ngôn ngữ: {"foreign": mã, "ready": bool}: đã đổi tiếng, hoặc tiếng đó chưa cài;
+                 {"install": mã, "progress": 0…1 | "done": true | "cancelled": true | "error": str};
+                 {"languages": […]}: danh sách mới sau mỗi lần cài hoặc gỡ, như trong id = -1.
         speak: mẫu float32 mono 48 kHz. translate: bản dịch UTF-8 (không có khung dữ liệu nếu lỗi).
 Tự thoát khi app đóng stdin.
 """
@@ -279,30 +281,6 @@ def listen_loop(requests):
         event(error=str(error))
 
 
-def foreign_loop(requests, listen_requests):
-    """Tải gói của tiếng vừa chọn. Người dùng đổi ý giữa chừng thì bỏ, tải tiếng mới."""
-    while True:
-        code = requests.get()
-        reported = -1
-
-        def progress(done):
-            nonlocal reported
-            if int(done * 100) > reported:
-                reported = int(done * 100)
-                send(-3, json.dumps({"foreign": code, "progress": done}).encode())
-
-        try:
-            languages.download(code, progress, cancelled=lambda: not requests.empty())
-        except languages.Cancelled:
-            continue
-        except Exception as error:
-            log(error)
-            send(-3, json.dumps({"foreign": code, "error": str(error)}).encode())
-            continue
-        listen_requests.put((code,))
-        send(-3, json.dumps({"foreign": code, "ready": True}).encode())
-
-
 def main():
     english_vietnamese = load_translator()
     english_vietnamese("Hello.", "en")
@@ -318,13 +296,10 @@ def main():
     voices = [{"label": label.replace("⭐", "").strip(), "id": name, "lang": "vi"} for label, name in vietnamese.tts.list_preset_voices()]
     voices += [{"label": label, "id": name, "lang": "en"} for name, (_, label) in ENGLISH_SPEAKERS.items()]
     voices += [{"label": label, "id": name, "lang": "other"} for name, (_, label) in FOREIGN_SPEAKERS.items()]
-    choices = [
-        {"code": code, "experimental": code in languages.EXPERIMENTAL, "voice": code not in languages.NO_VOICE}
-        for code in languages.NAMES
-    ]
+    store = languages.Store(lambda **event: send(-3, json.dumps(event).encode()))
     # Lần đọc đầu chậm hơn, làm nóng trước khi báo sẵn sàng.
     vietnamese.tts.infer("Xin chào.", voice=voices[0]["id"])
-    send(-1, json.dumps({"voices": voices, "languages": choices}).encode())
+    send(-1, json.dumps({"voices": voices, "languages": store.state()}).encode())
 
     # Đọc ở luồng riêng để câu mới vẫn được dịch trong lúc đang tạo giọng.
     speakers = {"vi": vietnamese, "en": EnglishSpeaker(), "other": ForeignSpeaker()}
@@ -335,8 +310,6 @@ def main():
     # Model nghe nặng nên chỉ nạp khi thực sự bật dịch cabin.
     listen_requests = queue.Queue()
     threading.Thread(target=listen_loop, args=(listen_requests,), daemon=True).start()
-    foreign_requests = queue.Queue()
-    threading.Thread(target=foreign_loop, args=(foreign_requests, listen_requests), daemon=True).start()
 
     import numpy as np
 
@@ -353,10 +326,20 @@ def main():
             listen_requests.put("start" if request["on"] else "stop")
             continue
         if request["op"] == "speak":
-            speak_requests[request["lang"] if request["lang"] in speakers else "other"].put(request)
+            speak_requests[languages.voice_group(request["lang"])].put(request)
             continue
         if request["op"] == "foreign":
-            foreign_requests.put(request["code"])
+            ready = store.use(request["code"])
+            if ready:
+                listen_requests.put((request["code"],))
+            store.notify(foreign=request["code"], ready=ready)
+            continue
+        if request["op"] in {"install", "cancel", "remove"}:
+            try:
+                getattr(store, request["op"])(request["code"])
+            except OSError as error:  # Windows không cho xoá file đang mở
+                log(error)
+                store.notify(install=request["code"], error=str(error))
             continue
         try:
             send(request["id"], translate(request["text"], request["source"], request["target"]).encode())

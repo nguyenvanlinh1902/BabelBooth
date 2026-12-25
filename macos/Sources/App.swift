@@ -68,6 +68,8 @@ struct ContentView: View {
             }
             HStack(spacing: 12) {
                 ForeignPicker(interpreter: interpreter, ai: interpreter.ai).labelsHidden().fixedSize()
+                Button { (NSApp.delegate as? AppDelegate)?.overlay.showLanguages() } label: { Image(systemName: "plus") }
+                    .help(tr("Add or remove languages", "Thêm hoặc gỡ ngôn ngữ"))
                 Picker(tr("Direction", "Chiều dịch"), selection: $interpreter.mode) {
                     ForEach(Mode.allCases) { Text($0.title(interpreter.foreign)).tag($0) }
                 }

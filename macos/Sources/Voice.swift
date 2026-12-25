@@ -165,7 +165,7 @@ struct EchoGuard {
 
     private static func words(_ text: String, _ lang: Lang) -> [String] {
         // Tiếng viết liền không tách được từ, so theo từng chữ.
-        if ["zh", "ja", "th"].contains(lang.code) { return text.filter(\.isLetter).map(String.init) }
+        if lang.isSpaceless { return text.filter(\.isLetter).map(String.init) }
         return text.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
     }
 }

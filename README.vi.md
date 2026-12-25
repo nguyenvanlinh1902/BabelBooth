@@ -44,7 +44,7 @@ File chưa được ký số nên SmartScreen có thể cảnh báo.
 
 ## Các thứ tiếng
 
-Bạn chọn một tiếng để dịch qua lại với tiếng Việt (bấm vào "Anh ⇄ Việt" trên khung phụ đề, hoặc trong menu). Lần đầu chọn, app tải gói của tiếng đó (30–310 MB), sau đó dùng không cần mạng. Ai đang nói tiếng gì thì app tự nhận.
+Bạn chọn một tiếng để dịch qua lại với tiếng Việt (bấm vào "Anh ⇄ Việt" trên khung phụ đề, hoặc trong menu). Muốn có thêm tiếng thì mở **Thêm hoặc gỡ ngôn ngữ…**, mỗi tiếng 25–390 MB. Tiếng đã cài dùng không cần mạng, không dùng nữa thì gỡ cho nhẹ máy. Ai đang nói tiếng gì thì app tự nhận.
 
 | Tiếng | Nghe | Đọc thành tiếng |
 |---|---|---|
@@ -55,6 +55,8 @@ Bạn chọn một tiếng để dịch qua lại với tiếng Việt (bấm v�
 | Hy Lạp, Latvia, Slovenia, Litva | Thử nghiệm: một phần ba tới một nửa số từ nghe sai trong bài thử nhỏ, Litva chưa thử | Thử nghiệm |
 
 Trong bài thử đó, Thụy Điển, Đan Mạch, Estonia, Romania, Hungary nghe sai khoảng một phần tư tới một phần ba số từ; Nga, Đức, Pháp, Tây Ban Nha, Ý, Trung, Thái tốt hơn hẳn (1–11%).
+
+Muốn đóng góp thêm một tiếng cho dự án thì sửa một file JSON: [docs/languages.md](docs/languages.md).
 
 Ngoài tiếng Anh, các tiếng khác đều dịch bắc cầu qua tiếng Anh nên kém hơn dịch thẳng. Câu ngắn khi đi du lịch dịch ổn; câu dài, văn vẻ thì kém hơn, và Nhật, Hàn, Thái yếu hơn các tiếng châu Âu.
 

@@ -27,6 +27,7 @@ final class OverlayController: ObservableObject {
     private let margin: CGFloat = 12
     private var panel: NSPanel?
     private var mainWindow: NSWindow?
+    private var languagesWindow: NSWindow?
     private weak var interpreter: Interpreter?
     private var size = CGSize(width: OverlayController.width, height: 48)
     private var placing = false
@@ -80,6 +81,8 @@ final class OverlayController: ObservableObject {
             )
             window.title = "BabelBooth"
             window.isReleasedWhenClosed = false
+            // Mở từ Space khác hay từ app toàn màn hình thì hiện ngay tại đó.
+            window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
             window.contentView = NSHostingView(rootView: ContentView()
                 .environmentObject(interpreter)
                 .frame(minWidth: 460, minHeight: 560))
@@ -92,6 +95,26 @@ final class OverlayController: ObservableObject {
         }
         isExpanded = true
         mainWindow?.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+    }
+
+    func showLanguages() {
+        guard let interpreter else { return }
+        if languagesWindow == nil {
+            let window = NSWindow(
+                contentRect: CGRect(x: 0, y: 0, width: 460, height: 600),
+                styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false
+            )
+            window.isReleasedWhenClosed = false
+            // Mở từ Space khác hay từ app toàn màn hình thì hiện ngay tại đó.
+            window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+            window.contentView = NSHostingView(rootView: LanguagesView(interpreter: interpreter, ai: interpreter.ai)
+                .frame(minWidth: 400, minHeight: 360))
+            window.center()
+            languagesWindow = window
+        }
+        languagesWindow?.title = tr("Languages", "Ngôn ngữ")
+        languagesWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate()
     }
 
@@ -157,7 +180,7 @@ struct OverlayView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             bar
-            if interpreter.isRunning || interpreter.download != nil || interpreter.errorMessage != nil {
+            if interpreter.isRunning || interpreter.errorMessage != nil {
                 Rectangle().fill(.white.opacity(0.12)).frame(height: 1)
                 captions
                     .padding(.horizontal, 16)
@@ -225,12 +248,6 @@ struct OverlayView: View {
     private var captions: some View {
         if let message = interpreter.errorMessage {
             Text(message).font(.system(size: 12)).foregroundStyle(.orange)
-        } else if let download = interpreter.download {
-            ProgressView(value: download.progress) {
-                Text(tr("Downloading \(download.lang.label), first time only…", "Đang tải \(download.lang.label.lowercasedFirst), chỉ lần đầu…"))
-                    .font(.system(size: 13))
-                    .foregroundStyle(.white.opacity(0.8))
-            }
         } else if visible.isEmpty {
             Text(interpreter.status)
                 .font(.system(size: 13))
@@ -267,7 +284,7 @@ struct ForeignPicker: View {
     var body: some View {
         Picker(tr("Foreign language", "Tiếng nước ngoài"), selection: Binding(get: { interpreter.foreign }, set: { interpreter.choose($0) })) {
             if ai.choices.isEmpty { Text(interpreter.foreign.label).tag(interpreter.foreign) }
-            ForEach(ai.choices) { Text($0.label).tag($0.lang) }
+            ForEach(ai.choices.filter(\.isInstalled)) { Text($0.label).tag($0.lang) }
         }
     }
 }
@@ -275,11 +292,13 @@ struct ForeignPicker: View {
 /// Cặp tiếng đang dịch trên khung nhỏ, bấm vào để đổi tiếng và chiều dịch.
 private struct LanguageMenu: View {
     @EnvironmentObject private var interpreter: Interpreter
+    @EnvironmentObject private var overlay: OverlayController
     @ObservedObject var ai: LocalAI
 
     var body: some View {
         Menu {
             ForeignPicker(interpreter: interpreter, ai: ai).pickerStyle(.inline)
+            Button(tr("Add or remove languages…", "Thêm hoặc gỡ ngôn ngữ…")) { overlay.showLanguages() }
             Picker(tr("Direction", "Chiều dịch"), selection: $interpreter.mode) {
                 ForEach(Mode.allCases) { Text($0.title(interpreter.foreign)).tag($0) }
             }
@@ -307,6 +326,7 @@ struct StatusMenu: View {
             ForEach(Source.allCases) { Text($0.title).tag($0) }
         }
         ForeignPicker(interpreter: interpreter, ai: interpreter.ai)
+        Button(tr("Add or remove languages…", "Thêm hoặc gỡ ngôn ngữ…")) { overlay.showLanguages() }
         Picker(tr("Direction", "Chiều dịch"), selection: $interpreter.mode) {
             ForEach(Mode.allCases) { Text($0.title(interpreter.foreign)).tag($0) }
         }

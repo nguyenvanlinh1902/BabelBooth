@@ -35,18 +35,15 @@ def tr(english, vietnamese):
 
 
 def language_name(code):
-    english, vietnamese = languages.NAMES.get(code, ("Vietnamese", "Tiếng Việt") if code == "vi" else (code, code))
-    return tr(english, vietnamese)
+    if code == "vi":
+        return tr("Vietnamese", "Tiếng Việt")
+    name = languages.LANGUAGES.get(code, {}).get("name", {"en": code, "vi": code})
+    return tr(name["en"], name["vi"])
 
 
 def short_name(code):
     """"Nga" thay cho "Tiếng Nga", để ghép thành "Nga ⇄ Việt"."""
     return language_name(code).replace("Tiếng ", "")
-
-
-def voice_group(code):
-    """Nhóm giọng đọc được tiếng này, None nếu trên Windows chưa có giọng."""
-    return code if code in {"vi", "en"} else None if code in languages.NO_VOICE else "other"
 
 
 DEFAULT_VOICES = {"vi": "Trúc Ly", "en": "Easton", "other": "M3"}
@@ -270,7 +267,7 @@ class Speaker:
 
 
 class Engine:
-    """notify(kind, value): status, entry, translation, speaking, running, voices, foreign, download, error."""
+    """notify(kind, value): status, entry, translation, speaking, running, voices, foreign, languages, install, error."""
 
     def __init__(self, notify, settings, output=None):
         self.notify, self.settings = notify, settings
@@ -304,27 +301,24 @@ class Engine:
         self.helper.send(op="languages", codes=self.wanted())
 
     def choose(self, code):
-        """Đổi tiếng nước ngoài. Tiếng cũ vẫn dùng được trong lúc tải gói của tiếng mới."""
+        """Đổi sang một tiếng nước ngoài đã cài."""
         self.helper.send(op="foreign", code=code)
 
-    def foreign_changed(self, value):
-        code = value["foreign"]
-        if "progress" in value:
-            self.notify("download", (code, value["progress"]))
-        elif "error" in value:
-            self.notify("download", None)
-            self.notify("error", tr(
-                f"Could not download {language_name(code)}. Check the network and choose it again.",
-                f"Không tải được tiếng {short_name(code)}. Kiểm tra mạng rồi chọn lại.",
-            ) + f" {value['error']}")
-            if code == self.foreign:  # gói đã lưu bị mất: tạm về tiếng Anh, vốn luôn có sẵn
-                self.foreign = "en"
-                self.choose("en")
-        else:
-            self.foreign = self.settings["foreign"] = code
+    def package(self, op, code):
+        """op: install, cancel hoặc remove."""
+        self.helper.send(op=op, code=code)
+
+    def packages_changed(self, value):
+        if "languages" in value:
+            self.notify("languages", value["languages"])
+        elif "install" in value:
+            self.notify("install", value)
+        elif value["ready"]:
+            self.foreign = self.settings["foreign"] = value["foreign"]
             self.send_wanted()
-            self.notify("download", None)
-            self.notify("foreign", code)
+            self.notify("foreign", self.foreign)
+        else:
+            self.choose("en")  # gói đã lưu bị mất: về tiếng Anh, vốn luôn có sẵn
 
     def listen(self):
         self.send_wanted()
@@ -354,6 +348,7 @@ class Engine:
     def event(self, kind, value):
         if kind == "ready":
             self.ready = True
+            self.notify("languages", value["languages"])
             self.notify("voices", value["voices"])
             if self.foreign != "en":
                 self.choose(self.foreign)
@@ -366,7 +361,7 @@ class Engine:
             self.notify("running", False)
             self.notify("error", tr("The AI engine stopped. Run setup.bat again, or see", "Bộ AI đã dừng. Chạy lại setup.bat, hoặc xem") + f" {DATA / 'helper.log'}")
         elif kind == "foreign":
-            self.foreign_changed(value)
+            self.packages_changed(value)
         elif kind == "listen" and self.running:
             self.heard(value)
 
@@ -407,7 +402,7 @@ class Engine:
         self.helper.send(translated, op="translate", text=text, source=source, target=target)
 
     def say(self, text, lang, entry=None):
-        group = voice_group(lang)
+        group = languages.voice_group(lang)
         if not group:
             return  # chỉ hiện chữ
         voice = self.settings.get(f"voice_{group}", DEFAULT_VOICES[group])

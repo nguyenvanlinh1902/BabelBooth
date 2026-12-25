@@ -14,17 +14,22 @@ from engine import DATA, Engine
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 DATA.mkdir(parents=True, exist_ok=True)
-spoken, entries, translations, errors, ready = [], {}, {}, [], []
+spoken, entries, translations, errors, ready, installed = [], {}, {}, [], [], []
 
 
 def notify(kind, value):
-    print(f"{kind}: {value}" if kind != "voices" else f"voices: {len(value)}", flush=True)
+    if kind != "install" or "progress" not in value:
+        print(f"{kind}: {value}" if kind not in {"voices", "languages"} else f"{kind}: {len(value)}", flush=True)
     if kind == "entry":
         entries[value[0]] = value
     elif kind == "translation":
         translations[value[0]] = value[1]
     elif kind == "foreign":
         ready.append(value)
+    elif kind == "languages":
+        installed[:] = [item["code"] for item in value if item["installed"]]
+    elif kind == "install" and "error" in value:
+        errors.append(value)
     elif kind == "error":
         errors.append(value)
 
@@ -49,8 +54,11 @@ def print_memory(moment):
 
 
 def choose(code):
-    engine.choose(code)
+    engine.package("install", code)
     deadline = time.time() + 240
+    while code not in installed and not errors and time.time() < deadline:
+        time.sleep(0.1)
+    engine.choose(code)
     while code not in ready and not errors and time.time() < deadline:
         time.sleep(0.1)
     assert code in ready, f"Không đổi được sang {code}: {errors}"
@@ -75,6 +83,11 @@ for code, path in zip(codes, sys.argv[1:]):
 choose("th")
 play(sys.argv[1 + codes.index("vi")])
 time.sleep(5)
+engine.package("remove", "ja")
+deadline = time.time() + 20
+while "ja" in installed and time.time() < deadline:
+    time.sleep(0.1)
+assert "ja" not in installed and "ru" in installed, f"Gỡ tiếng Nhật không được: {installed}"
 engine.close()
 heard = {entry[1] for entry in entries.values()}
 assert heard == set(codes), f"Chỉ nghe được {heard}"

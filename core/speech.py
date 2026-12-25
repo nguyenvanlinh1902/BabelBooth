@@ -50,11 +50,12 @@ def split_sentences(tokens):
     return sentences + ([Sentence(current)] if current else [])
 
 
-def load_sherpa(name, code):
+def load_sherpa(code):
     import sherpa_onnx
 
-    folder = languages.root() / name
-    if name == "thai":
+    speech = languages.speech(code)
+    folder = languages.root() / speech["component"]
+    if speech["engine"] == "zipformer":
         return sherpa_onnx.OfflineRecognizer.from_transducer(
             encoder=f"{folder}/encoder.onnx", decoder=f"{folder}/decoder.onnx", joiner=f"{folder}/joiner.onnx",
             tokens=f"{folder}/tokens.txt", num_threads=4,
@@ -72,9 +73,10 @@ class Speech:
 
     def load(self, code):
         if code not in self.models:
-            name = languages.RECOGNISERS.get(code)
-            own = name in {"sensevoice", "thai"}
-            self.models[code] = load_sherpa(name, code) if own else self.load_parakeet("vi" if code == "vi" else "en")
+            if languages.speech(code)["engine"] == "parakeet":
+                self.models[code] = self.load_parakeet("vi" if code == "vi" else "en")
+            else:
+                self.models[code] = load_sherpa(code)
 
     def unload(self, code):
         if self.models.pop(code, None):
@@ -87,7 +89,7 @@ class Speech:
     def transcribe(self, code, samples):
         self.load(code)
         model = self.models[code]
-        if languages.RECOGNISERS.get(code) not in {"sensevoice", "thai"}:
+        if languages.speech(code)["engine"] == "parakeet":
             return self.run_parakeet(model, samples)
         stream = model.create_stream()
         stream.accept_waveform(16_000, samples)

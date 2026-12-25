@@ -4,7 +4,7 @@ A simultaneous interpreter's booth on your computer. Play a video, a call or a f
 
 Free, no API key. Everything runs on your machine: your audio never leaves it, and usage statistics in the bundled libraries are switched off. The network is only needed during setup.
 
-**Vietnamese ⇄ 28 languages.** English is ready after setup. Pick another one from the caption bar or the menu and its pack (30–310 MB) is downloaded once, then it works offline too.
+**Vietnamese ⇄ 28 languages.** English is ready after setup. Add or remove the others inside the app, under **Add or remove languages…** in the menu (25–390 MB each). Installed languages work offline.
 
 [Tiếng Việt](README.vi.md)
 
@@ -58,6 +58,8 @@ You choose one language to translate to and from Vietnamese; which of the two is
 | Greek, Latvian, Slovenian, Lithuanian | Experimental: a third to half of the words were misheard in our small test, Lithuanian is untested | Experimental |
 
 In the same test Swedish, Danish, Estonian, Romanian and Hungarian had about a quarter to a third of the words misheard; Russian, German, French, Spanish, Italian, Chinese and Thai were clearly better (1–11%).
+
+To add a language to the project, edit one JSON file: [docs/languages.md](docs/languages.md) (in Vietnamese).
 
 Everything except English is translated through English, so quality is below a direct translation. Short travel phrases come out well; long or literary sentences less so, and Japanese, Korean and Thai are weaker than the European languages.
 

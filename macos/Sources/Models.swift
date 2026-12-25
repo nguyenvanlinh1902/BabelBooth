@@ -17,12 +17,12 @@ struct Lang: Hashable {
     let code: String
 
     static let vi = Lang(code: "vi"), en = Lang(code: "en")
-    private static let regions = [
-        "en": "US", "vi": "VN", "zh": "CN", "ko": "KR", "ja": "JP", "uk": "UA", "cs": "CZ", "sv": "SE", "da": "DK",
-        "et": "EE", "sl": "SI", "el": "GR",
-    ]
 
-    var voiceCode: String { "\(code)-\(Self.regions[code] ?? code.uppercased())" }
+    /// Mã, hệ chữ và nước phổ biến nhất, ví dụ ["zh", "Hans", "CN"].
+    private var parts: [String] { language.maximalIdentifier.components(separatedBy: "-") }
+    var voiceCode: String { "\(code)-\(parts.last ?? "")" }
+    /// Tiếng viết liền, không có khoảng trắng giữa các từ.
+    var isSpaceless: Bool { !["Hans", "Hant", "Jpan", "Thai", "Laoo", "Khmr", "Mymr"].allSatisfy { !parts.contains($0) } }
     var language: Locale.Language { Locale.Language(identifier: code) }
     var label: String {
         let name = Locale(identifier: tr("en", "vi")).localizedString(forLanguageCode: code) ?? code

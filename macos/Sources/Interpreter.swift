@@ -50,8 +50,6 @@ final class Interpreter: ObservableObject {
     }
     /// Tiếng nước ngoài đang dịch qua lại với tiếng Việt.
     @Published private(set) var foreign = Lang(code: UserDefaults.standard.string(forKey: "foreign") ?? "en")
-    /// Gói của tiếng vừa chọn đang được tải; tiếng cũ vẫn dùng được trong lúc đó.
-    @Published private(set) var download: (lang: Lang, progress: Double)?
     /// Ngôn ngữ giao diện: "" là theo máy.
     @Published var interface = UserDefaults.standard.string(forKey: "interface") ?? "" {
         willSet { UserDefaults.standard.set(newValue, forKey: "interface") }
@@ -120,7 +118,7 @@ final class Interpreter: ObservableObject {
         soloTrack = VoiceTrack(engine: soloEngine)
         soloTrack.connect()
         ai.start(helper: Bundle.main.url(forResource: "ai_helper", withExtension: "py"))
-        ai.onForeign = { [weak self] in self?.handle($0, $1) }
+        ai.onForeign = { [weak self] in self?.foreignChanged($0, ready: $1) }
         Task {
             guard await ai.waitUntilReady() else {
                 foreign = .en  // bộ dịch của Apple chỉ được nối cho Anh ↔ Việt
@@ -159,37 +157,23 @@ final class Interpreter: ObservableObject {
     // MARK: - Tiếng nước ngoài
 
     func choose(_ lang: Lang) {
-        guard lang != foreign || download != nil else { return }
+        guard lang != foreign else { return }
         errorMessage = nil
-        download = (lang, 0)
         ai.setForeign(lang)
     }
 
-    private func handle(_ lang: Lang, _ event: LocalAI.ForeignEvent) {
-        switch event {
-        case .progress(let progress):
-            // Tin cũ của tiếng vừa bị bỏ giữa chừng thì không tính.
-            if download == nil || download?.lang == lang { download = (lang, progress) }
-        case .ready:
-            foreign = lang
-            download = nil
-            UserDefaults.standard.set(lang.code, forKey: "foreign")
-            ai.setLanguages(mode.langs(lang))
-        case .failed(let message):
-            download = nil
-            errorMessage = tr("Could not download \(lang.label): \(message). Check the network and choose it again.", "Không tải được \(lang.label.lowercasedFirst): \(message). Kiểm tra mạng rồi chọn lại.")
-            // Tiếng đã lưu mà mất gói thì tạm về tiếng Anh, vốn luôn có sẵn.
-            if lang == foreign {
-                foreign = .en
-                ai.setForeign(.en)
-            }
-        }
+    private func foreignChanged(_ lang: Lang, ready: Bool) {
+        // Gói của tiếng đã lưu bị mất thì về tiếng Anh, vốn luôn có sẵn.
+        guard ready else { return ai.setForeign(.en) }
+        foreign = lang
+        UserDefaults.standard.set(lang.code, forKey: "foreign")
+        ai.setLanguages(mode.langs(lang))
     }
 
     /// Nhóm giọng trên máy đọc được tiếng này, nil nếu chỉ có giọng của macOS.
     func voiceGroup(_ lang: Lang) -> String? {
         if lang == .vi || lang == .en { return lang.code }
-        return ai.choices.first { $0.lang == lang }?.hasVoice == true ? "other" : nil
+        return ai.choices.first { $0.lang == lang }?.voiceGroup
     }
 
     func previewVoice(_ lang: Lang) {
