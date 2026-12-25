@@ -53,7 +53,7 @@ Bản 0.8.0 so với ngay trước khi đổi bộ dịch, cùng một kịch b�
 
 RAM riêng của từng phần, đo trên máy ảo Windows 4 nhân: nghe tiếng Anh 758 MB, nghe tiếng Việt 729 MB, dịch 351 MB, giọng Anh cũ (Kokoro) 619 MB, giọng Việt 1.257 → 282 MB. Tổng cả bộ khi dịch hai chiều, đo với giọng Anh cũ: 2.507 MB.
 
-Bản 0.5.0 trên cùng loại máy ảo: 1.377 MB khi nghe tiếng Anh, 2.152 MB sau khi có cả hai thứ tiếng.
+Bản 0.5.0 trên cùng loại máy ảo: 1.377 MB khi nghe tiếng Anh, 2.152 MB sau khi có cả hai thứ tiếng. Với bộ nghe tiếng Việt mới: 1.084 MB và 1.402 MB.
 
 - Giọng Việt giữ bản đầy đủ, vì tác giả cảnh báo bản int8 có thể méo tiếng trên CPU đời cũ. Đọc trọng số từ file làm giọng chậm hơn khoảng 27%, vẫn nhanh hơn lúc phát.
 - Cột "Commit size" trong Task Manager có thể tới vài GB trên CPU Intel. Đó là phần thư viện tính toán đặt trước, không phải RAM đang dùng.

@@ -16,7 +16,7 @@ Free, no API key. Everything runs on your machine: your audio never leaves it, a
 | Requires | Apple silicon, macOS 15 | 64-bit Windows 10 version 2004 or later |
 | System audio | Yes | Yes |
 | Microphone | Yes | Not yet |
-| Memory in use | About 0.9–1.4 GB | About 1.1–1.9 GB |
+| Memory in use | About 0.9–1.4 GB | About 1.1–1.5 GB |
 | First download | About 4 GB | About 2.5 GB |
 
 8 GB of memory should be enough, but has not been tested; 16 GB is recommended.
