@@ -29,7 +29,7 @@ Xếp loại dưới đây dựa trên phản hồi khi dùng thật trong lúc 
 | Số ngôn ngữ | 29 | 10 trở lên |
 | Chữ hiện ngay khi đang nói | Có, chữ gốc hiện trước bản dịch | Bản dịch cũng hiện dần |
 | Lưu lại phụ đề (.srt, .txt) | Có, tìm lại và xuất file được | Có |
-| Dung lượng tải | 6 GB trên Mac | Khoảng 2 GB, bằng cách phát hành sẵn model đã nén |
+| Dung lượng tải | 4 GB trên Mac | Khoảng 2 GB, bằng cách phát hành sẵn model đã nén |
 
 ## Có thì bất ngờ thích
 
@@ -74,5 +74,5 @@ Theo trang giới thiệu của họ, tháng 12/2026. "Không nêu" nghĩa là t
 3. **App iPhone**: đã có bản thử trong `ios/`, nghe được không cần mạng với 6 thứ tiếng, cần chạy trên máy thật.
 4. **Chọn app cần dịch**: chưa thấy dự án nào ở trên nêu, có thể thành điểm mạnh.
 5. **Từ riêng của người dùng**, để tên riêng và từ kỹ thuật không bị dịch sai.
-6. **Giảm dung lượng tải trên Mac** từ 6 GB xuống khoảng 2 GB.
+6. **Giảm dung lượng tải trên Mac** từ 4 GB xuống khoảng 2 GB.
 7. Chuyển ghi chú trong mã nguồn sang tiếng Anh để người nước ngoài đóng góp được.

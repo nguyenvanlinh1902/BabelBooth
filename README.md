@@ -16,8 +16,8 @@ Free, no API key. Everything runs on your machine: your audio never leaves it, a
 | Requires | Apple silicon, macOS 15 | 64-bit Windows 10 version 2004 or later |
 | System audio | Yes | Yes |
 | Microphone | Yes | Not yet |
-| Memory in use | About 0.9–1.8 GB | About 1.3–2.2 GB |
-| First download | About 6 GB | About 3 GB |
+| Memory in use | About 0.9–1.4 GB | About 1.1–1.9 GB |
+| First download | About 4 GB | About 2.5 GB |
 
 8 GB of memory should be enough, but has not been tested; 16 GB is recommended.
 
@@ -107,13 +107,13 @@ The code is MIT. Models are downloaded separately, from Hugging Face or this pro
 | Model | Used for | Licence |
 |---|---|---|
 | [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | English and European recognition | CC-BY-4.0 |
-| [Parakeet CTC 0.6b Vietnamese](https://huggingface.co/nvidia/parakeet-ctc-0.6b-Vietnamese) | Vietnamese recognition | NVIDIA Open Model License |
 | [VieNeu-TTS v3 Turbo](https://github.com/pnnbao97/VieNeu-TTS) | Vietnamese voice | Apache-2.0 |
 | [Phonon 31M](https://huggingface.co/gradium/phonon-31m-en) | English voice | Apache-2.0 |
 | [Firefox Translations](https://github.com/mozilla/translations) | Translation | MPL-2.0 |
 | [SenseVoice Small](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) by FunASR | Chinese, Japanese and Korean recognition | [FunASR Model License](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE) |
 | [Zipformer Thai](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html) | Thai recognition | Apache-2.0 |
-| [Zipformer Vietnamese](https://huggingface.co/zzasdf/viet_iter3_pseudo_label) | Vietnamese recognition on the iPhone | Apache-2.0 |
+| [Zipformer Vietnamese](https://huggingface.co/zzasdf/viet_iter3_pseudo_label) | Vietnamese recognition | Apache-2.0 |
+| [Punctuation model](training/punctuation) | Vietnamese punctuation and capitals, trained for this app on [OpenSubtitles](https://www.opensubtitles.org) and Wikimedia text from [OPUS](https://opus.nlpl.eu) | MIT code, see its page for the data |
 | [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) | Voice for the other languages | OpenRAIL |
 | [DPDFNet](https://github.com/ceva-ip/DPDFNet) by Ceva | Noise filter | Apache-2.0 |
 | [Whisper tiny](https://huggingface.co/Systran/faster-whisper-tiny) | Spotting other languages | MIT |

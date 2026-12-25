@@ -1,5 +1,5 @@
 @echo off
-rem Set up BabelBooth: private Python environment and AI models (about 3 GB, once).
+rem Set up BabelBooth: private Python environment and AI models (about 2.5 GB, once).
 setlocal
 cd /d "%~dp0"
 where uv >nul 2>nul

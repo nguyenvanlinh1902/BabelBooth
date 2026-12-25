@@ -329,6 +329,14 @@
         {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/vi.tar.xz", "size": 37368708, "sha256": "2ab1c57d84f151de54c8023ea318d96efb6e680d517717275bb5b5460eecf30c"}
       ]
     },
+    "vi-speech": {
+      "files": [
+        {"url": "https://huggingface.co/csukuangfj/sherpa-onnx-zipformer-vi-int8-2025-04-20/resolve/b2745a435379992ad3f299635468db0c34918e1e/encoder-epoch-12-avg-8.int8.onnx", "path": "am/encoder.onnx", "size": 70876129, "sha256": "b3abdef7a660fea7faf5e076b3c7613b0fc98406707103784d018189bb522124"},
+        {"url": "https://huggingface.co/csukuangfj/sherpa-onnx-zipformer-vi-int8-2025-04-20/resolve/b2745a435379992ad3f299635468db0c34918e1e/decoder-epoch-12-avg-8.onnx", "path": "am/decoder.onnx", "size": 5165084, "sha256": "d1d27cca84c824a8acf5ce6edf0f2c0880cfe295d2e69b95134de1707e1d9998"},
+        {"url": "https://huggingface.co/csukuangfj/sherpa-onnx-zipformer-vi-int8-2025-04-20/resolve/b2745a435379992ad3f299635468db0c34918e1e/joiner-epoch-12-avg-8.int8.onnx", "path": "am/joiner.onnx", "size": 1033417, "sha256": "38ec49e1c18e4feb0cad4de13e25c83a866cf56f4a66f22e8ff579d591a69a46"},
+        {"url": "https://huggingface.co/csukuangfj/sherpa-onnx-zipformer-vi-int8-2025-04-20/resolve/b2745a435379992ad3f299635468db0c34918e1e/tokens.txt", "path": "am/tokens.txt", "size": 25847, "sha256": "f536d03c2e95ebd2930cf0abec88e823bd17d3c1933da7ae6a82db3b80605e15"}
+      ]
+    },
     "noise": {
       "files": [
         {"url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet8.onnx", "size": 14623619, "sha256": "2751c1f5a4e849d23a07c675b4c838158b249b42152f10cc318522dd339134f0"}

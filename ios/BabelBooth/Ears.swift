@@ -63,10 +63,13 @@ actor Ears {
         return recognizer
     }
 
-    /// Bộ nghe tiếng Việt trả về toàn chữ hoa, không dấu câu. Dấu hỏi giúp bản dịch và giọng đọc ra đúng câu hỏi.
+    private static let punctuator = (Bundle.main.url(forResource: "vi_punctuation", withExtension: "bin") ?? debugPunctuation)
+        .flatMap(Punctuator.init)
+    nonisolated(unsafe) static var debugPunctuation: URL?
+
+    /// Bộ nghe tiếng Việt trả về toàn chữ hoa, không dấu câu. Có dấu câu thì bản dịch và giọng đọc mới đúng.
     static func written(_ text: String) -> String {
-        let text = text.lowercased()
-        let asks = ["không", "chưa", "hả", "nhỉ", "đâu", "bao nhiêu", "mấy giờ"].contains { text.hasSuffix(" " + $0) }
-        return text.prefix(1).uppercased() + text.dropFirst() + (asks ? "?" : ".")
+        let text = punctuator?(text) ?? text.lowercased()
+        return text.hasSuffix(".") || text.hasSuffix("?") ? text : text.trimmingCharacters(in: [","]) + "."
     }
 }

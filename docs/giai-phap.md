@@ -37,17 +37,17 @@ Cả bộ AI:
 
 Bản 0.8.0 so với ngay trước khi đổi bộ dịch, cùng một kịch bản và có cả giọng đọc đang nạp:
 
-| Lúc | Trước | 0.8.0 |
-|---|---|---|
-| Vừa mở, chưa nghe | 550 MB | 260 MB |
-| Dịch Anh → Việt | 1.163 MB | 896 MB |
-| Dịch cả hai chiều | 1.714 MB | 1.401 MB |
+| Lúc | Trước | 0.8.0 | Bộ nghe Việt mới |
+|---|---|---|---|
+| Vừa mở, chưa nghe | 550 MB | 260 MB | 273 MB |
+| Dịch Anh → Việt | 1.163 MB | 896 MB | 869 MB |
+| Dịch cả hai chiều | 1.714 MB | 1.401 MB | 1.066 MB |
 
 - Tắt dịch quá 1 phút thì model nghe được nhả khỏi RAM; bật lại mất dưới 1 giây trên Mac.
 - Model tiếng kia chỉ được nạp khi model đang chạy không chắc và Whisper tiny thấy có từ 10% khả năng là tiếng đó. Thử với 50 đoạn giọng thật: lúc đang nghe tiếng Anh, bắt được 22/25 đoạn tiếng Việt dài 1,5 giây, 24/25 đoạn 3 giây, 25/25 đoạn 6 giây, không lần nào nạp thừa. Trong 5 phút tiếng Anh và tiếng Việt xen kẽ, số chữ sai ngang bản cũ và không có câu nào bị nhận nhầm tiếng.
-- Trên Mac, bản nén được lưu lại (khoảng 350 MB mỗi tiếng) nên nạp chỉ mất 0,1–0,2 giây.
+- Trên Mac, bản nén của Parakeet được lưu lại (khoảng 370 MB) nên nạp chỉ mất 0,1–0,2 giây.
 - Bộ đệm GPU của MLX phải đặt giới hạn. Để mặc định, nó từng phình tới 8,4 GB.
-- Tỉ lệ chữ sai trên 25 câu FLEURS mỗi tiếng, tính cả chỗ chỉ khác cách viết số: Anh 7,8%, Việt 10,9%, ngang mức nén cũ. Chưa so với bản không nén.
+- Tỉ lệ chữ sai trên 25 câu FLEURS mỗi tiếng, tính cả chỗ chỉ khác cách viết số: Anh 7,8%, Việt 8,4%. Chưa so với bản không nén.
 
 ### Windows
 
@@ -69,6 +69,19 @@ Bản 0.5.0 trên cùng loại máy ảo: 1.377 MB khi nghe tiếng Anh, 2.152 M
 | Tải về | 280 MB | 37 MB |
 
 Điểm ngang nhau. Đọc bằng mắt 32 câu đời thường thì envit5 tự nhiên hơn một chút ở chiều Việt → Anh (ví dụ "Bên mình chốt deadline thứ sáu nhé" Firefox dịch sai), còn chiều Anh → Việt thì ngang hoặc Firefox hơn. Đổi vì chiều Anh → Việt là chiều dùng nhiều nhất và phần nhẹ đi rất lớn.
+
+## Nghe tiếng Việt: vì sao đổi sang Zipformer
+
+| | Parakeet CTC Vietnamese | Zipformer + model dấu câu |
+|---|---|---|
+| Chữ sai, 25 câu FLEURS nghe riêng | 10,9% | 8,4% |
+| Chữ sai khi nghe liên tục, Anh và Việt xen kẽ | 15,5% | 11,5% |
+| Đoạn bị nhận nhầm sang tiếng Anh trong bài đó | 0 | 1 |
+| chrF dịch Việt → Anh từ tiếng nói, 25 câu | 50,9 | 51,0 |
+| RAM cả bộ khi dịch hai chiều (Mac) | 1.401 MB | 1.066 MB |
+| Tải về lúc cài (Mac) | 2,4 GB | 77 MB |
+
+Zipformer viết ra chữ trơn. Không dấu câu, không chữ hoa thì bản dịch chỉ được 48,2 điểm, nên phải tự train một model 3 MB thêm dấu câu ([training/punctuation](../training/punctuation)), mất chưa tới 1 ms mỗi câu. Điểm dịch chỉ ngang bộ cũ; phần được là nhẹ hơn và ít sai chữ hơn. Với đúng chữ của người nói thì được 58,9, nên vẫn còn chỗ để cải thiện.
 
 ## Giọng Anh: vì sao dùng Phonon
 
@@ -135,7 +148,7 @@ Mã nguồn ở `ios/`, cần Xcode và iOS 18. Dịch và đọc dùng đồ c�
 | Đọc | Giọng của hệ thống | Không |
 | Bỏ qua tạp âm | SoundAnalysis: không có giọng người thì không nghe | Không |
 
-Bộ nghe tiếng Việt này nghe sai 8,4% trên 25 câu FLEURS, tốt hơn bộ đang dùng trên máy tính (10,9%) mà nhẹ hơn nhiều. Biết ai đang nói tiếng gì bằng độ tự tin của nó: trên 0,74 là tiếng Việt. Với câu đầy đủ thì sai 0–1 trên 50 câu, với đoạn 1,5 giây thì khoảng 4–9 trên 50. Con số đo từ âm thanh thu sạch.
+Bộ nghe tiếng Việt này nghe sai 8,4% trên 25 câu FLEURS, và giờ máy tính cũng dùng nó. Biết ai đang nói tiếng gì bằng độ tự tin của nó: trên 0,74 là tiếng Việt. Với câu đầy đủ thì sai 0–1 trên 50 câu, với đoạn 1,5 giây thì khoảng 4–9 trên 50. Con số đo từ âm thanh thu sạch.
 
 RAM đo trên Mac với đúng code của iPhone: chỉ tiếng Việt khoảng 150 MB lúc nạp, tới 500 MB khi nghe câu dài; Anh và Việt đều nghe trên máy thì 0,7–0,9 GB. iPhone báo thiếu bộ nhớ thì app trả RAM ngay.
 

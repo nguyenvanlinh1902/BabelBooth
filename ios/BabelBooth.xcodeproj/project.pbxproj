@@ -5,15 +5,17 @@
 	objectVersion = 77;
 	objects = {
 		B00000000000000000000001 = {isa = PBXProject; attributes = {LastUpgradeCheck = 1600; TargetAttributes = {B00000000000000000000010 = {CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = B00000000000000000000020; compatibilityVersion = "Xcode 16.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, vi, Base); packageReferences = (B00000000000000000000034); mainGroup = B00000000000000000000002; productRefGroup = B00000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (B00000000000000000000010); };
-		B00000000000000000000002 = {isa = PBXGroup; children = (B00000000000000000000003, B00000000000000000000005, B00000000000000000000006, B00000000000000000000030, B00000000000000000000031, B00000000000000000000004); sourceTree = "<group>"; };
+		B00000000000000000000002 = {isa = PBXGroup; children = (B00000000000000000000003, B00000000000000000000005, B00000000000000000000006, B00000000000000000000030, B00000000000000000000031, B00000000000000000000041, B00000000000000000000004); sourceTree = "<group>"; };
 		B00000000000000000000003 = {isa = PBXFileSystemSynchronizedRootGroup; path = BabelBooth; sourceTree = "<group>"; };
 		B00000000000000000000004 = {isa = PBXGroup; children = (B00000000000000000000007); name = Products; sourceTree = "<group>"; };
 		B00000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Theme.swift; path = ../macos/Sources/Theme.swift; sourceTree = "<group>"; };
 		B00000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Models.swift; path = ../macos/Sources/Models.swift; sourceTree = "<group>"; };
 		B00000000000000000000030 = {isa = PBXFileReference; lastKnownFileType = folder; name = vi; path = models/vi; sourceTree = "<group>"; };
 		B00000000000000000000031 = {isa = PBXFileReference; lastKnownFileType = text.json; name = languages.json; path = ../core/languages.json; sourceTree = "<group>"; };
+		B00000000000000000000041 = {isa = PBXFileReference; lastKnownFileType = file; name = vi_punctuation.bin; path = ../core/vi_punctuation.bin; sourceTree = "<group>"; };
 		B00000000000000000000032 = {isa = PBXBuildFile; fileRef = B00000000000000000000030; };
 		B00000000000000000000033 = {isa = PBXBuildFile; fileRef = B00000000000000000000031; };
+		B00000000000000000000043 = {isa = PBXBuildFile; fileRef = B00000000000000000000041; };
 		B00000000000000000000034 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/k2-fsa/sherpa-onnx"; requirement = {kind = exactVersion; version = 2.0.4; }; };
 		B00000000000000000000035 = {isa = XCSwiftPackageProductDependency; package = B00000000000000000000034; productName = "sherpa-onnx"; };
 		B00000000000000000000036 = {isa = PBXBuildFile; productRef = B00000000000000000000035; };
@@ -23,7 +25,7 @@
 		B00000000000000000000010 = {isa = PBXNativeTarget; buildConfigurationList = B00000000000000000000021; buildPhases = (B00000000000000000000011, B00000000000000000000012, B00000000000000000000013); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (B00000000000000000000003); name = BabelBooth; packageProductDependencies = (B00000000000000000000035); productName = BabelBooth; productReference = B00000000000000000000007; productType = "com.apple.product-type.application"; };
 		B00000000000000000000011 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000008, B00000000000000000000009); runOnlyForDeploymentPostprocessing = 0; };
 		B00000000000000000000012 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000036); runOnlyForDeploymentPostprocessing = 0; };
-		B00000000000000000000013 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000032, B00000000000000000000033); runOnlyForDeploymentPostprocessing = 0; };
+		B00000000000000000000013 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000032, B00000000000000000000033, B00000000000000000000043); runOnlyForDeploymentPostprocessing = 0; };
 		B00000000000000000000020 = {isa = XCConfigurationList; buildConfigurations = (B00000000000000000000022, B00000000000000000000023); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		B00000000000000000000021 = {isa = XCConfigurationList; buildConfigurations = (B00000000000000000000024, B00000000000000000000025); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		B00000000000000000000022 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 18.0; SDKROOT = iphoneos; ONLY_ACTIVE_ARCH = YES; ENABLE_TESTABILITY = YES; DEBUG_INFORMATION_FORMAT = dwarf; GCC_OPTIMIZATION_LEVEL = 0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; ENABLE_USER_SCRIPT_SANDBOXING = YES; }; };

@@ -16,7 +16,7 @@ from pathlib import Path
 
 CATALOG = json.loads(Path(__file__).with_name("languages.json").read_text(encoding="utf-8"))
 LANGUAGES, COMPONENTS = CATALOG["languages"], CATALOG["components"]
-BUILT_IN = ["vi", "noise"]  # gói mọi cặp tiếng đều cần, tải ngay lúc cài
+BUILT_IN = ["vi", "vi-speech", "noise"]  # gói mọi cặp tiếng đều cần, tải ngay lúc cài
 VOICE_GROUPS = {"phonon": "en", "supertonic": "other"}
 
 
@@ -26,7 +26,7 @@ def root():
 
 def speech(code):
     """Cách nghe một tiếng. Tiếng Việt không nằm trong danh mục vì luôn là một đầu của cặp dịch."""
-    return LANGUAGES[code]["speech"] if code in LANGUAGES else {"engine": "parakeet"}
+    return LANGUAGES[code]["speech"] if code in LANGUAGES else {"engine": "zipformer"}
 
 
 def has_spaces(code):
@@ -88,7 +88,8 @@ def fetch(names, on_progress=lambda done: None, cancelled=lambda: False):
         partial.mkdir()
         try:
             for file in COMPONENTS[name]["files"]:
-                path, digest = partial / file["url"].rsplit("/", 1)[1], hashlib.sha256()
+                path, digest = partial / file.get("path", file["url"].rsplit("/", 1)[1]), hashlib.sha256()
+                path.parent.mkdir(exist_ok=True)
                 request = urllib.request.Request(file["url"], headers={"User-Agent": "BabelBooth"})
                 with urllib.request.urlopen(request, timeout=30, context=context) as source, open(path, "wb") as target:
                     while block := source.read(1 << 18):

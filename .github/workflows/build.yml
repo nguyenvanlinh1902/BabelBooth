@@ -71,6 +71,8 @@ jobs:
         run: python -X utf8 tests/test_transcripts.py
       - name: Check the noise filter
         run: pip install -q numpy && python -X utf8 tests/test_noise.py
+      - name: Check punctuation
+        run: python -X utf8 tests/test_punctuate.py
       - name: Package
         shell: pwsh
         run: |

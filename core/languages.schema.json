@@ -178,6 +178,11 @@
                   "type": "string",
                   "pattern": "^https://"
                 },
+                "path": {
+                  "type": "string",
+                  "pattern": "^[a-z]+/[a-z0-9.]+$",
+                  "description": "Where the file goes inside the folder. Default: the last part of the url"
+                },
                 "size": {
                   "type": "integer",
                   "minimum": 1

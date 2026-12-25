@@ -25,6 +25,7 @@ JOINERS = {
     "vi": {"và", "nhưng", "vì", "nên", "hoặc", "mà", "thì", "khi", "nếu", "rồi", "để", "sau", "trước", "tuy"},
 }
 STICKY = 0.04         # ưu tiên tiếng đang nói để không nhảy qua lại
+SHORT = 2.0           # ngắn hơn chừng này mà model tiếng kia chưa chắc thì chưa đổi tiếng
 IDLE_UNLOAD = 60      # tắt dịch chừng này giây thì trả RAM của model nghe
 REST = 30             # chừng này giây không ai nói tiếng kia thì trả RAM của model tiếng đó
 SUSPECT = 0.1         # khả năng là tiếng kia từ mức này thì nạp lại model tiếng đó để so
@@ -123,6 +124,8 @@ class Cabin:
         other_sentences, other_confidence = self.transcribe(other)
         self.compared = True
         if other_confidence > confidence + (STICKY if self.language else 0):
+            if self.language and other_confidence < self.speech.sure and len(self.buffer) < SHORT * RATE:
+                return current, [], 0.0  # chưa đủ để biết đã đổi tiếng: đợi nghe thêm, hết câu thì bỏ
             return other, other_sentences, other_confidence
         return current, sentences, confidence
 
