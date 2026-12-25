@@ -46,9 +46,9 @@ struct RootView: View {
         guard let screen = UserDefaults.standard.string(forKey: "screen").flatMap(Tab.init) else { return }
         booth.archive.fillForScreenshots()
         tab = screen == .languages ? .talk : screen
-        choosing = screen == .languages
         Task {
             try? await Task.sleep(for: .milliseconds(300))
+            choosing = screen == .languages
             booth.fillForScreenshots(screen == .listen ? .listen : screen == .talk ? .talk : nil)
         }
     }
@@ -119,7 +119,7 @@ struct TalkView: View {
             LanguageButton(lang: booth.foreign, fill: Theme.sky) { choosing = true }
                 .accessibilityHint(tr("Choose another language", "Chọn tiếng khác"))
             Spacer()
-            LanguageButton(lang: .vi) { choosing = true }.disabled(true)
+            LanguageButton(lang: .vi) {}.allowsHitTesting(false).accessibilityRemoveTraits(.isButton)
         }
         .padding(.horizontal, 12)
         .overlay {
@@ -147,7 +147,8 @@ struct TalkView: View {
             }
             Spacer(minLength: 0)
             HStack {
-                Text(status).font(Theme.font(15)).foregroundStyle(Theme.ink.opacity(0.7)).lineLimit(1).truncationMode(.head)
+                // Người đối diện không đọc được tiếng Việt nên chỉ thấy lời đang nói.
+                Text(lang == .vi ? status : booth.partial).font(Theme.font(15)).foregroundStyle(Theme.ink.opacity(0.7)).lineLimit(1).truncationMode(.head)
                 Spacer(minLength: 8)
                 if isOn, lang == .vi { NoiseButton().fixedSize() }
             }
