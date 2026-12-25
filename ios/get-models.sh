@@ -6,7 +6,7 @@ mkdir -p models/vi
 source=https://huggingface.co/csukuangfj/sherpa-onnx-zipformer-vi-int8-2025-04-20/resolve/b2745a435379992ad3f299635468db0c34918e1e
 while read -r sum name file; do
   [[ -f models/vi/$name ]] && echo "$sum  models/vi/$name" | shasum -a 256 -c --status && continue
-  echo "Downloading $name…"
+  echo "Downloading ${name}…"
   curl -fL --retry 3 -sS -o "models/vi/$name.partial" "$source/$file"
   echo "$sum  models/vi/$name.partial" | shasum -a 256 -c --status || { echo "$name: wrong checksum"; exit 1; }
   mv "models/vi/$name.partial" "models/vi/$name"
