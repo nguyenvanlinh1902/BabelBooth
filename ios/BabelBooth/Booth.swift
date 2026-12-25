@@ -24,21 +24,21 @@ final class Booth: ObservableObject {
     }
 
     let translator = Translator()
-    let archive: Archive
+    let archive = Archive()
     private let microphone = Microphone()
     private let reader = Reader()
     private var recognizers: [Lang: SFSpeechRecognizer] = [:]
     private var utterance: Utterance?
-    private var lastSound = Date.distantPast
+    private var lastVoice = Date.distantPast
+    private var earlier: [AVAudioPCMBuffer] = []
     private var interruption: NSObjectProtocol?
 
-    init(archive: Archive = Archive()) {
-        self.archive = archive
+    init() {
         reader.onIdle = { [weak self] in
             self?.isReading = false
-            self?.lastSound = .distantPast
+            self?.lastVoice = .distantPast
         }
-        microphone.onBuffer = { [weak self] in self?.hear($0, $1) }
+        microphone.onBuffer = { [weak self] in self?.hear($0, $1, voice: $2) }
         interruption = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
             guard note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue else { return }
             MainActor.assumeIsolated { self?.stop() }  // có cuộc gọi tới
@@ -89,6 +89,7 @@ final class Booth: ObservableObject {
         activity = nil
         utterance?.cancel()
         utterance = nil
+        earlier.removeAll()
         partial = ""
         levels = Array(repeating: 0, count: Meter.count)
         reader.stop()
@@ -104,18 +105,23 @@ final class Booth: ObservableObject {
 
     // MARK: - Nghe
 
-    private func hear(_ buffer: AVAudioPCMBuffer, _ level: Double) {
+    private func hear(_ buffer: AVAudioPCMBuffer, _ level: Double, voice: Bool) {
         guard activity != nil else { return }
         // Khi nói chuyện thì đọc xong mới nghe tiếp, để không dịch lại chính giọng máy.
-        if activity == .talk, isReading { return }
+        if activity == .talk, isReading { return earlier.removeAll() }
         levels = Array((levels + [level]).suffix(Meter.count))
         let now = Date()
-        if level > 0.25 { lastSound = now }
-        if utterance == nil, level > 0.25 { begin() }
-        guard let utterance else { return }
+        if voice { lastVoice = now }
+        if utterance == nil, voice { begin() }
+        guard let utterance else {
+            // Nhận ra tiếng người chậm chừng nửa giây, nên giữ lại một giây trước đó để không mất từ đầu.
+            earlier.append(buffer)
+            while earlier.reduce(0, { $0 + Double($1.frameLength) / $1.format.sampleRate }) > 1 { earlier.removeFirst() }
+            return
+        }
         utterance.append(buffer)
         // Ngừng 0,8 giây là hết câu; nói mãi không ngừng thì cứ 20 giây cắt một lần.
-        if now.timeIntervalSince(lastSound) > 0.8 || now.timeIntervalSince(utterance.start) > 20 { end(utterance) }
+        if now.timeIntervalSince(lastVoice) > 0.8 || now.timeIntervalSince(utterance.start) > 20 { end(utterance) }
     }
 
     private func begin() {
@@ -124,6 +130,8 @@ final class Booth: ObservableObject {
             guard let self, self.utterance === new else { return }
             self.partial = new?.best?.1 ?? ""
         }
+        earlier.forEach(new.append)
+        earlier.removeAll()
         utterance = new
     }
 

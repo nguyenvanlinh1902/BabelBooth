@@ -79,8 +79,8 @@ extension Lang {
 /// Mở micro, chia tiếng nói thành từng lần nói theo khoảng lặng.
 final class Microphone: @unchecked Sendable {
     private let engine = AVAudioEngine()
-    /// Gọi trên main: đoạn âm thanh và độ to (0–1).
-    var onBuffer: (@MainActor (AVAudioPCMBuffer, Double) -> Void)?
+    /// Gọi trên main: đoạn âm thanh, độ to (0–1) và có người đang nói không.
+    var onBuffer: (@MainActor (AVAudioPCMBuffer, Double, Bool) -> Void)?
 
     func start() throws {
         let session = AVAudioSession.sharedInstance()
@@ -88,15 +88,19 @@ final class Microphone: @unchecked Sendable {
         try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetooth, .allowBluetoothA2DP])
         try session.setActive(true)
         let input = engine.inputNode
-        // Khử tiếng của chính máy khi vừa đọc vừa nghe. Máy ảo không có, khi đó vẫn nghe bình thường.
+        // Khử tiếng của chính máy khi vừa đọc vừa nghe, và lọc bớt tiếng ồn đều đều. Máy ảo không có, khi đó vẫn nghe bình thường.
         try? input.setVoiceProcessingEnabled(true)
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw NoMicrophone() }
+        var detector: VoiceDetector?  // chỉ dùng trong luồng thu âm
         input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 4_096, format: format) { [weak self] buffer, _ in
             guard let self, let mono = Self.mono(buffer) else { return }
             let level = Self.level(mono)
-            DispatchQueue.main.async { MainActor.assumeIsolated { self.onBuffer?(mono, level) } }
+            if detector == nil { detector = VoiceDetector(format: mono.format) }
+            detector?.append(mono)
+            let voice = detector?.confidence.map { $0 > VoiceDetector.threshold } ?? (level > 0.25)
+            DispatchQueue.main.async { MainActor.assumeIsolated { self.onBuffer?(mono, level, voice) } }
         }
         engine.prepare()
         try engine.start()

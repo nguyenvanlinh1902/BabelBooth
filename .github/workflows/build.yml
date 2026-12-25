@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: ./macos/build.sh
   ios:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -23,7 +23,7 @@ jobs:
         run: |
           set -o pipefail
           sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
-          xcodebuild -project ios/BabelBooth.xcodeproj -target BabelBooth -configuration Debug -sdk iphonesimulator -arch arm64 \
+          xcodebuild -project ios/BabelBooth.xcodeproj -target BabelBooth -configuration Debug -sdk iphonesimulator -arch "$(uname -m)" \
             SYMROOT="$PWD/ios/build" CODE_SIGNING_ALLOWED=NO build | grep -E "error|warning: [^M]|BUILD"
       - name: Open every screen
         run: |
@@ -56,6 +56,8 @@ jobs:
         run: pip install -q jsonschema certifi && python -X utf8 tests/test_languages.py
       - name: Check saved captions
         run: python -X utf8 tests/test_transcripts.py
+      - name: Check the noise filter
+        run: pip install -q numpy && python -X utf8 tests/test_noise.py
       - name: Package
         shell: pwsh
         run: |

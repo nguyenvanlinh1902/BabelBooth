@@ -15,7 +15,7 @@ import languages
 from ai_helper import EnglishSpeaker, ForeignSpeaker, VietnameseSpeaker
 
 for code in ("ru", "ja"):
-    languages.download(code, lambda done: None, cancelled=lambda: False)
+    languages.fetch(languages.missing(code))
 foreign = ForeignSpeaker()
 for name, speaker, voice, text in (
     ("en", EnglishSpeaker(), "Easton", "I think we should move the meeting to Friday because everyone is busy today."),

@@ -371,11 +371,14 @@ def main():
 if __name__ == "__main__":
     if sys.argv[1:] == ["--download"]:
         import cabin
+        import noise
 
         speech, _, _ = cabin.load_models()
         for code in ("en", "vi"):
             speech.load(code)
             speech.unload(code)
+        if not (languages.root() / noise.COMPONENT).exists():
+            languages.fetch([noise.COMPONENT])
         load_translator()
         load_english_voice()
         load_vietnamese_voice().infer("Xin chào.")

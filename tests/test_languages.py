@@ -16,7 +16,7 @@ sys.path.insert(0, str(CORE))
 import languages
 
 jsonschema.validate(languages.CATALOG, json.loads((CORE / "languages.schema.json").read_text(encoding="utf-8")))
-used = {name for code in languages.LANGUAGES for name in languages.components(code)}
+used = {name for code in languages.LANGUAGES for name in languages.components(code)} | {"noise"}  # gói lọc ồn dùng chung
 assert used == set(languages.COMPONENTS), f"Gói thiếu hoặc thừa: {used ^ set(languages.COMPONENTS)}"
 
 # Cài và gỡ với gói giả, "mạng" là một hàm trả về file nén nhỏ.

@@ -324,6 +324,11 @@
         {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/speech-th.tar.xz", "size": 122144756, "sha256": "a96c93b91209a540c4828684d518ffc602ad41e90a81fbe4f14d298290104bde"}
       ]
     },
+    "noise": {
+      "files": [
+        {"url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet8.onnx", "size": 14623619, "sha256": "2751c1f5a4e849d23a07c675b4c838158b249b42152f10cc318522dd339134f0"}
+      ]
+    },
     "sensevoice": {
       "files": [
         {"url": "https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/2365baeacb507f821a0c8120fcee3d484dba7a07/model.int8.onnx", "size": 239233841, "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"},

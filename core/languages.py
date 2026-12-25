@@ -63,15 +63,14 @@ class Cancelled(Exception):
     pass
 
 
-def download(code, on_progress, cancelled):
-    """Tải những gì `code` còn thiếu. Thư mục chỉ mang tên thật khi đã đủ và đúng sha256."""
+def fetch(names, on_progress=lambda done: None, cancelled=lambda: False):
+    """Tải các gói. Thư mục chỉ mang tên thật khi đã đủ và đúng sha256."""
     import ssl
     import urllib.request
 
     import certifi
 
     context = ssl.create_default_context(cafile=certifi.where())
-    names = missing(code)
     total, done = sum(file["size"] for name in names for file in COMPONENTS[name]["files"]), 0
     root().mkdir(parents=True, exist_ok=True)
     # File nén và bản đã giải nén cùng tồn tại một lúc.
@@ -176,7 +175,7 @@ class Store:
 
             outcome = {"done": True}
             try:
-                download(code, progress, cancelled=lambda: code not in self.waiting)
+                fetch(missing(code), progress, cancelled=lambda: code not in self.waiting)
             except Cancelled:
                 outcome = {"cancelled": True}
             except Exception as error:

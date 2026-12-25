@@ -7,6 +7,7 @@ import time
 import numpy as np
 
 import languages
+import noise
 from speech import Sentence, load_speech
 
 RATE = 16_000
@@ -48,6 +49,7 @@ class Cabin:
     def __init__(self, on_text, on_language, on_partial=lambda text, code: None):
         self.speech, self.language_model, self.vad = load_models()
         self.on_text, self.on_language, self.on_partial = on_text, on_language, on_partial
+        self.clean_noise = noise.Cleaner(self.vad)
         self.partial = ""
         self.foreign = "en"   # tiếng nước ngoài đang dịch với tiếng Việt
         self.wanted = {"en", "vi"}
@@ -69,9 +71,11 @@ class Cabin:
         self.is_other = False     # đang nghe một thứ tiếng thứ ba
         self.since_foreign = FOREIGN_EVERY
         self.last_word = ""
+        self.clean_noise.reset()
         self.show([])
 
     def feed(self, samples):
+        samples = self.clean_noise(samples)
         self.buffer = np.concatenate([self.buffer, samples])
         self.fresh += len(samples)
         if self.fresh >= STEP * RATE:
