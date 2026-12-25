@@ -29,7 +29,7 @@ swiftc -O -swift-version 5 -parse-as-library \
     -o "$APP/Contents/MacOS/BabelBooth"
 cp Info.plist "$APP/Contents/Info.plist"
 mkdir -p "$APP/Contents/Resources"
-cp ../core/*.py ../core/languages.json "$APP/Contents/Resources/"
+cp ../core/*.py ../core/languages.json ../core/vi_punctuation.bin "$APP/Contents/Resources/"
 cp -R vi.lproj "$APP/Contents/Resources/"
 # Ghim designated requirement theo bundle id để macOS không hỏi lại quyền sau mỗi lần build.
 codesign --force --sign - -r='designated => identifier "com.linhnv.tatv"' "$APP"
