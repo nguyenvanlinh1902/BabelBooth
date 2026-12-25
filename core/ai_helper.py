@@ -265,7 +265,10 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--download"]:
         import cabin
 
-        cabin.load_models()
+        speech, _, _ = cabin.load_models()
+        for code in speech.MODELS:
+            speech.load(code)
+            speech.unload(code)
         load_translator()
         load_english_voice()
         load_vietnamese_voice().infer("Xin chào.")

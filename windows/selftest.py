@@ -34,6 +34,17 @@ deadline = time.time() + 180
 while not opened and not errors and time.time() < deadline:
     time.sleep(0.1)
 assert opened, f"Không khởi động được: {errors}"
+
+
+def print_memory(moment):
+    if sys.platform == "win32":
+        import psutil
+
+        helper = psutil.Process(engine.helper.process.pid)
+        memory = sum(p.memory_full_info().uss for p in [helper, *helper.children(recursive=True)])
+        print(f"RAM của bộ AI sau {moment}: {memory >> 20} MB", flush=True)
+
+
 for path in sys.argv[1:]:
     with wave.open(path) as source:
         assert (source.getframerate(), source.getnchannels(), source.getsampwidth()) == (16_000, 1, 2)
@@ -41,13 +52,9 @@ for path in sys.argv[1:]:
     for start in range(0, len(data), 6_400):
         engine.feed(data[start:start + 6_400])
         time.sleep(0.2)
+    print_memory(path)
 time.sleep(15)
-if sys.platform == "win32":
-    import psutil
-
-    helper = psutil.Process(engine.helper.process.pid)
-    memory = sum(p.memory_full_info().uss for p in [helper, *helper.children(recursive=True)])
-    print(f"RAM của bộ AI sau khi dịch cả hai chiều: {memory >> 20} MB")
+print_memory("cả hai chiều")
 engine.close()
 languages = {entry[1] for entry in entries.values()}
 assert languages == {"en", "vi"}, f"Chỉ nghe được {languages}"

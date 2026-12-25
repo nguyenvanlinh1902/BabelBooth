@@ -2,6 +2,7 @@
 import gc
 import queue
 import re
+import time
 
 import numpy as np
 
@@ -23,6 +24,8 @@ JOINERS = {
 }
 STICKY = 0.04         # ưu tiên tiếng đang nói để không nhảy qua lại
 IDLE_UNLOAD = 60      # tắt dịch chừng này giây thì trả RAM của model nghe
+REST = 30             # chừng này giây không ai nói tiếng kia thì trả RAM của model tiếng đó
+SUSPECT = 0.1         # khả năng là tiếng kia từ mức này thì nạp lại model tiếng đó để so
 FOREIGN_EVERY = 15.0  # lâu lâu kiểm xem có phải một thứ tiếng thứ ba không
 
 
@@ -43,6 +46,7 @@ class Cabin:
         self.speech, self.language_model, self.vad = load_models()
         self.on_text, self.on_language = on_text, on_language
         self.wanted = {"en", "vi"}
+        self.last_used = {}   # lần cuối mỗi tiếng nhả ra một câu, hoặc được nạp
         self.reset()
 
     def reset(self):
@@ -78,18 +82,34 @@ class Cabin:
         tokens = [t.confidence for s in sentences for t in s.tokens]
         return sentences, float(np.mean(tokens)) if tokens else 0.0
 
+    def main_language(self):
+        return self.language or ("vi" if self.wanted == {"vi"} else "en")
+
     def listen(self):
-        """Cho cả hai model cùng nghe rồi tin model tự tin hơn. Đã chắc thì chỉ chạy một model."""
-        current = self.language or "en"
-        sentences, confidence = self.transcribe(current)
-        if self.compared and confidence >= self.speech.sure:
-            return current, sentences, confidence
+        """Model tiếng đang nghe chạy trước. Chỉ khi nó không chắc mới cho model tiếng kia nghe để so,
+        và model tiếng kia chỉ nằm trong RAM khi gần đây có người nói tiếng đó."""
+        current = self.main_language()
         other = "vi" if current == "en" else "en"
+        sentences, confidence = self.transcribe(current)
+        now = time.monotonic()
+        if other in self.speech.models:
+            if now - self.last_used.get(other, 0) > REST:
+                self.speech.unload(other)
+            elif self.compared and confidence >= self.speech.sure:
+                return current, sentences, confidence
+        if other not in self.speech.models:
+            if confidence >= self.speech.sure or not self.suspect(other, current):
+                return current, sentences, confidence
+            self.last_used[other] = now
         other_sentences, other_confidence = self.transcribe(other)
         self.compared = True
         if other_confidence > confidence + (STICKY if self.language else 0):
             return other, other_sentences, other_confidence
         return current, sentences, confidence
+
+    def suspect(self, other, current):
+        chances = dict(self.language_model.detect_language(self.buffer[-RATE * 8:])[2])
+        return chances[other] > SUSPECT * (chances[other] + chances[current])
 
     def step(self):
         frames = len(self.buffer) // FRAME
@@ -151,12 +171,15 @@ class Cabin:
         for i in range(len(tokens) - 1, 0, -1):
             if not self.starts_word(tokens[i]) or tokens[-1].end - tokens[i].start < SETTLED:
                 continue
+            words = "".join(t.text for t in tokens[:i]).split()
+            if not words:
+                continue  # đôi khi model mở đầu bằng token trống
             spoken = tokens[i - 1].end - tokens[0].start
             comma = tokens[i - 1].text.strip() in {",", ";", ":"}
             if comma and spoken >= CLAUSE_COMMA:
                 self.cut(tokens, i)
                 return True
-            before = "".join(t.text for t in tokens[:i]).split()[-1].strip(",.;:?!").lower()
+            before = words[-1].strip(",.;:?!").lower()
             # Đừng để vế trước kết thúc bằng "but", "nhưng"…
             if spoken >= CLAUSE_WORD and self.word(tokens, i) in joiners and before not in joiners:
                 self.cut(tokens, i)
@@ -181,7 +204,10 @@ class Cabin:
 
     def force_cut(self, tokens):
         """Người nói không nghỉ: cắt ở chỗ ngắt dài nhất giữa hai từ."""
-        starts = [i for i in range(len(tokens) // 3, len(tokens)) if i and self.starts_word(tokens[i])]
+        starts = [
+            i for i in range(len(tokens) // 3, len(tokens))
+            if self.starts_word(tokens[i]) and any(t.text.strip() for t in tokens[:i])
+        ]
         if not starts:
             return
         self.cut(tokens, max(
@@ -195,6 +221,7 @@ class Cabin:
         if self.last_word and rest and first.strip(",.;:?!").lower() == self.last_word:
             text = rest
         self.last_word = ""
+        self.last_used[self.language] = time.monotonic()
         if self.language in self.wanted and any(c.isalnum() for c in text):
             self.on_text(text[0].upper() + text[1:], self.language)
 
@@ -224,8 +251,8 @@ def run(requests, on_ready, on_text, on_language):
                     cabin = Cabin(on_text, on_language)
                     # Lần chạy đầu của Metal chậm, làm nóng trước.
                     cabin.buffer = np.zeros(RATE, dtype=np.float32)
-                    for code in ("en", "vi"):
-                        cabin.transcribe(code)
+                    cabin.wanted = wanted
+                    cabin.transcribe(cabin.main_language())
                 cabin.wanted = wanted
                 cabin.reset()
                 on_ready()

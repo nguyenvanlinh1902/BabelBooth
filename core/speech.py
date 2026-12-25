@@ -1,7 +1,10 @@
 """Hai model nghe (Anh, Việt) với hai cách chạy: GPU của Apple (MLX, nén 4-bit) và CPU (ONNX int8, dùng cho Windows)."""
+import gc
+import json
 import platform
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 IS_APPLE = sys.platform == "darwin" and platform.machine() == "arm64"
 
@@ -52,26 +55,69 @@ class MLXSpeech:
 
     def __init__(self):
         import mlx.core as mx
-        import mlx.nn as nn
-        from huggingface_hub import snapshot_download
-        from parakeet_mlx import from_pretrained
         from parakeet_mlx.audio import get_logmel
 
         self.mx, self.get_logmel = mx, get_logmel
         # Mỗi lần nghe có độ dài khác nhau nên bộ đệm GPU mặc định sẽ phình tới nhiều GB.
         mx.set_cache_limit(64 * 1024 * 1024)
         self.models = {}
-        for code, (repo, revision) in self.MODELS.items():
-            model = from_pretrained(snapshot_download(repo, revision=revision))
-            nn.quantize(
-                model, group_size=64, bits=4,
-                class_predicate=lambda _, layer: isinstance(layer, nn.Linear) and layer.weight.shape[-1] % 64 == 0,
-            )
-            mx.eval(model.parameters())
-            mx.clear_cache()
-            self.models[code] = model
+
+    def load(self, code):
+        """Lần đầu nén model rồi lưu lại, các lần sau nạp thẳng bản nén: nhanh hơn và không tốn RAM cho bản gốc."""
+        if code in self.models:
+            return
+        from huggingface_hub import constants, snapshot_download
+        from parakeet_mlx import from_pretrained
+        from parakeet_mlx.utils import from_config
+
+        repo, revision = self.MODELS[code]
+        folder = Path(snapshot_download(repo, revision=revision))
+        saved = Path(constants.HF_HOME) / "compressed" / f"{code}-{revision[:8]}-v1.safetensors"
+        if saved.exists():
+            model = from_config(json.loads((folder / "config.json").read_text(encoding="utf-8")))
+            self.compress(model, code)
+            model.load_weights(str(saved))
+            self.mx.eval(model.parameters())
+        else:
+            model = from_pretrained(str(folder))
+            self.compress(model, code)
+            self.mx.eval(model.parameters())
+            saved.parent.mkdir(exist_ok=True)
+            partial = saved.with_name("partial-" + saved.name)
+            model.save_weights(str(partial))
+            partial.replace(saved)
+        self.mx.clear_cache()
+        self.models[code] = model
+
+    @staticmethod
+    def compress(model, code):
+        import mlx.nn as nn
+
+        # Tích chập 1×1 chính là một lớp Linear, đổi sang để nén được. Tiếng Việt nén 4-bit thì nghe kém đi một chút.
+        bits = {"en": 4, "vi": 8}[code]
+        for _, module in list(model.named_modules()):
+            for name, conv in list(module.children().items()):
+                if not isinstance(conv, nn.Conv1d) or conv.groups != 1:
+                    continue
+                outputs, width, inputs = conv.weight.shape
+                if width == 1 and inputs % 64 == 0:
+                    linear = nn.Linear(inputs, outputs, bias="bias" in conv)
+                    linear.weight = conv.weight.squeeze(1)
+                    if "bias" in conv:
+                        linear.bias = conv.bias
+                    setattr(module, name, nn.QuantizedLinear.from_linear(linear, group_size=64, bits=bits))
+        nn.quantize(
+            model, group_size=64, bits=4,
+            class_predicate=lambda _, layer: isinstance(layer, nn.Linear) and layer.weight.shape[-1] % 64 == 0,
+        )
+
+    def unload(self, code):
+        if self.models.pop(code, None):
+            gc.collect()
+            self.mx.clear_cache()
 
     def transcribe(self, code, samples):
+        self.load(code)
         model = self.models[code]
         mel = self.get_logmel(self.mx.array(samples), model.preprocessor_config)
         return [
@@ -99,6 +145,11 @@ class ONNXSpeech:
     }
 
     def __init__(self):
+        self.models = {}
+
+    def load(self, code):
+        if code in self.models:
+            return
         import onnx_asr
         import onnxruntime
         from huggingface_hub import snapshot_download
@@ -106,16 +157,20 @@ class ONNXSpeech:
         options = onnxruntime.SessionOptions()
         options.intra_op_num_threads = 4
         options.enable_cpu_mem_arena = False  # chậm hơn chút nhưng không giữ RAM
-        self.models = {}
-        for code, (repo, revision, kind, files) in self.MODELS.items():
-            path = snapshot_download(repo, revision=revision, allow_patterns=files)
-            self.models[code] = onnx_asr.load_model(
-                kind, path, quantization="int8", sess_options=options, providers=["CPUExecutionProvider"]
-            ).with_timestamps()
+        repo, revision, kind, files = self.MODELS[code]
+        path = snapshot_download(repo, revision=revision, allow_patterns=files)
+        self.models[code] = onnx_asr.load_model(
+            kind, path, quantization="int8", sess_options=options, providers=["CPUExecutionProvider"]
+        ).with_timestamps()
+
+    def unload(self, code):
+        if self.models.pop(code, None):
+            gc.collect()
 
     def transcribe(self, code, samples):
         import math
 
+        self.load(code)
         result = self.models[code].recognize(samples, sample_rate=16_000)
         starts = list(result.timestamps or [])
         # Model chỉ cho mốc bắt đầu; coi mỗi token dài tối đa 0,3 giây để còn thấy chỗ ngắt.
