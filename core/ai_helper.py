@@ -50,9 +50,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import languages  # noqa: E402
 import transcripts  # noqa: E402
 
-TRANSLATOR = ("luigi000/envit5-translation-ct2-int8", "f68ae0e2639dacde555fe91a36b74d662848d681")
 IDLE_UNLOAD = 120  # không đọc tiếng nước ngoài chừng này giây thì trả RAM của giọng đó
-TOKENIZER = "VietAI/envit5-translation"
 ENGLISH_VOICE = ("gradium/phonon-31m-en", "a924866d9e6e2ad91fc3c797d3ef28587f021026")
 ENGLISH_SPEAKER_FILES = ("gradium/phonon-voices", "6eb682034a8b7ddf8b0cc14664975b93f1bcb403")
 # Tên giọng: (file trong ENGLISH_SPEAKER_FILES, nhãn trong menu)
@@ -84,36 +82,15 @@ def log(error):
 
 
 def load_translator():
-    import ctranslate2
-    from huggingface_hub import hf_hub_download, snapshot_download
-    from tokenizers import Tokenizer
-
-    repo, revision = TRANSLATOR
-    model = ctranslate2.Translator(
-        snapshot_download(repo, revision=revision), device="cpu", compute_type="int8", intra_threads=4
-    )
-    tokenizer = Tokenizer.from_file(hf_hub_download(TOKENIZER, "tokenizer.json"))
+    """Dịch Anh ↔ Việt."""
+    if not (languages.root() / "vi").exists():  # vừa nâng cấp từ bản cũ
+        languages.fetch(["vi"])
+    bridge = languages.EnglishBridge()
 
     def translate(text, source):
-        # Luôn dịch từng câu: đưa nhiều câu một lượt thì model hay bỏ sót câu sau.
+        run = bridge.from_english if source == "en" else bridge.to_english
         parts = [part.strip() for part in re.split(r"(?<=[.!?…])\s+|\n+", text) if part.strip()]
-        lines = translate_parts(parts, source)
-        for i, part in enumerate(parts):
-            # Thỉnh thoảng model chép nguyên câu gốc; bỏ dấu chấm cuối thì nó dịch.
-            if " " in part and lines[i] == part and part.endswith("."):
-                lines[i] = translate_parts([part[:-1]], source)[0]
-        return " ".join(keep_ending(part, line) for part, line in zip(parts, lines))
-
-    def translate_parts(parts, source):
-        batch = [tokenizer.encode(f"{source}: {part}").tokens for part in parts]
-        results = model.translate_batch(batch, beam_size=2, max_decoding_length=256, repetition_penalty=1.1)
-        # Ghép thẳng từ token: đổi qua id của tokenizer sẽ làm hỏng vài chữ có dấu.
-        decoded = (
-            unicodedata.normalize("NFC", "".join(r.hypotheses[0]).replace("▁", " ").replace("<unk>", ""))
-            for r in results
-        )
-        # Model luôn mở đầu bằng "en:" hoặc "vi:", đôi khi ghi sai mã.
-        return [re.sub(r"^\s*(en|vi)\s*:\s*(-\s+)?", "", line).strip() for line in decoded]
+        return " ".join(keep_ending(part, unicodedata.normalize("NFC", run(part, "vi"))) for part in parts)
 
     return translate
 
@@ -371,15 +348,12 @@ def main():
 if __name__ == "__main__":
     if sys.argv[1:] == ["--download"]:
         import cabin
-        import noise
 
         speech, _, _ = cabin.load_models()
         for code in ("en", "vi"):
             speech.load(code)
             speech.unload(code)
-        if not (languages.root() / noise.COMPONENT).exists():
-            languages.fetch([noise.COMPONENT])
-        load_translator()
+        languages.fetch_built_in()
         load_english_voice()
         load_vietnamese_voice().infer("Xin chào.")
     else:

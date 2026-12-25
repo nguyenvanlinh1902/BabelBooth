@@ -15,7 +15,7 @@ Miễn phí, chạy hoàn toàn trên máy, không cần API key. Âm thanh khô
 | Nghe tiếng của máy | Có | Có |
 | Nghe micro | Có | Chưa |
 | Chạy model nghe bằng | GPU | CPU |
-| RAM | Khoảng 1,1–2,1 GB | Khoảng 1,3–2,2 GB |
+| RAM | Khoảng 0,9–1,8 GB | Khoảng 1,3–2,2 GB |
 | Tải về lần đầu | Khoảng 6 GB | Khoảng 3 GB |
 
 Máy 8 GB RAM có thể đủ nhưng chưa thử; nên có 16 GB.
@@ -71,7 +71,7 @@ Ngoài tiếng Anh, các tiếng khác đều dịch bắc cầu qua tiếng Anh
 ## Cách hoạt động
 
 ```
-Tiếng của máy ──► nghe (Parakeet, SenseVoice…) ──► dịch (envit5 + Firefox) ──► đọc (VieNeu, Phonon, Supertonic) ──► loa
+Tiếng của máy ──► nghe (Parakeet, SenseVoice…) ──► dịch (Firefox) ──► đọc (VieNeu, Phonon, Supertonic) ──► loa
       │                                             │
       └── hạ nhỏ khi đang đọc                       └──► phụ đề song ngữ
 ```
@@ -97,10 +97,9 @@ Mã nguồn: MIT. Các model được tải riêng từ Hugging Face hoặc [b�
 |---|---|---|
 | [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | Nghe tiếng Anh và các tiếng châu Âu | CC-BY-4.0 |
 | [Parakeet CTC 0.6b Vietnamese](https://huggingface.co/nvidia/parakeet-ctc-0.6b-Vietnamese) | Nghe tiếng Việt | NVIDIA Open Model License |
-| [envit5-translation](https://huggingface.co/VietAI/envit5-translation) | Dịch Anh ⇄ Việt | OpenRAIL |
 | [VieNeu-TTS v3 Turbo](https://github.com/pnnbao97/VieNeu-TTS) | Giọng Việt | Apache-2.0 |
 | [Phonon 31M](https://huggingface.co/gradium/phonon-31m-en) | Giọng Anh | Apache-2.0 |
-| [Firefox Translations](https://github.com/mozilla/translations) | Dịch các tiếng khác ⇄ Anh | MPL-2.0 |
+| [Firefox Translations](https://github.com/mozilla/translations) | Dịch | MPL-2.0 |
 | [SenseVoice Small](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) của FunASR | Nghe tiếng Trung, Nhật, Hàn | [FunASR Model License](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE) |
 | [Zipformer Thai](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html) | Nghe tiếng Thái | Apache-2.0 |
 | [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) | Giọng cho các tiếng khác | OpenRAIL |

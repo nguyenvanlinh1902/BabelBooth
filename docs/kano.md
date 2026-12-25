@@ -12,7 +12,7 @@ Xếp loại dưới đây dựa trên phản hồi khi dùng thật trong lúc 
 | Phân biệt đúng Anh / Việt | ✅ | ✅ cùng lõi |
 | Không tự nghe lại giọng của mình | ✅ | 🟡 đạt với card âm thanh ảo, chưa thử loa thật |
 | Tắt là trả lại âm lượng như cũ | ✅ | 🟡 đạt với card âm thanh ảo, chưa thử loa thật |
-| Không làm máy ì | ✅ từ 4,8 GB còn 1,1–1,7 GB | 🟡 RAM khoảng 1,4–2,2 GB, chưa thử trên máy yếu |
+| Không làm máy ì | ✅ từ 4,8 GB còn 0,9–1,4 GB khi dịch với tiếng Anh | 🟡 RAM khoảng 1,4–2,2 GB, chưa thử trên máy yếu |
 | Cài đặt không cần gõ lệnh | ❌ | 🟡 bấm đúp file .bat |
 | Giao diện đúng ngôn ngữ của người dùng | ✅ Anh, Việt | ✅ Anh, Việt |
 | Nghe được khi có còi xe, tiếng đường phố | 🟡 giảm lỗi rõ, chưa xử lý được nhiều người nói cùng lúc | 🟡 cùng lõi |

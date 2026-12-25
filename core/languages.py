@@ -1,8 +1,8 @@
 """Các tiếng nước ngoài app dịch được với tiếng Việt, cùng việc cài và gỡ gói của từng tiếng.
 
 Danh mục nằm ở languages.json (cấu trúc: languages.schema.json, cách thêm tiếng: docs/languages.md).
-Tiếng Anh có sẵn từ lúc cài. Các tiếng khác dịch bắc cầu qua tiếng Anh: gói của Firefox lo tiếng đó ↔ Anh,
-envit5 lo Anh ↔ Việt. Chỉ dùng thư viện chuẩn ở đầu file, vì app Windows cũng đọc danh mục này.
+Tiếng Anh có sẵn từ lúc cài. Các tiếng khác dịch bắc cầu qua tiếng Anh: gói của Firefox lo cả tiếng đó ↔ Anh
+lẫn Anh ↔ Việt. Chỉ dùng thư viện chuẩn ở đầu file, vì app Windows cũng đọc danh mục này.
 """
 import hashlib
 import json
@@ -16,6 +16,7 @@ from pathlib import Path
 
 CATALOG = json.loads(Path(__file__).with_name("languages.json").read_text(encoding="utf-8"))
 LANGUAGES, COMPONENTS = CATALOG["languages"], CATALOG["components"]
+BUILT_IN = ["vi", "noise"]  # gói mọi cặp tiếng đều cần, tải ngay lúc cài
 VOICE_GROUPS = {"phonon": "en", "supertonic": "other"}
 
 
@@ -53,6 +54,11 @@ def components(code):
 
 def missing(code):
     return [name for name in components(code) if not (root() / name).exists()]
+
+
+def fetch_built_in():
+    if names := [name for name in BUILT_IN if not (root() / name).exists()]:
+        fetch(names)
 
 
 def installed():

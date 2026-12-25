@@ -16,7 +16,7 @@ Free, no API key. Everything runs on your machine: your audio never leaves it, a
 | Requires | Apple silicon, macOS 15 | 64-bit Windows 10 version 2004 or later |
 | System audio | Yes | Yes |
 | Microphone | Yes | Not yet |
-| Memory in use | About 1.1–2.1 GB | About 1.3–2.2 GB |
+| Memory in use | About 0.9–1.8 GB | About 1.3–2.2 GB |
 | First download | About 6 GB | About 3 GB |
 
 8 GB of memory should be enough, but has not been tested; 16 GB is recommended.
@@ -75,7 +75,7 @@ Everything except English is translated through English, so quality is below a d
 
 ```
 System audio ──► speech recognition ──► translation ──► voice ──► speakers
-      │        (Parakeet, SenseVoice…)  (envit5 + Firefox)  (VieNeu, Phonon, Supertonic)
+      │        (Parakeet, SenseVoice…)     (Firefox)         (VieNeu, Phonon, Supertonic)
       └── lowered while speaking            └──► bilingual captions
 ```
 
@@ -108,10 +108,9 @@ The code is MIT. Models are downloaded separately, from Hugging Face or this pro
 |---|---|---|
 | [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | English and European recognition | CC-BY-4.0 |
 | [Parakeet CTC 0.6b Vietnamese](https://huggingface.co/nvidia/parakeet-ctc-0.6b-Vietnamese) | Vietnamese recognition | NVIDIA Open Model License |
-| [envit5-translation](https://huggingface.co/VietAI/envit5-translation) | English ⇄ Vietnamese | OpenRAIL |
 | [VieNeu-TTS v3 Turbo](https://github.com/pnnbao97/VieNeu-TTS) | Vietnamese voice | Apache-2.0 |
 | [Phonon 31M](https://huggingface.co/gradium/phonon-31m-en) | English voice | Apache-2.0 |
-| [Firefox Translations](https://github.com/mozilla/translations) | Other languages ⇄ English | MPL-2.0 |
+| [Firefox Translations](https://github.com/mozilla/translations) | Translation | MPL-2.0 |
 | [SenseVoice Small](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) by FunASR | Chinese, Japanese and Korean recognition | [FunASR Model License](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE) |
 | [Zipformer Thai](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html) | Thai recognition | Apache-2.0 |
 | [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) | Voice for the other languages | OpenRAIL |

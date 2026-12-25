@@ -1,6 +1,6 @@
 #!/bin/bash
 # Cài bộ nghe tiếng Anh (Parakeet v3, CC-BY-4.0), tiếng Việt (Parakeet CTC Vietnamese, NVIDIA Open
-# Model License), bộ dịch Anh ↔ Việt (envit5, OpenRAIL) giọng Việt (VieNeu-TTS v3 Turbo, Apache 2.0),
+# Model License), bộ dịch Anh ↔ Việt (Firefox Translations, MPL 2.0), giọng Việt (VieNeu-TTS v3 Turbo, Apache 2.0),
 # giọng Anh (Phonon, Apache 2.0) và bộ lọc tạp âm (DPDFNet, Apache 2.0).
 # Miễn phí, chạy offline trên máy. Chỉ cần chạy một lần.
 # Gỡ: xoá thư mục "~/Library/Application Support/BabelBooth/voice".

@@ -23,7 +23,8 @@ Nghe tiếng đang phát trên máy, dịch và đọc đè lên khi người n�
 | Phần nghe | 2.624 MB | 617 MB khi một thứ tiếng, 1.040 MB khi hai | Nén 4-bit; model của tiếng không ai nói thì không nằm trong RAM |
 | Giọng Việt | 1.287 MB | 214 MB | Bản int8, đọc thẳng trọng số từ file thay vì để ONNX chép thêm bản riêng |
 | Giọng Anh | 504 MB | khoảng 180 MB | Đổi từ Kokoro sang Phonon 31M 8-bit; chỉ nạp khi cần, 2 phút không dùng thì nhả |
-| Dịch | 368 MB | 368 MB | Đã là int8 |
+| Dịch Anh ⇄ Việt | 368 MB | khoảng 70 MB | Đổi từ envit5 sang model của Firefox |
+| Lọc ồn | 35 MB | 0 khi yên tĩnh | Chỉ nạp khi thật sự ồn |
 
 Cả bộ AI:
 
@@ -33,6 +34,14 @@ Cả bộ AI:
 | Dịch Anh → Việt | 1.023 MB (bản 0.4.0: 1.762) |
 | Dịch cả hai chiều | 1.511 MB (bản 0.4.0: 1.869) |
 | Quay lại chỉ tiếng Anh sau hơn 30 giây | 1.198 MB |
+
+Bản 0.8.0 so với ngay trước khi đổi bộ dịch, cùng một kịch bản và có cả giọng đọc đang nạp:
+
+| Lúc | Trước | 0.8.0 |
+|---|---|---|
+| Vừa mở, chưa nghe | 550 MB | 260 MB |
+| Dịch Anh → Việt | 1.163 MB | 896 MB |
+| Dịch cả hai chiều | 1.714 MB | 1.401 MB |
 
 - Tắt dịch quá 1 phút thì model nghe được nhả khỏi RAM; bật lại mất dưới 1 giây trên Mac.
 - Model tiếng kia chỉ được nạp khi model đang chạy không chắc và Whisper tiny thấy có từ 10% khả năng là tiếng đó. Thử với 50 đoạn giọng thật: lúc đang nghe tiếng Anh, bắt được 22/25 đoạn tiếng Việt dài 1,5 giây, 24/25 đoạn 3 giây, 25/25 đoạn 6 giây, không lần nào nạp thừa. Trong 5 phút tiếng Anh và tiếng Việt xen kẽ, số chữ sai ngang bản cũ và không có câu nào bị nhận nhầm tiếng.
@@ -48,6 +57,18 @@ Bản 0.5.0 trên cùng loại máy ảo: 1.377 MB khi nghe tiếng Anh, 2.152 M
 
 - Giọng Việt giữ bản đầy đủ, vì tác giả cảnh báo bản int8 có thể méo tiếng trên CPU đời cũ. Đọc trọng số từ file làm giọng chậm hơn khoảng 27%, vẫn nhanh hơn lúc phát.
 - Cột "Commit size" trong Task Manager có thể tới vài GB trên CPU Intel. Đó là phần thư viện tính toán đặt trước, không phải RAM đang dùng.
+
+## Dịch Anh ⇄ Việt: vì sao đổi sang Firefox
+
+| | envit5 | Firefox |
+|---|---|---|
+| chrF, Anh → Việt (120 câu FLEURS) | 58,9 | 60,6 |
+| chrF, Việt → Anh (120 câu FLEURS) | 61,1 | 59,8 |
+| RAM cả tiến trình khi chỉ dịch | 361 MB | 75 MB |
+| Thời gian mỗi câu (trung vị) | 267 ms | 11 ms |
+| Tải về | 280 MB | 37 MB |
+
+Điểm ngang nhau. Đọc bằng mắt 32 câu đời thường thì envit5 tự nhiên hơn một chút ở chiều Việt → Anh (ví dụ "Bên mình chốt deadline thứ sáu nhé" Firefox dịch sai), còn chiều Anh → Việt thì ngang hoặc Firefox hơn. Đổi vì chiều Anh → Việt là chiều dùng nhiều nhất và phần nhẹ đi rất lớn.
 
 ## Giọng Anh: vì sao dùng Phonon
 
@@ -84,7 +105,7 @@ Chưa thêm được: Indonesia, Hindi, Mã Lai (chưa có model nghe đủ nh�
 
 ## Lọc tạp âm
 
-Bộ lọc DPDFNet-8 (15 MB) chỉ bật khi tiếng nền gần to bằng tiếng nói, và tự tắt khi yên. Nó làm trễ 40 ms và tốn khoảng một phần tư một nhân CPU trong lúc bật.
+Bộ lọc DPDFNet-8 (15 MB) chỉ nạp và bật khi tiếng nền gần to bằng tiếng nói, và tự tắt khi yên. Nó làm trễ 40 ms và tốn khoảng một phần tư một nhân CPU trong lúc bật.
 
 Tỉ lệ nghe sai khi trộn tạp âm vào 14 đoạn giọng thật, không lọc → có lọc:
 

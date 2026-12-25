@@ -27,8 +27,7 @@ class Cleaner:
 
     def __init__(self, vad):
         self.vad = vad
-        self.denoiser = None
-        threading.Thread(target=self.load, daemon=True).start()
+        self.denoiser = self.loader = None
         self.reset()
 
     def reset(self):
@@ -36,6 +35,7 @@ class Cleaner:
         self.unmeasured = 0
         self.frames = collections.deque(maxlen=WINDOW)  # (độ lớn, khả năng là tiếng người)
         self.active = False
+        self.denoiser = self.loader = None  # dừng nghe thì trả RAM
 
     def load(self):
         try:
@@ -45,16 +45,23 @@ class Cleaner:
 
             model = sherpa_onnx.OfflineSpeechDenoiserModelConfig(num_threads=1)
             model.dpdfnet.model = str(languages.root() / COMPONENT / "dpdfnet8.onnx")
-            self.denoiser = sherpa_onnx.OnlineSpeechDenoiser(sherpa_onnx.OnlineSpeechDenoiserConfig(model=model))
+            denoiser = sherpa_onnx.OnlineSpeechDenoiser(sherpa_onnx.OnlineSpeechDenoiserConfig(model=model))
+            if self.loader is threading.current_thread():  # chưa bị reset trong lúc nạp
+                self.denoiser = denoiser
         except Exception as error:  # không có mạng: vẫn nghe được, chỉ là không lọc, lần sau thử lại
             print(f"noise: {error}", file=sys.stderr, flush=True)
 
     def __call__(self, samples):
-        if not self.denoiser:
-            return samples
         before = self.recent
         active = self.active
         self.measure(samples)
+        if self.active and not self.denoiser:
+            # Đa số lúc nghe là yên tĩnh, nên tới khi ồn mới nạp model.
+            self.active = False
+            if not self.loader:
+                self.loader = threading.Thread(target=self.load, daemon=True)
+                self.loader.start()
+            return samples
         if self.active and not active:
             # Cho model nghe trước một đoạn đã qua, rồi bỏ phần đã đưa ra, để chỗ nối không bị lặp hay mất tiếng.
             self.denoiser.reset()

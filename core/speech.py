@@ -134,8 +134,9 @@ class MLXSpeech(Speech):
         from parakeet_mlx.utils import from_config
 
         repo, revision = self.MODELS[code]
-        folder = Path(snapshot_download(repo, revision=revision))
         saved = Path(constants.HF_HOME) / "compressed" / f"{code}-{revision[:8]}-v1.safetensors"
+        # Có bản nén rồi thì không cần tải trọng số gốc.
+        folder = Path(snapshot_download(repo, revision=revision, allow_patterns=["config.json"] if saved.exists() else None))
         if saved.exists():
             model = from_config(json.loads((folder / "config.json").read_text(encoding="utf-8")))
             self.compress(model, code)
@@ -149,6 +150,10 @@ class MLXSpeech(Speech):
             partial = saved.with_name("partial-" + saved.name)
             model.save_weights(str(partial))
             partial.replace(saved)
+            # Bản gốc nặng gấp 7 lần và từ giờ không dùng tới nữa.
+            weights = folder / "model.safetensors"
+            weights.resolve().unlink(missing_ok=True)
+            weights.unlink(missing_ok=True)
         self.mx.clear_cache()
         return model
 

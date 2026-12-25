@@ -324,6 +324,11 @@
         {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/speech-th.tar.xz", "size": 122144756, "sha256": "a96c93b91209a540c4828684d518ffc602ad41e90a81fbe4f14d298290104bde"}
       ]
     },
+    "vi": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/vi.tar.xz", "size": 37368708, "sha256": "2ab1c57d84f151de54c8023ea318d96efb6e680d517717275bb5b5460eecf30c"}
+      ]
+    },
     "noise": {
       "files": [
         {"url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet8.onnx", "size": 14623619, "sha256": "2751c1f5a4e849d23a07c675b4c838158b249b42152f10cc318522dd339134f0"}
