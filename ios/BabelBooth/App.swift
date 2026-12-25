@@ -1,4 +1,3 @@
-import AVFoundation
 import SwiftUI
 
 @main
@@ -77,25 +76,6 @@ struct LanguageButton: View {
     }
 }
 
-/// Mở bảng chế độ micro của iOS. Chỉ người dùng mới bật được Voice Isolation, và chỉ trong lúc micro đang mở.
-struct NoiseButton: View {
-    @Environment(\.scenePhase) private var phase
-    @State private var isolated = false
-
-    var body: some View {
-        Button { AVCaptureDevice.showSystemUserInterface(.microphoneModes) } label: {
-            Label(isolated ? tr("Isolating voice", "Đang tách giọng") : tr("Isolate voice", "Tách giọng"), systemImage: isolated ? "checkmark" : "waveform.and.mic")
-                .frame(minHeight: 44)
-        }
-        .buttonStyle(PillButton())
-        .accessibilityHint(tr("Choose Voice Isolation to remove the noise around you", "Chọn Voice Isolation (Tách giọng nói) để bỏ tiếng ồn xung quanh"))
-        .onAppear(perform: refresh)
-        .onChange(of: phase) { refresh() }
-    }
-
-    private func refresh() { isolated = AVCaptureDevice.preferredMicrophoneMode == .voiceIsolation }
-}
-
 // MARK: - Trò chuyện
 
 /// Máy đặt giữa hai người: nửa trên quay về phía người đối diện.
@@ -146,12 +126,8 @@ struct TalkView: View {
                 Text(greeting(lang)).font(Theme.font(34, .bold)).minimumScaleFactor(0.5)
             }
             Spacer(minLength: 0)
-            HStack {
-                // Người đối diện không đọc được tiếng Việt nên chỉ thấy lời đang nói.
-                Text(lang == .vi ? status : booth.partial).font(Theme.font(15)).foregroundStyle(Theme.ink.opacity(0.7)).lineLimit(1).truncationMode(.head)
-                Spacer(minLength: 8)
-                if isOn, lang == .vi { NoiseButton().fixedSize() }
-            }
+            // Người đối diện không đọc được tiếng Việt nên chỉ thấy lời đang nói.
+            Text(lang == .vi ? status : booth.partial).font(Theme.font(15)).foregroundStyle(Theme.ink.opacity(0.7)).lineLimit(1).truncationMode(.head)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(.horizontal, 22)
@@ -204,7 +180,6 @@ struct ListenView: View {
             } else {
                 lyrics
             }
-            if isOn { NoiseButton().frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, 16) }
             dock
         }
         .background(Theme.paper)

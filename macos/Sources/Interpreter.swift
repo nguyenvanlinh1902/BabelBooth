@@ -124,9 +124,7 @@ final class Interpreter: ObservableObject {
     private let cabinRate: Float = 1.05
     private var voiceTask: Task<Void, Never>?
     private var echoGuard = EchoGuard()
-    @Published private var parallelActive = false
-    /// macOS chỉ cho chọn Voice Isolation khi micro đang mở và có khử vọng.
-    var canIsolateVoice: Bool { isRunning && parallelActive }
+    private var parallelActive = false
     private var observers: [NSObjectProtocol] = []
 
     init() {
