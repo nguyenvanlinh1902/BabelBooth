@@ -22,7 +22,7 @@ Nghe tiếng đang phát trên máy, dịch và đọc đè lên khi người n�
 |---|---|---|---|
 | Hai model nghe | 2.624 MB | 1.157 MB | Nén 4-bit khi nạp; nghe cũng nhanh hơn |
 | Giọng Việt | 1.287 MB | 214 MB | Bản int8, đọc thẳng trọng số từ file thay vì để ONNX chép thêm bản riêng |
-| Giọng Anh | 504 MB | khoảng 290 MB | Đổi từ Kokoro sang Supertonic 3 int8; chỉ nạp khi cần, 2 phút không dùng thì nhả |
+| Giọng Anh | 504 MB | khoảng 180 MB | Đổi từ Kokoro sang Phonon 31M 8-bit; chỉ nạp khi cần, 2 phút không dùng thì nhả |
 | Dịch | 368 MB | 368 MB | Đã là int8 |
 
 Cả bộ AI:
@@ -31,7 +31,7 @@ Cả bộ AI:
 |---|---|
 | Bản đầu tiên, dịch hai chiều | 4.787 MB |
 | Dịch Anh → Việt | 1.762 MB |
-| Dịch cả hai chiều | 1.958 MB |
+| Dịch cả hai chiều | 1.869 MB |
 | App thật khi dùng, lúc cao | khoảng 2.500 MB |
 
 - Tắt dịch quá 1 phút thì model nghe được nhả khỏi RAM; bật lại mất khoảng 3 giây.
@@ -45,11 +45,23 @@ RAM riêng của từng phần, đo trên máy ảo Windows 4 nhân: nghe tiến
 - Giọng Việt giữ bản đầy đủ, vì tác giả cảnh báo bản int8 có thể méo tiếng trên CPU đời cũ. Đọc trọng số từ file làm giọng chậm hơn khoảng 27%, vẫn nhanh hơn lúc phát.
 - Cột "Commit size" trong Task Manager có thể tới vài GB trên CPU Intel. Đó là phần thư viện tính toán đặt trước, không phải RAM đang dùng.
 
-## Giọng Anh: vì sao dùng Supertonic 3
+## Giọng Anh: vì sao dùng Phonon
 
-So với Kokoro: RAM ít hơn khoảng 220 MB, tải về 145 MB thay vì 768 MB, và cùng model đọc được 31 thứ tiếng nên dùng tiếp được khi thêm ngôn ngữ.
+Đo trên Mac mini M4, cùng 3 đoạn văn:
 
-- Đọc ở tốc độ 1,05. Thử 16 câu ngắn (76 từ): ở tốc độ này sai 2–4 từ tuỳ giọng, ngang Kokoro (3 từ). Từ tốc độ 1,25 thì sai 4–8 từ vì model bỏ sót chữ.
-- Cắt khoảng lặng model chèn quanh mỗi câu, có khi hơn 1 giây.
-- Số được đổi thành chữ trước khi đọc.
-- Giọng Việt vẫn là VieNeu: ra tiếng sau 0,1 giây, so với 0,65 giây của Supertonic.
+| | Supertonic 3 (bản 0.3) | Phonon 31M |
+|---|---|---|
+| Bắt đầu ra tiếng | 1,0–1,2 giây | 0,01–0,02 giây; câu đầu tiên 0,16 giây vì phải nạp model |
+| RAM | 287 MB | 181 MB |
+| Tải về | 145 MB | khoảng 70 MB |
+| Giấy phép | OpenRAIL-M | Apache 2.0 |
+
+- Phonon phát dần trong lúc còn đang tạo, nên không phải đợi hết câu.
+- 8 giọng: 6 trong số 19 giọng Anh đã thử đọc đúng hết 79 từ, Maeve và Edwin sai 1 từ, chọn thêm để có giọng nữ và nam kiểu Anh. Chấm bằng máy nghe lại.
+- Cắt khoảng lặng hơn nửa giây model để ở cuối câu.
+- Số vẫn do app đổi thành chữ trước khi đọc: bộ có sẵn của Phonon đọc "$1" thành "1 dollars".
+- Phonon chỉ đọc tiếng Anh. Các bản tiếng khác cấm dùng thương mại, nên khi thêm ngôn ngữ phải chọn model khác, ví dụ Supertonic 3.
+
+## Chạy không cần mạng
+
+Chỉ cần mạng lúc cài để tải model. Đã chặn toàn bộ mạng của tiến trình AI trên Mac rồi cho nghe, dịch và đọc cả hai chiều: chạy bình thường.

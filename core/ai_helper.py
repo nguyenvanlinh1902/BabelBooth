@@ -1,5 +1,5 @@
 """Tiến trình phụ của BabelBooth, dùng chung cho macOS và Windows: nghe tiếng Anh và tiếng Việt (Parakeet), dịch Anh ↔ Việt (envit5) và đọc
-tiếng Việt (VieNeu-TTS), tiếng Anh (Supertonic 3), đều offline.
+tiếng Việt (VieNeu-TTS), tiếng Anh (Phonon), đều offline.
 
 stdin : mỗi dòng một JSON
         {"id": int, "op": "speak", "text": str, "voice": str, "lang": "en" | "vi"}
@@ -40,14 +40,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 TRANSLATOR = ("luigi000/envit5-translation-ct2-int8", "f68ae0e2639dacde555fe91a36b74d662848d681")
 IDLE_UNLOAD = 120  # không đọc tiếng Anh chừng này giây thì trả RAM của giọng Anh
 TOKENIZER = "VietAI/envit5-translation"
-ENGLISH_VOICE = ("csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11", "cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4")
-# Số thứ tự của giọng trong Supertonic 3. M3 và F4 nói nhanh nhất nên ít bị tụt lại sau video.
+ENGLISH_VOICE = ("gradium/phonon-31m-en", "a924866d9e6e2ad91fc3c797d3ef28587f021026")
+ENGLISH_SPEAKER_FILES = ("gradium/phonon-voices", "6eb682034a8b7ddf8b0cc14664975b93f1bcb403")
+# Tên giọng: (file trong ENGLISH_SPEAKER_FILES, nhãn trong menu)
 ENGLISH_SPEAKERS = {
-    "M3": (7, "Male 3 — Fast"), "F4": (3, "Female 4 — Fast"),
-    "F1": (0, "Female 1"), "F2": (1, "Female 2"), "F3": (2, "Female 3"), "F5": (4, "Female 5"),
-    "M1": (5, "Male 1"), "M2": (6, "Male 2"), "M4": (8, "Male 4"), "M5": (9, "Male 5"),
+    "Easton": ("LMDIYE0Oa377Qh6Z", "Easton — Male · US"), "Micah": ("40QrMVgAxFiUnP9f", "Micah — Male · US"),
+    "Harper": ("4SZHfMpw-p46Ywgs", "Harper — Female · US"), "Zoey": ("NbpkqMVS3CJeq2j8", "Zoey — Female · US"),
+    "Marlowe": ("Bla6SbVMczYnOhfK", "Marlowe — Female · US"), "Maeve": ("6PWnV0Nq4wu7RVBT", "Maeve — Female · UK"),
+    "Spencer": ("JOW0vchyswkQUMDS", "Spencer — Male · UK"), "Edwin": ("zUCxzrOrugTSis03", "Edwin — Male · UK"),
 }
-DEFAULT_ENGLISH_SPEAKER = "M3"
+DEFAULT_ENGLISH_SPEAKER = "Easton"
 
 
 def send(request_id, payload=b""):
@@ -100,18 +102,19 @@ def keep_ending(source, translated):
 
 
 def load_english_voice():
-    import sherpa_onnx
+    import ptts
     from huggingface_hub import snapshot_download
 
     repo, revision = ENGLISH_VOICE
-    path = snapshot_download(repo, revision=revision)
-    supertonic = sherpa_onnx.OfflineTtsSupertonicModelConfig(
-        duration_predictor=f"{path}/duration_predictor.int8.onnx", text_encoder=f"{path}/text_encoder.int8.onnx",
-        vector_estimator=f"{path}/vector_estimator.int8.onnx", vocoder=f"{path}/vocoder.int8.onnx",
-        tts_json=f"{path}/tts.json", unicode_indexer=f"{path}/unicode_indexer.bin", voice_style=f"{path}/voice.bin",
-    )
-    model = sherpa_onnx.OfflineTtsModelConfig(supertonic=supertonic, num_threads=4)
-    return sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=model))
+    # Đưa đường dẫn trên máy cho ptts để nó không tự tìm model trên mạng.
+    model = snapshot_download(repo, revision=revision, allow_patterns=["*.json", "tokenizer.model", "model.q8.gguf", "default-voice.safetensors"])
+    repo, revision = ENGLISH_SPEAKER_FILES
+    files = {name: f"voices/{file}.safetensors" for name, (file, _) in ENGLISH_SPEAKERS.items()}
+    folder = snapshot_download(repo, revision=revision, allow_patterns=list(files.values()))
+    tts = ptts.TTS(model, lang="en", quant="q8")
+    for name, file in files.items():
+        tts.add_voice(name, f"{folder}/{file}")
+    return tts
 
 
 def load_vietnamese_voice():
@@ -155,25 +158,22 @@ class EnglishSpeaker:
 
     def speak(self, request):
         import numpy as np
-        import sherpa_onnx
         import soxr
         from numbers_en import spell_numbers
 
         self.tts = self.tts or load_english_voice()
-        speaker = ENGLISH_SPEAKERS.get(request["voice"], ENGLISH_SPEAKERS[DEFAULT_ENGLISH_SPEAKER])
-        config = sherpa_onnx.GenerationConfig()
-        config.sid = speaker[0]
-        config.num_steps = 8
-        config.speed = 1.05  # từ 1.25 trở lên model bắt đầu bỏ sót chữ
-        config.extra = {"lang": "en"}
-        audio = self.tts.generate(spell_numbers(request["text"]), config)
-        samples = np.asarray(audio.samples, dtype=np.float32)
-        # Model chèn tới hơn 1 giây im lặng quanh mỗi câu, để nguyên thì bản dịch tụt lại dần.
-        loud = np.flatnonzero(np.abs(samples) > 0.01)
-        if loud.size:
-            margin = audio.sample_rate // 20
-            samples = samples[max(0, loud[0] - margin):loud[-1] + 2 * margin]
-        yield soxr.resample(samples, audio.sample_rate, 48_000)
+        voice = request["voice"] if request["voice"] in ENGLISH_SPEAKERS else DEFAULT_ENGLISH_SPEAKER
+        with self.tts.stream(spell_numbers(request["text"]), voice=voice) as audio:
+            resampler = soxr.ResampleStream(audio.sample_rate, 48_000, 1, dtype="float32")
+            quiet = []
+            for chunk in audio:
+                quiet.append(np.asarray(chunk, dtype=np.float32).reshape(-1))
+                if np.abs(quiet[-1]).max(initial=0) > 0.01:
+                    yield resampler.resample_chunk(np.concatenate(quiet))
+                    quiet = []
+            # Model để hơn nửa giây im lặng ở cuối mỗi câu, giữ nguyên thì bản dịch tụt lại dần.
+            rest = np.concatenate([*quiet, np.zeros(0, dtype=np.float32)])[: audio.sample_rate // 10]
+            yield resampler.resample_chunk(rest, last=True)
 
     def unload(self):
         self.tts = None

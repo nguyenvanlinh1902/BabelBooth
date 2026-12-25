@@ -14,7 +14,7 @@ import soxr
 from ai_helper import EnglishSpeaker, VietnameseSpeaker
 
 for name, speaker, voice, text in (
-    ("en", EnglishSpeaker(), "M3", "I think we should move the meeting to Friday because everyone is busy today."),
+    ("en", EnglishSpeaker(), "Easton", "I think we should move the meeting to Friday because everyone is busy today."),
     ("vi", VietnameseSpeaker(), "Trúc Ly", "Hôm nay mình sẽ hướng dẫn các bạn cách nấu phở bò tại nhà."),
 ):
     samples = np.concatenate(list(speaker.speak({"text": text, "voice": voice})))

@@ -69,7 +69,7 @@ Theo trang giới thiệu của họ, tháng 12/2026. "Không nêu" nghĩa là t
 
 1. **Có người thử bản Windows trên máy thật.** Vẫn là rủi ro lớn nhất.
 2. **Bộ cài bấm là chạy, có ký số.** Đây là rào cản lớn nhất với người mới. Windows có thể xin ký miễn phí qua chương trình cho mã nguồn mở của SignPath, phải được duyệt. macOS cần tài khoản Apple Developer trả phí.
-3. **Thêm ngôn ngữ**, bắt buộc nếu muốn có người dùng quốc tế. Model nghe tiếng Anh đang dùng vốn đã hiểu 25 thứ tiếng châu Âu, và giọng Supertonic 3 đọc được 24 trong số đó. Phần thiếu là model dịch đa ngữ có giấy phép thoáng, cần đo RAM và chất lượng trước khi chọn.
+3. **Thêm ngôn ngữ**, bắt buộc nếu muốn có người dùng quốc tế. Model nghe tiếng Anh đang dùng vốn đã hiểu 25 thứ tiếng châu Âu, và model giọng Supertonic 3 đọc được 24 trong số đó. Phần thiếu là model dịch đa ngữ có giấy phép thoáng, cần đo RAM và chất lượng trước khi chọn.
 4. **Lưu phụ đề** (.srt, .txt): ít việc, đối thủ đã có.
 5. **Chọn app cần dịch**: chưa thấy dự án nào ở trên nêu, có thể thành điểm mạnh.
 6. **Từ riêng của người dùng**, để tên riêng và từ kỹ thuật không bị dịch sai.

@@ -45,7 +45,7 @@ File chưa được ký số nên SmartScreen có thể cảnh báo.
 ## Cách hoạt động
 
 ```
-Tiếng của máy ──► nghe (Parakeet Anh + Việt) ──► dịch (envit5) ──► đọc (VieNeu-TTS / Supertonic) ──► loa
+Tiếng của máy ──► nghe (Parakeet Anh + Việt) ──► dịch (envit5) ──► đọc (VieNeu-TTS / Phonon) ──► loa
       │                                             │
       └── hạ nhỏ khi đang đọc                       └──► phụ đề song ngữ
 ```
@@ -72,5 +72,5 @@ Mã nguồn: MIT. Các model được tải riêng từ Hugging Face và có gi�
 | [Parakeet CTC 0.6b Vietnamese](https://huggingface.co/nvidia/parakeet-ctc-0.6b-Vietnamese) | Nghe tiếng Việt | NVIDIA Open Model License |
 | [envit5-translation](https://huggingface.co/VietAI/envit5-translation) | Dịch | OpenRAIL |
 | [VieNeu-TTS v3 Turbo](https://github.com/pnnbao97/VieNeu-TTS) | Giọng Việt | Apache-2.0 |
-| [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) | Giọng Anh | OpenRAIL-M, có điều kiện sử dụng |
+| [Phonon 31M](https://huggingface.co/gradium/phonon-31m-en) | Giọng Anh | Apache-2.0 |
 | [Whisper tiny](https://huggingface.co/Systran/faster-whisper-tiny) | Nhận ra tiếng thứ ba | MIT |

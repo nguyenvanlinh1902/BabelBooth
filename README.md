@@ -49,7 +49,7 @@ The interface is in English or Vietnamese. It follows your system, or you can ch
 
 ```
 System audio ──► speech recognition ──► translation ──► voice ──► speakers
-      │          (Parakeet EN + VI)      (envit5)    (VieNeu / Supertonic)
+      │          (Parakeet EN + VI)      (envit5)    (VieNeu / Phonon)
       └── lowered while speaking            └──► bilingual captions
 ```
 
@@ -83,5 +83,5 @@ The code is MIT. Models are downloaded separately from Hugging Face under their 
 | [Parakeet CTC 0.6b Vietnamese](https://huggingface.co/nvidia/parakeet-ctc-0.6b-Vietnamese) | Vietnamese recognition | NVIDIA Open Model License |
 | [envit5-translation](https://huggingface.co/VietAI/envit5-translation) | Translation | OpenRAIL |
 | [VieNeu-TTS v3 Turbo](https://github.com/pnnbao97/VieNeu-TTS) | Vietnamese voice | Apache-2.0 |
-| [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) | English voice | OpenRAIL-M, with use restrictions |
+| [Phonon 31M](https://huggingface.co/gradium/phonon-31m-en) | English voice | Apache-2.0 |
 | [Whisper tiny](https://huggingface.co/Systran/faster-whisper-tiny) | Spotting other languages | MIT |

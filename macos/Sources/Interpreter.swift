@@ -81,9 +81,10 @@ final class Interpreter: ObservableObject {
 
     /// Giọng đọc của từng tiếng; rỗng là dùng giọng của macOS.
     /// Mặc định chọn giọng nhiều ngữ điệu và nói nhanh sẵn, để đỡ phải tua nhanh.
+    private static let defaultVoices: [Lang: String] = [.vi: "Trúc Ly", .en: "Easton"]
     @Published var voices: [Lang: String] = [
-        .vi: UserDefaults.standard.string(forKey: "vietnameseVoice") ?? "Trúc Ly",
-        .en: UserDefaults.standard.string(forKey: "englishVoice") ?? "M3",
+        .vi: UserDefaults.standard.string(forKey: "vietnameseVoice") ?? defaultVoices[.vi]!,
+        .en: UserDefaults.standard.string(forKey: "englishVoice") ?? defaultVoices[.en]!,
     ] {
         didSet {
             UserDefaults.standard.set(voices[.vi], forKey: "vietnameseVoice")
@@ -117,6 +118,10 @@ final class Interpreter: ObservableObject {
         soloTrack = VoiceTrack(engine: soloEngine)
         soloTrack.connect()
         ai.start(helper: Bundle.main.url(forResource: "ai_helper", withExtension: "py"))
+        Task {
+            guard await ai.waitUntilReady() else { return }
+            replaceMissingVoices()
+        }
         // Cắm/rút tai nghe làm engine tự dừng, phải mở lại với thiết bị mới.
         observers.append(NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
@@ -134,6 +139,14 @@ final class Interpreter: ObservableObject {
                 self.soloTrack.stop()
             }
         })
+    }
+
+    /// Giọng đã chọn ở bản cũ có thể không còn, khi đó về giọng mặc định.
+    private func replaceMissingVoices() {
+        for (lang, fallback) in Self.defaultVoices {
+            guard let voice = voices[lang], !voice.isEmpty, !ai.presets.contains(where: { $0.id == voice }) else { continue }
+            voices[lang] = fallback
+        }
     }
 
     // MARK: - Bật / tắt
