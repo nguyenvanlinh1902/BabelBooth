@@ -1,7 +1,7 @@
 import Foundation
 import Translation
 
-/// Cầu nối giữa view model và TranslationSession.
+/// Cầu nối giữa view model và TranslationSession, chỉ cho Anh ↔ Việt.
 /// Trên macOS 15, session chỉ lấy được qua `.translationTask` của SwiftUI, nên view giữ session
 /// và phục vụ các yêu cầu dịch được đẩy vào hàng đợi ở đây.
 final class TranslationHub: @unchecked Sendable {
@@ -14,7 +14,7 @@ final class TranslationHub: @unchecked Sendable {
     private var continuations: [Lang: AsyncStream<Job>.Continuation] = [:]
 
     init() {
-        for lang in Lang.allCases {
+        for lang in [Lang.en, .vi] {
             let (stream, continuation) = AsyncStream<Job>.makeStream()
             streams[lang] = stream
             continuations[lang] = continuation
@@ -24,7 +24,8 @@ final class TranslationHub: @unchecked Sendable {
     /// Dịch `text` từ `source` sang ngôn ngữ còn lại.
     func translate(_ text: String, from source: Lang) async throws -> String {
         try await withCheckedThrowingContinuation { continuation in
-            continuations[source]?.yield(Job(text: text) { continuation.resume(with: $0) })
+            guard let jobs = continuations[source] else { return continuation.resume(throwing: LocalAI.TranslationFailed()) }
+            jobs.yield(Job(text: text) { continuation.resume(with: $0) })
         }
     }
 

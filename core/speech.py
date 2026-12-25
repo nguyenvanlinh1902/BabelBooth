@@ -1,10 +1,14 @@
-"""Hai model nghe (Anh, Việt) với hai cách chạy: GPU của Apple (MLX, nén 4-bit) và CPU (ONNX int8, dùng cho Windows)."""
+"""Các model nghe. Parakeet (Anh và châu Âu; Việt) có hai cách chạy: GPU của Apple (MLX, nén 4-bit) và CPU (ONNX int8,
+dùng cho Windows). SenseVoice (Trung, Nhật, Hàn) và Zipformer (Thái) chạy trên CPU ở cả hai nền tảng."""
 import gc
 import json
+import math
 import platform
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+import languages
 
 IS_APPLE = sys.platform == "darwin" and platform.machine() == "arm64"
 
@@ -38,14 +42,73 @@ def split_sentences(tokens):
     sentences, current = [], []
     for token in tokens:
         # Dấu chấm giữa số ("3.5") không kèm khoảng trắng ở token sau nên không bị cắt nhầm.
-        if current and current[-1].text.strip() in {".", "?", "!"} and token.text.startswith(" "):
+        ending = current[-1].text.strip() if current else ""
+        if ending in {"。", "？", "！"} or ending in {".", "?", "!"} and token.text.startswith(" "):
             sentences.append(Sentence(current))
             current = []
         current.append(token)
     return sentences + ([Sentence(current)] if current else [])
 
 
-class MLXSpeech:
+def load_sherpa(name, code):
+    import sherpa_onnx
+
+    folder = languages.root() / name
+    if name == "thai":
+        return sherpa_onnx.OfflineRecognizer.from_transducer(
+            encoder=f"{folder}/encoder.onnx", decoder=f"{folder}/decoder.onnx", joiner=f"{folder}/joiner.onnx",
+            tokens=f"{folder}/tokens.txt", num_threads=4,
+        )
+    return sherpa_onnx.OfflineRecognizer.from_sense_voice(
+        model=f"{folder}/model.int8.onnx", tokens=f"{folder}/tokens.txt", num_threads=4, language=code, use_itn=True
+    )
+
+
+class Speech:
+    """Giữ các model đang nằm trong RAM, theo mã tiếng. `parakeet_*` do từng nền tảng lo."""
+
+    def __init__(self):
+        self.models = {}
+
+    def load(self, code):
+        if code not in self.models:
+            name = languages.RECOGNISERS.get(code)
+            own = name in {"sensevoice", "thai"}
+            self.models[code] = load_sherpa(name, code) if own else self.load_parakeet("vi" if code == "vi" else "en")
+
+    def unload(self, code):
+        if self.models.pop(code, None):
+            gc.collect()
+
+    def close(self):
+        for code in list(self.models):
+            self.unload(code)
+
+    def transcribe(self, code, samples):
+        self.load(code)
+        model = self.models[code]
+        if languages.RECOGNISERS.get(code) not in {"sensevoice", "thai"}:
+            return self.run_parakeet(model, samples)
+        stream = model.create_stream()
+        stream.accept_waveform(16_000, samples)
+        model.decode_stream(stream)
+        result = stream.result
+        if sum(c.isalnum() for c in result.text) < 2:
+            return []  # tiếng ồn hay bị nghe thành một chữ lẻ
+        # SenseVoice không cho biết độ chắc chắn.
+        chances = [math.exp(p) for p in result.ys_log_probs] or [1.0] * len(result.tokens)
+        starts = list(result.timestamps)
+        return split_sentences([
+            Token(*token) for token in zip(result.tokens, starts, token_ends(starts, len(samples) / 16_000), chances)
+        ])
+
+
+def token_ends(starts, length):
+    """Model chỉ cho mốc bắt đầu; coi mỗi token dài tối đa 0,3 giây để còn thấy chỗ ngắt."""
+    return [min(n, s + 0.3) for s, n in zip(starts, [*starts[1:], length])]
+
+
+class MLXSpeech(Speech):
     # sure: model nghe đúng tiếng của nó thường đạt mức này. floor: dưới mức này là nhạc hoặc tiếng ồn.
     sure, floor = 0.93, 0.75
     MODELS = {
@@ -57,15 +120,13 @@ class MLXSpeech:
         import mlx.core as mx
         from parakeet_mlx.audio import get_logmel
 
+        super().__init__()
         self.mx, self.get_logmel = mx, get_logmel
         # Mỗi lần nghe có độ dài khác nhau nên bộ đệm GPU mặc định sẽ phình tới nhiều GB.
         mx.set_cache_limit(64 * 1024 * 1024)
-        self.models = {}
 
-    def load(self, code):
+    def load_parakeet(self, code):
         """Lần đầu nén model rồi lưu lại, các lần sau nạp thẳng bản nén: nhanh hơn và không tốn RAM cho bản gốc."""
-        if code in self.models:
-            return
         from huggingface_hub import constants, snapshot_download
         from parakeet_mlx import from_pretrained
         from parakeet_mlx.utils import from_config
@@ -87,7 +148,7 @@ class MLXSpeech:
             model.save_weights(str(partial))
             partial.replace(saved)
         self.mx.clear_cache()
-        self.models[code] = model
+        return model
 
     @staticmethod
     def compress(model, code):
@@ -112,25 +173,18 @@ class MLXSpeech:
         )
 
     def unload(self, code):
-        if self.models.pop(code, None):
-            gc.collect()
-            self.mx.clear_cache()
+        super().unload(code)
+        self.mx.clear_cache()
 
-    def transcribe(self, code, samples):
-        self.load(code)
-        model = self.models[code]
+    def run_parakeet(self, model, samples):
         mel = self.get_logmel(self.mx.array(samples), model.preprocessor_config)
         return [
             Sentence([Token(t.text, t.start, t.end, t.confidence) for t in s.tokens])
             for s in model.generate(mel)[0].sentences
         ]
 
-    def close(self):
-        self.models.clear()
-        self.mx.clear_cache()
 
-
-class ONNXSpeech:
+class ONNXSpeech(Speech):
     sure, floor = 0.80, 0.65
     MODELS = {
         "en": (
@@ -144,12 +198,7 @@ class ONNXSpeech:
         ),
     }
 
-    def __init__(self):
-        self.models = {}
-
-    def load(self, code):
-        if code in self.models:
-            return
+    def load_parakeet(self, code):
         import onnx_asr
         import onnxruntime
         from huggingface_hub import snapshot_download
@@ -159,29 +208,17 @@ class ONNXSpeech:
         options.enable_cpu_mem_arena = False  # chậm hơn chút nhưng không giữ RAM
         repo, revision, kind, files = self.MODELS[code]
         path = snapshot_download(repo, revision=revision, allow_patterns=files)
-        self.models[code] = onnx_asr.load_model(
+        return onnx_asr.load_model(
             kind, path, quantization="int8", sess_options=options, providers=["CPUExecutionProvider"]
         ).with_timestamps()
 
-    def unload(self, code):
-        if self.models.pop(code, None):
-            gc.collect()
-
-    def transcribe(self, code, samples):
-        import math
-
-        self.load(code)
-        result = self.models[code].recognize(samples, sample_rate=16_000)
+    def run_parakeet(self, model, samples):
+        result = model.recognize(samples, sample_rate=16_000)
         starts = list(result.timestamps or [])
-        # Model chỉ cho mốc bắt đầu; coi mỗi token dài tối đa 0,3 giây để còn thấy chỗ ngắt.
-        ends = [min(n, s + 0.3) for s, n in zip(starts, starts[1:] + [len(samples) / 16_000])]
+        chances = [math.exp(p) for p in result.logprobs or []]
         return split_sentences([
-            Token(text, start, end, math.exp(logprob))
-            for text, start, end, logprob in zip(result.tokens or [], starts, ends, result.logprobs or [])
+            Token(*token) for token in zip(result.tokens or [], starts, token_ends(starts, len(samples) / 16_000), chances)
         ])
-
-    def close(self):
-        self.models.clear()
 
 
 def load_speech():

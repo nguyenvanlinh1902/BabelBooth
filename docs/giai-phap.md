@@ -9,7 +9,7 @@ Nghe tiếng đang phát trên máy, dịch và đọc đè lên khi người n�
 | Vấn đề | Cách làm | Lý do |
 |---|---|---|
 | Lấy tiếng của máy | macOS: process tap. Windows: process loopback | Loại được giọng của chính app, không cần cài driver âm thanh ảo |
-| Phân biệt Anh / Việt | Hai model cùng nghe, tin model tự tin hơn | Đúng cả với câu dưới 1 giây, nơi model nhận ngôn ngữ riêng hay đoán sai |
+| Phân biệt tiếng nước ngoài / Việt | Hai model cùng nghe, tin model tự tin hơn | Đúng cả với câu dưới 1 giây, nơi model nhận ngôn ngữ riêng hay đoán sai |
 | Độ trễ | Cắt theo vế câu (dấu phẩy, từ nối, chỗ ngắt), tạo sẵn giọng câu sau | Đợi hết câu dài thì trễ trên 10 giây |
 | Bị tụt lại | Đọc nhanh dần (macOS), quá xa thì bỏ câu cũ | Giống phiên dịch cabin; chữ vẫn còn trong phụ đề |
 | Ngữ điệu | Giữ dấu câu gốc, đọc gần tốc độ tự nhiên | Model dịch hay đổi dấu phẩy thành dấu chấm, làm giọng hạ xuống sai chỗ |
@@ -64,8 +64,24 @@ Bản 0.5.0 trên cùng loại máy ảo: 1.377 MB khi nghe tiếng Anh, 2.152 M
 - 8 giọng: 6 trong số 19 giọng Anh đã thử đọc đúng hết 79 từ, Maeve và Edwin sai 1 từ, chọn thêm để có giọng nữ và nam kiểu Anh. Chấm bằng máy nghe lại.
 - Cắt khoảng lặng hơn nửa giây model để ở cuối câu.
 - Số vẫn do app đổi thành chữ trước khi đọc: bộ có sẵn của Phonon đọc "$1" thành "1 dollars".
-- Phonon chỉ đọc tiếng Anh. Các bản tiếng khác cấm dùng thương mại, nên khi thêm ngôn ngữ phải chọn model khác, ví dụ Supertonic 3.
+- Phonon chỉ đọc tiếng Anh. Các bản tiếng khác cấm dùng thương mại, nên các tiếng khác đọc bằng Supertonic 3.
+
+## Đa ngôn ngữ
+
+Mỗi lúc chỉ dịch giữa tiếng Việt và **một** tiếng nước ngoài. Nhận ra một trong hai tiếng dễ và đúng hơn nhiều so với một trong 28, và RAM chỉ phải giữ đồ của một tiếng.
+
+| Việc | Cách làm | Lý do |
+|---|---|---|
+| Nghe tiếng châu Âu | Dùng luôn model đang nghe tiếng Anh | Không tốn thêm RAM |
+| Nghe Trung, Nhật, Hàn | SenseVoice bản 2024-07-17 | Bản 2025-09-09 thiên về tiếng Quảng Đông, nghe sai |
+| Nghe Thái | Zipformer | Nhẹ, giấy phép thoáng |
+| Dịch | Bắc cầu qua tiếng Anh bằng model của Firefox | 14–36 MB mỗi chiều, 30–80 ms mỗi câu. Model dịch thẳng sang tiếng Việt nặng gấp nhiều lần hoặc cấm dùng thương mại |
+| Biết ai đang nói tiếng gì | Châu Âu: tin model tự tin hơn. Châu Á: Whisper | SenseVoice không cho biết nó tự tin tới đâu. Whisper nhỏ hay nghe tiếng Việt thành tiếng châu Á nên ngưỡng nghiêng về tiếng Việt |
+
+Thử hội thoại xen kẽ với tiếng Việt, 5 câu FLEURS mỗi tiếng, nên con số chỉ để so tương đối. Tỉ lệ nghe sai (Trung, Nhật, Hàn, Thái tính theo chữ): Ý 1%, Nga 3%, Ukraina 4%, Đức 4%, Tây Ban Nha 5%, Trung 5%, Hà Lan 5%, Bồ Đào Nha 6%, Pháp 7%, Hàn 9%, Slovak 9%, Phần Lan 10%, Thái 11%, Nhật 12%, Ba Lan 14%, Croatia 15%, Séc 18%, Bulgaria 20%, Hungary 23%, Romania 24%, Estonia 24%, Đan Mạch 29%, Thụy Điển 33%, Slovenia 34%, Latvia 40%, Hy Lạp 49%.
+
+Chưa thêm được: Indonesia, Hindi, Mã Lai (chưa có model nghe đủ nhẹ và đủ tốt), Khmer và Lào (Firefox chưa có model dịch).
 
 ## Chạy không cần mạng
 
-Chỉ cần mạng lúc cài để tải model. Đã chặn toàn bộ mạng của tiến trình AI trên Mac rồi cho nghe, dịch và đọc cả hai chiều: chạy bình thường.
+Chỉ cần mạng lúc cài và lúc tải thêm tiếng mới. Đã chặn toàn bộ mạng của tiến trình AI trên Mac rồi cho nghe, dịch và đọc cả hai chiều: chạy bình thường.

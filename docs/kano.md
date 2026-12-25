@@ -25,7 +25,7 @@ Xếp loại dưới đây dựa trên phản hồi khi dùng thật trong lúc 
 | Chất lượng dịch | Ổn với câu thường, yếu với từ kỹ thuật | Model dịch hiểu ngữ cảnh câu trước |
 | Nghe câu Việt chen tiếng Anh | Yếu | Danh sách từ riêng của người dùng |
 | Ngữ điệu giọng đọc | Theo dấu câu | Theo cảm xúc người nói |
-| Số ngôn ngữ | 2 | 10 trở lên |
+| Số ngôn ngữ | 29 | 10 trở lên |
 | Lưu lại phụ đề (.srt, .txt) | Chưa có | Có |
 | Dung lượng tải | 6 GB trên Mac | Khoảng 2 GB, bằng cách phát hành sẵn model đã nén |
 
@@ -56,20 +56,20 @@ Theo trang giới thiệu của họ, tháng 12/2026. "Không nêu" nghĩa là t
 | Hệ điều hành | macOS, Windows | macOS, Windows | macOS | Windows |
 | Chạy hoàn toàn trên máy | ✅ | Thử nghiệm, chỉ chip Apple | ✅ | ✅ |
 | Đọc bản dịch bằng giọng nói | ✅ trên máy | Mặc định qua mạng | ✅ | Không nêu |
-| Số ngôn ngữ nguồn | **2** | 70+ qua dịch vụ trả phí, 4 khi chạy trên máy | 14 | Khoảng 100 với Whisper |
+| Số ngôn ngữ nguồn | **29**, luôn có một đầu là tiếng Việt | 70+ qua dịch vụ trả phí, 4 khi chạy trên máy | 14 | Khoảng 100 với Whisper |
 | Bộ cài | ❌ | ✅ | ✅ đã ký số | ✅ đã ký số |
 | Lưu bản ghi | ❌ | ✅ .md | Không nêu | ✅ TXT, SRT, CSV |
 | Từ riêng của người dùng | ❌ | ✅ | Không nêu | Không nêu |
 
 **Điểm khác biệt nên giữ:** phiên dịch bằng giọng nói cả hai chiều, giọng Việt tự nhiên, chạy hoàn toàn trên máy ở cả macOS và Windows.
 
-**Đang thua:** số ngôn ngữ, bộ cài, lưu bản ghi. Người dùng my-translator cũng hay phàn nàn về bản ghi thiếu câu, không xem lại được cả buổi, và muốn chỉnh âm lượng theo từng app.
+**Đang thua:** bộ cài, lưu bản ghi. Người dùng my-translator cũng hay phàn nàn về bản ghi thiếu câu, không xem lại được cả buổi, và muốn chỉnh âm lượng theo từng app.
 
 ## Thứ tự nên làm
 
 1. **Có người thử bản Windows trên máy thật.** Vẫn là rủi ro lớn nhất.
 2. **Bộ cài bấm là chạy, có ký số.** Đây là rào cản lớn nhất với người mới. Windows có thể xin ký miễn phí qua chương trình cho mã nguồn mở của SignPath, phải được duyệt. macOS cần tài khoản Apple Developer trả phí.
-3. **Thêm ngôn ngữ**, bắt buộc nếu muốn có người dùng quốc tế. Model nghe tiếng Anh đang dùng vốn đã hiểu 25 thứ tiếng châu Âu, và model giọng Supertonic 3 đọc được 24 trong số đó. Phần thiếu là model dịch đa ngữ có giấy phép thoáng, cần đo RAM và chất lượng trước khi chọn.
+3. **App điện thoại** cho người đi du lịch, dùng lại các gói ngôn ngữ đã có.
 4. **Lưu phụ đề** (.srt, .txt): ít việc, đối thủ đã có.
 5. **Chọn app cần dịch**: chưa thấy dự án nào ở trên nêu, có thể thành điểm mạnh.
 6. **Từ riêng của người dùng**, để tên riêng và từ kỹ thuật không bị dịch sai.

@@ -157,7 +157,7 @@ struct OverlayView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             bar
-            if interpreter.isRunning {
+            if interpreter.isRunning || interpreter.download != nil || interpreter.errorMessage != nil {
                 Rectangle().fill(.white.opacity(0.12)).frame(height: 1)
                 captions
                     .padding(.horizontal, 16)
@@ -179,9 +179,7 @@ struct OverlayView: View {
         HStack(spacing: 10) {
             Toggle(tr("Live translation", "Dịch song ngữ"), isOn: Binding(get: { interpreter.isRunning }, set: { _ in interpreter.toggle() }))
                 .toggleStyle(VividSwitch())
-            Text(interpreter.isRunning ? tr("Translating", "Đang dịch") : interpreter.mode == .auto ? tr("English ⇄ Vietnamese", "Dịch Anh ⇄ Việt") : tr("\(interpreter.mode.title)", "Dịch \(interpreter.mode.title)"))
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white)
+            LanguageMenu(ai: interpreter.ai)
             Spacer()
             if interpreter.isDubbing {
                 Image(systemName: "waveform")
@@ -227,6 +225,12 @@ struct OverlayView: View {
     private var captions: some View {
         if let message = interpreter.errorMessage {
             Text(message).font(.system(size: 12)).foregroundStyle(.orange)
+        } else if let download = interpreter.download {
+            ProgressView(value: download.progress) {
+                Text(tr("Downloading \(download.lang.label), first time only…", "Đang tải \(download.lang.label.lowercasedFirst), chỉ lần đầu…"))
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white.opacity(0.8))
+            }
         } else if visible.isEmpty {
             Text(interpreter.status)
                 .font(.system(size: 13))
@@ -241,17 +245,53 @@ struct OverlayView: View {
     }
 
     private func caption(_ entry: Entry) -> some View {
-        let vietnamese = entry.lang == .vi ? entry.text : (entry.translation ?? entry.error ?? "…")
-        let english = entry.lang == .en ? entry.text : (entry.translation ?? entry.error ?? "…")
+        let translated = entry.translation ?? entry.error ?? "…"
+        let (vietnamese, foreign) = entry.lang == .vi ? (entry.text, translated) : (translated, entry.text)
         return VStack(alignment: .leading, spacing: 3) {
             Text(vietnamese)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(.white)
-            Text(english)
+            Text(foreign)
                 .font(.system(size: 13))
                 .foregroundStyle(Color(red: 0.62, green: 0.80, blue: 1.0))
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Chọn tiếng nước ngoài dịch qua lại với tiếng Việt.
+struct ForeignPicker: View {
+    @ObservedObject var interpreter: Interpreter
+    @ObservedObject var ai: LocalAI
+
+    var body: some View {
+        Picker(tr("Foreign language", "Tiếng nước ngoài"), selection: Binding(get: { interpreter.foreign }, set: { interpreter.choose($0) })) {
+            if ai.choices.isEmpty { Text(interpreter.foreign.label).tag(interpreter.foreign) }
+            ForEach(ai.choices) { Text($0.label).tag($0.lang) }
+        }
+    }
+}
+
+/// Cặp tiếng đang dịch trên khung nhỏ, bấm vào để đổi tiếng và chiều dịch.
+private struct LanguageMenu: View {
+    @EnvironmentObject private var interpreter: Interpreter
+    @ObservedObject var ai: LocalAI
+
+    var body: some View {
+        Menu {
+            ForeignPicker(interpreter: interpreter, ai: ai).pickerStyle(.inline)
+            Picker(tr("Direction", "Chiều dịch"), selection: $interpreter.mode) {
+                ForEach(Mode.allCases) { Text($0.title(interpreter.foreign)).tag($0) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Text(interpreter.mode == .auto ? "\(interpreter.foreign.name) ⇄ \(Lang.vi.name)" : interpreter.mode.title(interpreter.foreign))
+                .font(.system(size: 13, weight: .semibold))
+        }
+        .menuStyle(.borderlessButton)
+        .tint(.white)
+        .fixedSize()
+        .help(tr("Choose the languages", "Chọn tiếng cần dịch"))
     }
 }
 
@@ -266,8 +306,9 @@ struct StatusMenu: View {
         Picker(tr("Listen to", "Nguồn nghe"), selection: $interpreter.source) {
             ForEach(Source.allCases) { Text($0.title).tag($0) }
         }
+        ForeignPicker(interpreter: interpreter, ai: interpreter.ai)
         Picker(tr("Direction", "Chiều dịch"), selection: $interpreter.mode) {
-            ForEach(Mode.allCases) { Text($0.title).tag($0) }
+            ForEach(Mode.allCases) { Text($0.title(interpreter.foreign)).tag($0) }
         }
         Picker(tr("Caption position", "Vị trí phụ đề"), selection: $overlay.corner) {
             Text(tr("Top left", "Góc trên trái")).tag(OverlayController.Corner.left)

@@ -7,15 +7,30 @@ func tr(_ english: String, _ vietnamese: String) -> String {
     return code.hasPrefix("vi") ? vietnamese : english
 }
 
-/// Một trong hai ngôn ngữ app hỗ trợ.
-enum Lang: String, CaseIterable, Hashable {
-    case en, vi
+extension String {
+    /// "Tiếng Nga" → "tiếng Nga" khi nằm giữa câu.
+    var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
+}
 
-    var other: Lang { self == .en ? .vi : .en }
-    var voiceCode: String { self == .en ? "en-US" : "vi-VN" }
-    var language: Locale.Language { Locale.Language(identifier: rawValue) }
-    var label: String { self == .en ? tr("English", "Tiếng Anh") : tr("Vietnamese", "Tiếng Việt") }
-    var short: String { self == .en ? "EN" : "VI" }
+/// Tiếng Việt hoặc một tiếng nước ngoài, theo mã ISO 639-1.
+struct Lang: Hashable {
+    let code: String
+
+    static let vi = Lang(code: "vi"), en = Lang(code: "en")
+    private static let regions = [
+        "en": "US", "vi": "VN", "zh": "CN", "ko": "KR", "ja": "JP", "uk": "UA", "cs": "CZ", "sv": "SE", "da": "DK",
+        "et": "EE", "sl": "SI", "el": "GR",
+    ]
+
+    var voiceCode: String { "\(code)-\(Self.regions[code] ?? code.uppercased())" }
+    var language: Locale.Language { Locale.Language(identifier: code) }
+    var label: String {
+        let name = Locale(identifier: tr("en", "vi")).localizedString(forLanguageCode: code) ?? code
+        return name.prefix(1).uppercased() + name.dropFirst()
+    }
+    /// "Nga" thay cho "Tiếng Nga", để ghép thành "Nga ⇄ Việt".
+    var name: String { label.replacingOccurrences(of: "Tiếng ", with: "") }
+    var short: String { code.uppercased() }
 }
 
 /// App nghe từ đâu.
@@ -28,22 +43,25 @@ enum Source: String, CaseIterable, Identifiable {
     var title: String { self == .system ? tr("YouTube / system audio", "YouTube / tiếng của máy") : tr("Microphone", "Micro") }
 }
 
-/// Ngôn ngữ đang được nói: tự nhận diện hoặc ép một chiều.
+/// Chiều dịch: tự nhận diện hoặc ép một chiều.
 enum Mode: String, CaseIterable, Identifiable {
-    case auto, en, vi
+    case auto
+    /// Tiếng nước ngoài → Việt. Giữ tên "en" đã lưu trong cài đặt của bản cũ.
+    case foreign = "en"
+    case vi
 
     var id: String { rawValue }
-    var title: String {
+    func title(_ foreign: Lang) -> String {
         switch self {
         case .auto: return tr("Automatic", "Tự động")
-        case .en: return tr("English → Vietnamese", "Anh → Việt")
-        case .vi: return tr("Vietnamese → English", "Việt → Anh")
+        case .foreign: return "\(foreign.name) → \(Lang.vi.name)"
+        case .vi: return "\(Lang.vi.name) → \(foreign.name)"
         }
     }
-    var langs: [Lang] {
+    func langs(_ foreign: Lang) -> [Lang] {
         switch self {
-        case .auto: return [.en, .vi]
-        case .en: return [.en]
+        case .auto: return [foreign, .vi]
+        case .foreign: return [foreign]
         case .vi: return [.vi]
         }
     }
@@ -53,6 +71,8 @@ enum Mode: String, CaseIterable, Identifiable {
 struct Entry: Identifiable {
     let id = UUID()
     var lang: Lang
+    /// Tiếng của bản dịch.
+    let target: Lang
     var text: String
     var translation: String?
     var error: String?

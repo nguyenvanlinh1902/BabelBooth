@@ -15,6 +15,10 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 CORE = HERE.parent / "core" / "ai_helper.py"
+sys.path.insert(0, str(CORE.parent))
+
+import languages  # noqa: E402
+
 DATA = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".babelbooth")) / "BabelBooth"
 INTERFACE = ""  # "en", "vi" hoặc rỗng là theo máy
 
@@ -30,6 +34,22 @@ def tr(english, vietnamese):
     return vietnamese if code == "vi" else english
 
 
+def language_name(code):
+    english, vietnamese = languages.NAMES.get(code, ("Vietnamese", "Tiếng Việt") if code == "vi" else (code, code))
+    return tr(english, vietnamese)
+
+
+def short_name(code):
+    """"Nga" thay cho "Tiếng Nga", để ghép thành "Nga ⇄ Việt"."""
+    return language_name(code).replace("Tiếng ", "")
+
+
+def voice_group(code):
+    """Nhóm giọng đọc được tiếng này, None nếu trên Windows chưa có giọng."""
+    return code if code in {"vi", "en"} else None if code in languages.NO_VOICE else "other"
+
+
+DEFAULT_VOICES = {"vi": "Trúc Ly", "en": "Easton", "other": "M3"}
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 MAX_WAITING = 3  # tụt lại quá xa thì bỏ câu cũ, như phiên dịch cabin thật
 
@@ -71,6 +91,8 @@ class Helper:
                 self.on_event("ready", json.loads(body))
             elif request_id == -2:
                 self.on_event("listen", json.loads(body))
+            elif request_id == -3:
+                self.on_event("foreign", json.loads(body))
             elif handler := self.pending.get(request_id):
                 if not body:
                     self.pending.pop(request_id, None)
@@ -248,11 +270,12 @@ class Speaker:
 
 
 class Engine:
-    """notify(kind, value): status, entry, translation, speaking, running, voices, error."""
+    """notify(kind, value): status, entry, translation, speaking, running, voices, foreign, download, error."""
 
     def __init__(self, notify, settings, output=None):
         self.notify, self.settings = notify, settings
         self.running = self.ready = self.closing = False
+        self.foreign = settings.get("foreign", "en")  # tiếng nước ngoài dịch qua lại với tiếng Việt
         self.entry = 0
         self.duck_level = settings.get("original", 0.2)
         self.ducker = Ducker()
@@ -273,8 +296,38 @@ class Engine:
         if self.ready:
             self.listen()
 
+    def wanted(self):
+        """Các tiếng cần dịch, theo chiều dịch đã chọn."""
+        return {"foreign": [self.foreign], "vi": ["vi"]}.get(self.settings.get("direction"), [self.foreign, "vi"])
+
+    def send_wanted(self):
+        self.helper.send(op="languages", codes=self.wanted())
+
+    def choose(self, code):
+        """Đổi tiếng nước ngoài. Tiếng cũ vẫn dùng được trong lúc tải gói của tiếng mới."""
+        self.helper.send(op="foreign", code=code)
+
+    def foreign_changed(self, value):
+        code = value["foreign"]
+        if "progress" in value:
+            self.notify("download", (code, value["progress"]))
+        elif "error" in value:
+            self.notify("download", None)
+            self.notify("error", tr(
+                f"Could not download {language_name(code)}. Check the network and choose it again.",
+                f"Không tải được tiếng {short_name(code)}. Kiểm tra mạng rồi chọn lại.",
+            ) + f" {value['error']}")
+            if code == self.foreign:  # gói đã lưu bị mất: tạm về tiếng Anh, vốn luôn có sẵn
+                self.foreign = "en"
+                self.choose("en")
+        else:
+            self.foreign = self.settings["foreign"] = code
+            self.send_wanted()
+            self.notify("download", None)
+            self.notify("foreign", code)
+
     def listen(self):
-        self.helper.send(op="languages", codes=self.settings.get("languages", ["en", "vi"]))
+        self.send_wanted()
         self.helper.send(op="listen", on=True)
 
     def stop(self):
@@ -302,6 +355,8 @@ class Engine:
         if kind == "ready":
             self.ready = True
             self.notify("voices", value["voices"])
+            if self.foreign != "en":
+                self.choose(self.foreign)
             if self.running:
                 self.listen()
         elif kind == "closed" and not self.closing:
@@ -310,6 +365,8 @@ class Engine:
             self.ducker.restore()
             self.notify("running", False)
             self.notify("error", tr("The AI engine stopped. Run setup.bat again, or see", "Bộ AI đã dừng. Chạy lại setup.bat, hoặc xem") + f" {DATA / 'helper.log'}")
+        elif kind == "foreign":
+            self.foreign_changed(value)
         elif kind == "listen" and self.running:
             self.heard(value)
 
@@ -322,35 +379,46 @@ class Engine:
             self.notify("error", tr("Listening failed:", "Bộ nghe gặp lỗi:") + f" {value['error']}")
         elif "language" in value:
             code = value["language"]
-            if code in self.settings.get("languages", ["en", "vi"]):
-                self.notify("status", tr(
-                    "Translating English → Vietnamese…" if code == "en" else "Translating Vietnamese → English…",
-                    "Đang dịch Tiếng Anh → Tiếng Việt…" if code == "en" else "Đang dịch Tiếng Việt → Tiếng Anh…",
-                ))
+            if code in self.wanted():
+                pair = f"{short_name(code)} → {short_name(self.other(code))}…"
+                self.notify("status", tr("Translating ", "Đang dịch ") + pair)
             else:
-                self.notify("status", tr("Listening, this language is left as is.", "Đang nghe, để nguyên tiếng này."))
+                self.notify("status", tr(f"Hearing {language_name(code)}, left as is.", f"Nghe như tiếng {short_name(code)} nên để nguyên."))
         elif "text" in value:
             self.translate(value["text"], value["lang"])
+
+    def other(self, code):
+        return self.foreign if code == "vi" else "vi"
 
     def open_audio(self):
         self.audio.start()
 
     def translate(self, text, source):
         self.entry += 1
-        entry = self.entry
+        entry, target = self.entry, self.other(source)
         self.notify("entry", (entry, source, text))
 
         def translated(body):
             if body and self.running:
                 result = body.decode()
                 self.notify("translation", (entry, result))
-                self.say(result, "vi" if source == "en" else "en", entry)
+                self.say(result, target, entry)
 
-        self.helper.send(translated, op="translate", text=text, source=source)
+        self.helper.send(translated, op="translate", text=text, source=source, target=target)
 
     def say(self, text, lang, entry=None):
-        voice = self.settings.get(f"voice_{lang}", {"vi": "Trúc Ly", "en": "Easton"}[lang])
+        group = voice_group(lang)
+        if not group:
+            return  # chỉ hiện chữ
+        voice = self.settings.get(f"voice_{group}", DEFAULT_VOICES[group])
         self.helper.send(self.speaker.add(entry), op="speak", text=text, voice=voice, lang=lang)
+
+    def preview(self, lang):
+        """Đọc thử giọng vừa chọn."""
+        sample = "Xin chào, bạn thấy giọng này thế nào?"
+        if lang == "vi":
+            return self.say(sample, lang)
+        self.helper.send(lambda body: body and self.say(body.decode(), lang), op="translate", text=sample, source="vi", target=lang)
 
     def speaking(self, entry):
         if self.running:

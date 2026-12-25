@@ -2,6 +2,8 @@ vieneu==3.9.1
 ctranslate2==4.9.4
 faster-whisper==1.2.1
 ptts==0.10.1
+sherpa-onnx==2.0.4
+fxtranslate==0.5.0
 onnx-asr==0.13.0
 PySide6-Essentials==6.12.1
 sounddevice

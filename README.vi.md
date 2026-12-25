@@ -1,8 +1,8 @@
 # BabelBooth
 
-Dịch cabin Anh ⇄ Việt cho mọi thứ đang phát trên máy tính: mở YouTube, Zoom hay phim, BabelBooth tự hạ nhỏ tiếng gốc, đọc bản dịch đè lên và hiện phụ đề song ngữ ở góc màn hình.
+Dịch cabin giữa tiếng Việt và 28 thứ tiếng cho mọi thứ đang phát trên máy tính: mở YouTube, Zoom hay phim, BabelBooth tự hạ nhỏ tiếng gốc, đọc bản dịch đè lên và hiện phụ đề song ngữ ở góc màn hình.
 
-Miễn phí, chạy hoàn toàn trên máy, không cần API key. Âm thanh không gửi đi đâu, thống kê sử dụng của các thư viện đi kèm cũng được tắt. Mạng chỉ cần khi cài đặt.
+Miễn phí, chạy hoàn toàn trên máy, không cần API key. Âm thanh không gửi đi đâu, thống kê sử dụng của các thư viện đi kèm cũng được tắt. Mạng chỉ cần khi cài đặt và khi tải thêm tiếng mới.
 
 [English](README.md)
 
@@ -15,7 +15,7 @@ Miễn phí, chạy hoàn toàn trên máy, không cần API key. Âm thanh khô
 | Nghe tiếng của máy | Có | Có |
 | Nghe micro | Có | Chưa |
 | Chạy model nghe bằng | GPU | CPU |
-| RAM | Khoảng 1,1–1,7 GB | Khoảng 1,4–2,2 GB |
+| RAM | Khoảng 1,1–2,1 GB | Khoảng 1,4–2,2 GB với tiếng Anh, tiếng khác tốn thêm |
 | Tải về lần đầu | Khoảng 6 GB | Khoảng 3 GB |
 
 Máy 8 GB RAM có thể đủ nhưng chưa thử; nên có 16 GB.
@@ -42,10 +42,26 @@ Lần đầu mở, macOS hỏi quyền ghi âm thanh hệ thống: bấm **Cho p
 
 File chưa được ký số nên SmartScreen có thể cảnh báo.
 
+## Các thứ tiếng
+
+Bạn chọn một tiếng để dịch qua lại với tiếng Việt (bấm vào "Anh ⇄ Việt" trên khung phụ đề, hoặc trong menu). Lần đầu chọn, app tải gói của tiếng đó (30–310 MB), sau đó dùng không cần mạng. Ai đang nói tiếng gì thì app tự nhận.
+
+| Tiếng | Nghe | Đọc thành tiếng |
+|---|---|---|
+| Anh | Có | Có |
+| Pháp, Đức, Tây Ban Nha, Ý, Bồ Đào Nha, Hà Lan, Nga, Ukraina, Ba Lan, Séc, Slovak, Hungary, Romania, Bulgaria, Croatia, Thụy Điển, Đan Mạch, Phần Lan, Estonia | Có | Có |
+| Nhật, Hàn | Có | Có |
+| Trung (phổ thông), Thái | Có | macOS: giọng của hệ thống. Windows: mới chỉ hiện chữ |
+| Hy Lạp, Latvia, Slovenia, Litva | Thử nghiệm: một phần ba tới một nửa số từ nghe sai trong bài thử nhỏ, Litva chưa thử | Thử nghiệm |
+
+Trong bài thử đó, Thụy Điển, Đan Mạch, Estonia, Romania, Hungary nghe sai khoảng một phần tư tới một phần ba số từ; Nga, Đức, Pháp, Tây Ban Nha, Ý, Trung, Thái tốt hơn hẳn (1–11%).
+
+Ngoài tiếng Anh, các tiếng khác đều dịch bắc cầu qua tiếng Anh nên kém hơn dịch thẳng. Câu ngắn khi đi du lịch dịch ổn; câu dài, văn vẻ thì kém hơn, và Nhật, Hàn, Thái yếu hơn các tiếng châu Âu.
+
 ## Cách hoạt động
 
 ```
-Tiếng của máy ──► nghe (Parakeet Anh + Việt) ──► dịch (envit5) ──► đọc (VieNeu-TTS / Phonon) ──► loa
+Tiếng của máy ──► nghe (Parakeet, SenseVoice…) ──► dịch (envit5 + Firefox) ──► đọc (VieNeu, Phonon, Supertonic) ──► loa
       │                                             │
       └── hạ nhỏ khi đang đọc                       └──► phụ đề song ngữ
 ```
@@ -64,13 +80,17 @@ Vì sao làm vậy và còn thiếu gì: [docs/giai-phap.md](docs/giai-phap.md),
 
 ## Giấy phép
 
-Mã nguồn: MIT. Các model được tải riêng từ Hugging Face và có giấy phép riêng:
+Mã nguồn: MIT. Các model được tải riêng từ Hugging Face hoặc [bản phát hành gói ngôn ngữ](https://github.com/nguyenvanlinh1902/BabelBooth/releases/tag/languages-1) của dự án, và có giấy phép riêng:
 
 | Model | Việc | Giấy phép |
 |---|---|---|
-| [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | Nghe tiếng Anh | CC-BY-4.0 |
+| [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | Nghe tiếng Anh và các tiếng châu Âu | CC-BY-4.0 |
 | [Parakeet CTC 0.6b Vietnamese](https://huggingface.co/nvidia/parakeet-ctc-0.6b-Vietnamese) | Nghe tiếng Việt | NVIDIA Open Model License |
-| [envit5-translation](https://huggingface.co/VietAI/envit5-translation) | Dịch | OpenRAIL |
+| [envit5-translation](https://huggingface.co/VietAI/envit5-translation) | Dịch Anh ⇄ Việt | OpenRAIL |
 | [VieNeu-TTS v3 Turbo](https://github.com/pnnbao97/VieNeu-TTS) | Giọng Việt | Apache-2.0 |
 | [Phonon 31M](https://huggingface.co/gradium/phonon-31m-en) | Giọng Anh | Apache-2.0 |
+| [Firefox Translations](https://github.com/mozilla/translations) | Dịch các tiếng khác ⇄ Anh | MPL-2.0 |
+| [SenseVoice Small](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) của FunASR | Nghe tiếng Trung, Nhật, Hàn | [FunASR Model License](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE) |
+| [Zipformer Thai](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html) | Nghe tiếng Thái | Apache-2.0 |
+| [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) | Giọng cho các tiếng khác | OpenRAIL |
 | [Whisper tiny](https://huggingface.co/Systran/faster-whisper-tiny) | Nhận ra tiếng thứ ba | MIT |

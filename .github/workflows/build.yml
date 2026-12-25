@@ -44,7 +44,7 @@ jobs:
           $env:PYTHONUTF8 = "1"
           $py = "$env:LOCALAPPDATA\BabelBooth\.venv\Scripts\python.exe"
           & $py make_samples.py; if ($LASTEXITCODE) { exit 1 }
-          & $py selftest.py en.wav vi.wav; $code = $LASTEXITCODE
+          & $py selftest.py en.wav vi.wav ru.wav ja.wav; $code = $LASTEXITCODE
           Get-Content "$env:LOCALAPPDATA\BabelBooth\helper.log" -Tail 20
           exit $code
       - name: Open the app window

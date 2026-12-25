@@ -1,10 +1,11 @@
 """Kiểm tra cả chuỗi nghe → dịch → đọc bằng file WAV 16 kHz mono, không cần loa hay giao diện. Dùng trong CI.
 
-python selftest.py en.wav vi.wav
+python selftest.py en.wav vi.wav ru.wav ja.wav   (tên file là mã tiếng; tiếng đầu phải là tiếng Anh)
 """
 import sys
 import time
 import wave
+from pathlib import Path
 
 import numpy as np
 
@@ -13,7 +14,7 @@ from engine import DATA, Engine
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 DATA.mkdir(parents=True, exist_ok=True)
-spoken, entries, translations, errors = [], {}, {}, []
+spoken, entries, translations, errors, ready = [], {}, {}, [], []
 
 
 def notify(kind, value):
@@ -22,6 +23,8 @@ def notify(kind, value):
         entries[value[0]] = value
     elif kind == "translation":
         translations[value[0]] = value[1]
+    elif kind == "foreign":
+        ready.append(value)
     elif kind == "error":
         errors.append(value)
 
@@ -45,19 +48,37 @@ def print_memory(moment):
         print(f"RAM của bộ AI sau {moment}: {memory >> 20} MB", flush=True)
 
 
-for path in sys.argv[1:]:
+def choose(code):
+    engine.choose(code)
+    deadline = time.time() + 240
+    while code not in ready and not errors and time.time() < deadline:
+        time.sleep(0.1)
+    assert code in ready, f"Không đổi được sang {code}: {errors}"
+
+
+def play(path):
     with wave.open(path) as source:
         assert (source.getframerate(), source.getnchannels(), source.getsampwidth()) == (16_000, 1, 2)
         data = source.readframes(source.getnframes()) + bytes(32_000)
     for start in range(0, len(data), 6_400):
         engine.feed(data[start:start + 6_400])
         time.sleep(0.2)
+    time.sleep(8)
     print_memory(path)
-time.sleep(15)
-print_memory("cả hai chiều")
+
+
+codes = [Path(path).stem for path in sys.argv[1:]]
+for code, path in zip(codes, sys.argv[1:]):
+    if code not in {"en", "vi"}:
+        choose(code)
+    play(path)
+choose("th")
+play(sys.argv[1 + codes.index("vi")])
+time.sleep(5)
 engine.close()
-languages = {entry[1] for entry in entries.values()}
-assert languages == {"en", "vi"}, f"Chỉ nghe được {languages}"
+heard = {entry[1] for entry in entries.values()}
+assert heard == set(codes), f"Chỉ nghe được {heard}"
+assert any("\u0e00" <= c <= "\u0e7f" for c in list(translations.values())[-1]), "Không dịch sang tiếng Thái"
 assert len(translations) == len(entries), "Có câu chưa được dịch"
 assert spoken and max(spoken) > 0.05, "Không có tiếng đọc"
 print(f"OK: {len(entries)} câu, {len(spoken)} đoạn âm thanh")

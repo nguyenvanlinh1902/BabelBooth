@@ -4,7 +4,7 @@ A simultaneous interpreter's booth on your computer. Play a video, a call or a f
 
 Free, no API key. Everything runs on your machine: your audio never leaves it, and usage statistics in the bundled libraries are switched off. The network is only needed during setup.
 
-**Languages today: English ⇄ Vietnamese.** More are planned, see [Roadmap](#roadmap).
+**Vietnamese ⇄ 28 languages.** English is ready after setup. Pick another one from the caption bar or the menu and its pack (30–310 MB) is downloaded once, then it works offline too.
 
 [Tiếng Việt](README.vi.md)
 
@@ -16,7 +16,7 @@ Free, no API key. Everything runs on your machine: your audio never leaves it, a
 | Requires | Apple silicon, macOS 15 | 64-bit Windows 10 version 2004 or later |
 | System audio | Yes | Yes |
 | Microphone | Yes | Not yet |
-| Memory in use | About 1.1–1.7 GB | About 1.4–2.2 GB |
+| Memory in use | About 1.1–2.1 GB | About 1.4–2.2 GB with English, other languages use more |
 | First download | About 6 GB | About 3 GB |
 
 8 GB of memory should be enough, but has not been tested; 16 GB is recommended.
@@ -45,15 +45,31 @@ The files are not signed yet, so SmartScreen may warn you.
 
 The interface is in English or Vietnamese. It follows your system, or you can choose in the menu.
 
+## Languages
+
+You choose one language to translate to and from Vietnamese; which of the two is being spoken is detected automatically.
+
+| Languages | Hears | Reads aloud |
+|---|---|---|
+| English | Yes | Yes |
+| French, German, Spanish, Italian, Portuguese, Dutch, Russian, Ukrainian, Polish, Czech, Slovak, Hungarian, Romanian, Bulgarian, Croatian, Swedish, Danish, Finnish, Estonian | Yes | Yes |
+| Japanese, Korean | Yes | Yes |
+| Chinese (Mandarin), Thai | Yes | macOS: the system voice. Windows: captions only for now |
+| Greek, Latvian, Slovenian, Lithuanian | Experimental: a third to half of the words were misheard in our small test, Lithuanian is untested | Experimental |
+
+In the same test Swedish, Danish, Estonian, Romanian and Hungarian had about a quarter to a third of the words misheard; Russian, German, French, Spanish, Italian, Chinese and Thai were clearly better (1–11%).
+
+Everything except English is translated through English, so quality is below a direct translation. Short travel phrases come out well; long or literary sentences less so, and Japanese, Korean and Thai are weaker than the European languages.
+
 ## How it works
 
 ```
 System audio ──► speech recognition ──► translation ──► voice ──► speakers
-      │          (Parakeet EN + VI)      (envit5)    (VieNeu / Phonon)
+      │        (Parakeet, SenseVoice…)  (envit5 + Firefox)  (VieNeu, Phonon, Supertonic)
       └── lowered while speaking            └──► bilingual captions
 ```
 
-- Two recognisers listen at once and the more confident one wins, so the language is detected even in very short sentences.
+- Two recognisers listen and the more confident one wins, so the language is detected even in very short sentences. For Chinese, Japanese, Korean and Thai, Whisper decides instead, so the first word after a change of speaker is sometimes taken for the wrong language.
 - Speech is cut at clauses instead of full sentences, as a human interpreter does.
 - The app's own voice is excluded from what it hears.
 
@@ -68,20 +84,24 @@ System audio ──► speech recognition ──► translation ──► voice 
 ## Roadmap
 
 1. Real-world testing on Windows. Reports are very welcome.
-2. More languages, starting with those the English recogniser already understands.
+2. Phone apps for travelling. Indonesian, Hindi, Khmer and Lao once good enough free models exist.
 3. One-click, signed installers.
 4. Choose which app to translate.
 5. Save captions, custom vocabulary, smaller download on macOS.
 
 ## Licence
 
-The code is MIT. Models are downloaded separately from Hugging Face under their own licences:
+The code is MIT. Models are downloaded separately, from Hugging Face or this project's [language pack release](https://github.com/nguyenvanlinh1902/BabelBooth/releases/tag/languages-1), under their own licences:
 
 | Model | Used for | Licence |
 |---|---|---|
-| [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | English recognition | CC-BY-4.0 |
+| [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | English and European recognition | CC-BY-4.0 |
 | [Parakeet CTC 0.6b Vietnamese](https://huggingface.co/nvidia/parakeet-ctc-0.6b-Vietnamese) | Vietnamese recognition | NVIDIA Open Model License |
-| [envit5-translation](https://huggingface.co/VietAI/envit5-translation) | Translation | OpenRAIL |
+| [envit5-translation](https://huggingface.co/VietAI/envit5-translation) | English ⇄ Vietnamese | OpenRAIL |
 | [VieNeu-TTS v3 Turbo](https://github.com/pnnbao97/VieNeu-TTS) | Vietnamese voice | Apache-2.0 |
 | [Phonon 31M](https://huggingface.co/gradium/phonon-31m-en) | English voice | Apache-2.0 |
+| [Firefox Translations](https://github.com/mozilla/translations) | Other languages ⇄ English | MPL-2.0 |
+| [SenseVoice Small](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) by FunASR | Chinese, Japanese and Korean recognition | [FunASR Model License](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE) |
+| [Zipformer Thai](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html) | Thai recognition | Apache-2.0 |
+| [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) | Voice for the other languages | OpenRAIL |
 | [Whisper tiny](https://huggingface.co/Systran/faster-whisper-tiny) | Spotting other languages | MIT |

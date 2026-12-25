@@ -142,7 +142,7 @@ struct EchoGuard {
     private var spoken: [Spoken] = []
 
     mutating func began(_ text: String, lang: Lang, at date: Date = Date()) {
-        spoken.append(Spoken(words: Self.words(text), lang: lang, start: date))
+        spoken.append(Spoken(words: Self.words(text, lang), lang: lang, start: date))
         if spoken.count > 10 { spoken.removeFirst() }
     }
 
@@ -152,7 +152,7 @@ struct EchoGuard {
 
     /// Chỉ so với những câu máy đọc trong lúc câu này đang được thu.
     func isEcho(_ text: String, lang: Lang, from start: Date, to end: Date) -> Bool {
-        let heard = Self.words(text)
+        let heard = Self.words(text, lang)
         guard !heard.isEmpty else { return false }
         return spoken.contains { item in
             guard item.lang == lang, item.start <= end, (item.end ?? end).addingTimeInterval(1) >= start else { return false }
@@ -163,8 +163,10 @@ struct EchoGuard {
         }
     }
 
-    private static func words(_ text: String) -> [String] {
-        text.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
+    private static func words(_ text: String, _ lang: Lang) -> [String] {
+        // Tiếng viết liền không tách được từ, so theo từng chữ.
+        if ["zh", "ja", "th"].contains(lang.code) { return text.filter(\.isLetter).map(String.init) }
+        return text.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
     }
 }
 

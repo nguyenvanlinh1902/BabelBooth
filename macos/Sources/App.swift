@@ -67,8 +67,9 @@ struct ContentView: View {
                 .disabled(interpreter.entries.isEmpty)
             }
             HStack(spacing: 12) {
+                ForeignPicker(interpreter: interpreter, ai: interpreter.ai).labelsHidden().fixedSize()
                 Picker(tr("Direction", "Chiều dịch"), selection: $interpreter.mode) {
-                    ForEach(Mode.allCases) { Text($0.title).tag($0) }
+                    ForEach(Mode.allCases) { Text($0.title(interpreter.foreign)).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -97,8 +98,8 @@ struct ContentView: View {
                 LazyVStack(spacing: 10) {
                     if interpreter.entries.isEmpty {
                         Text(interpreter.source == .system
-                            ? tr("Just play a video as usual.\nEnglish videos are spoken in Vietnamese, Vietnamese videos in English.", "Mở YouTube xem video như bình thường.\nVideo tiếng Anh được đọc bằng tiếng Việt, video tiếng Việt được đọc bằng tiếng Anh.")
-                            : tr("Press the microphone and speak English or Vietnamese.\nThe language is detected and translated to the other one.", "Bấm micro rồi nói tiếng Anh hoặc tiếng Việt.\nApp tự nhận ngôn ngữ và dịch sang ngôn ngữ còn lại."))
+                            ? tr("Just play a video as usual.\n\(interpreter.foreign.label) is spoken in Vietnamese, Vietnamese in \(interpreter.foreign.label).", "Mở YouTube xem video như bình thường.\nVideo \(interpreter.foreign.label.lowercasedFirst) được đọc bằng tiếng Việt, và ngược lại.")
+                            : tr("Press the microphone and speak \(interpreter.foreign.label) or Vietnamese.\nThe language is detected and translated to the other one.", "Bấm micro rồi nói \(interpreter.foreign.label.lowercasedFirst) hoặc tiếng Việt.\nApp tự nhận ngôn ngữ và dịch sang ngôn ngữ còn lại."))
                             .multilineTextAlignment(.center)
                             .foregroundStyle(.secondary)
                             .padding(.top, 80)
@@ -195,8 +196,8 @@ struct VoicePicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if ai.state == .ready {
-                row(tr("Vietnamese voice", "Giọng Việt"), .vi, sample: "Trời ơi, thật không vậy? Nhanh đến thế cơ à! Để mình thử lại xem sao.")
-                row(tr("English voice", "Giọng Anh"), .en, sample: "Oh wow, are you serious? That was fast! Let me try it again.")
+                row(.vi)
+                row(interpreter.foreign)
             } else {
                 Text(note).font(.caption).foregroundStyle(.secondary)
             }
@@ -206,15 +207,16 @@ struct VoicePicker: View {
         .padding(.bottom, 10)
     }
 
-    private func row(_ title: String, _ lang: Lang, sample: String) -> some View {
-        HStack(spacing: 8) {
-            Picker(title, selection: Binding(get: { interpreter.voices[lang] ?? "" }, set: { interpreter.voices[lang] = $0 })) {
-                ForEach(ai.presets.filter { $0.lang == lang }) { Text($0.label).tag($0.id) }
+    private func row(_ lang: Lang) -> some View {
+        let group = interpreter.voiceGroup(lang)
+        return HStack(spacing: 8) {
+            Picker(tr("\(lang.label) voice", "Giọng \(lang.name)"), selection: Binding(get: { group.flatMap { interpreter.voices[$0] } ?? "" }, set: { voice in group.map { interpreter.voices[$0] = voice } })) {
+                ForEach(ai.presets.filter { $0.group == group }) { Text($0.label).tag($0.id) }
                 Divider()
                 Text(tr("macOS voice", "Giọng của macOS")).tag("")
             }
             .fixedSize()
-            Button { interpreter.say(sample, in: lang) } label: { Image(systemName: "speaker.wave.2") }
+            Button { interpreter.previewVoice(lang) } label: { Image(systemName: "speaker.wave.2") }
                 .help(tr("Preview this voice", "Nghe thử giọng này"))
                 .disabled(interpreter.isSpeaking || interpreter.isDubbing)
         }
@@ -237,7 +239,7 @@ struct LangBadge: View {
             .font(.caption2.weight(.bold))
             .padding(.horizontal, 5)
             .padding(.vertical, 2)
-            .background(lang == .en ? Color.blue.opacity(0.18) : Color.orange.opacity(0.22), in: Capsule())
+            .background(lang == .vi ? Color.orange.opacity(0.22) : Color.blue.opacity(0.18), in: Capsule())
     }
 }
 
@@ -255,7 +257,7 @@ struct EntryCard: View {
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                LangBadge(lang: entry.lang.other)
+                LangBadge(lang: entry.target)
                 if let translation = entry.translation {
                     Text(translation)
                         .font(.title3)
@@ -271,7 +273,7 @@ struct EntryCard: View {
                 Spacer()
                 if let translation = entry.translation {
                     Button {
-                        interpreter.say(translation, in: entry.lang.other)
+                        interpreter.say(translation, in: entry.target)
                     } label: {
                         Image(systemName: "speaker.wave.2")
                     }

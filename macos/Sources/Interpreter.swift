@@ -45,9 +45,13 @@ final class Interpreter: ObservableObject {
     @Published var mode = Mode(rawValue: UserDefaults.standard.string(forKey: "mode") ?? "") ?? .auto {
         didSet {
             UserDefaults.standard.set(mode.rawValue, forKey: "mode")
-            ai.setLanguages(mode.langs)
+            ai.setLanguages(mode.langs(foreign))
         }
     }
+    /// Tiếng nước ngoài đang dịch qua lại với tiếng Việt.
+    @Published private(set) var foreign = Lang(code: UserDefaults.standard.string(forKey: "foreign") ?? "en")
+    /// Gói của tiếng vừa chọn đang được tải; tiếng cũ vẫn dùng được trong lúc đó.
+    @Published private(set) var download: (lang: Lang, progress: Double)?
     /// Ngôn ngữ giao diện: "" là theo máy.
     @Published var interface = UserDefaults.standard.string(forKey: "interface") ?? "" {
         willSet { UserDefaults.standard.set(newValue, forKey: "interface") }
@@ -79,17 +83,15 @@ final class Interpreter: ObservableObject {
     @Published private(set) var entries: [Entry] = []
     @Published var errorMessage: String?
 
-    /// Giọng đọc của từng tiếng; rỗng là dùng giọng của macOS.
+    /// Giọng đọc; rỗng là dùng giọng của macOS.
     /// Mặc định chọn giọng nhiều ngữ điệu và nói nhanh sẵn, để đỡ phải tua nhanh.
-    private static let defaultVoices: [Lang: String] = [.vi: "Trúc Ly", .en: "Easton"]
-    @Published var voices: [Lang: String] = [
-        .vi: UserDefaults.standard.string(forKey: "vietnameseVoice") ?? defaultVoices[.vi]!,
-        .en: UserDefaults.standard.string(forKey: "englishVoice") ?? defaultVoices[.en]!,
-    ] {
-        didSet {
-            UserDefaults.standard.set(voices[.vi], forKey: "vietnameseVoice")
-            UserDefaults.standard.set(voices[.en], forKey: "englishVoice")
-        }
+    private static let defaultVoices = ["vi": "Trúc Ly", "en": "Easton", "other": "M3"]
+    private static let voiceKeys = ["vi": "vietnameseVoice", "en": "englishVoice", "other": "foreignVoice"]
+    /// Theo nhóm giọng, xem `LocalAI.Preset`.
+    @Published var voices = defaultVoices.reduce(into: [String: String]()) {
+        $0[$1.key] = UserDefaults.standard.string(forKey: voiceKeys[$1.key]!) ?? $1.value
+    } {
+        didSet { for (group, key) in Self.voiceKeys { UserDefaults.standard.set(voices[group], forKey: key) } }
     }
 
     let hub = TranslationHub()
@@ -118,9 +120,14 @@ final class Interpreter: ObservableObject {
         soloTrack = VoiceTrack(engine: soloEngine)
         soloTrack.connect()
         ai.start(helper: Bundle.main.url(forResource: "ai_helper", withExtension: "py"))
+        ai.onForeign = { [weak self] in self?.handle($0, $1) }
         Task {
-            guard await ai.waitUntilReady() else { return }
+            guard await ai.waitUntilReady() else {
+                foreign = .en  // bộ dịch của Apple chỉ được nối cho Anh ↔ Việt
+                return
+            }
             replaceMissingVoices()
+            if foreign != .en { ai.setForeign(foreign) }
         }
         // Cắm/rút tai nghe làm engine tự dừng, phải mở lại với thiết bị mới.
         observers.append(NotificationCenter.default.addObserver(
@@ -143,10 +150,52 @@ final class Interpreter: ObservableObject {
 
     /// Giọng đã chọn ở bản cũ có thể không còn, khi đó về giọng mặc định.
     private func replaceMissingVoices() {
-        for (lang, fallback) in Self.defaultVoices {
-            guard let voice = voices[lang], !voice.isEmpty, !ai.presets.contains(where: { $0.id == voice }) else { continue }
-            voices[lang] = fallback
+        for (group, fallback) in Self.defaultVoices {
+            guard let voice = voices[group], !voice.isEmpty, !ai.presets.contains(where: { $0.id == voice }) else { continue }
+            voices[group] = fallback
         }
+    }
+
+    // MARK: - Tiếng nước ngoài
+
+    func choose(_ lang: Lang) {
+        guard lang != foreign || download != nil else { return }
+        errorMessage = nil
+        download = (lang, 0)
+        ai.setForeign(lang)
+    }
+
+    private func handle(_ lang: Lang, _ event: LocalAI.ForeignEvent) {
+        switch event {
+        case .progress(let progress):
+            // Tin cũ của tiếng vừa bị bỏ giữa chừng thì không tính.
+            if download == nil || download?.lang == lang { download = (lang, progress) }
+        case .ready:
+            foreign = lang
+            download = nil
+            UserDefaults.standard.set(lang.code, forKey: "foreign")
+            ai.setLanguages(mode.langs(lang))
+        case .failed(let message):
+            download = nil
+            errorMessage = tr("Could not download \(lang.label): \(message). Check the network and choose it again.", "Không tải được \(lang.label.lowercasedFirst): \(message). Kiểm tra mạng rồi chọn lại.")
+            // Tiếng đã lưu mà mất gói thì tạm về tiếng Anh, vốn luôn có sẵn.
+            if lang == foreign {
+                foreign = .en
+                ai.setForeign(.en)
+            }
+        }
+    }
+
+    /// Nhóm giọng trên máy đọc được tiếng này, nil nếu chỉ có giọng của macOS.
+    func voiceGroup(_ lang: Lang) -> String? {
+        if lang == .vi || lang == .en { return lang.code }
+        return ai.choices.first { $0.lang == lang }?.hasVoice == true ? "other" : nil
+    }
+
+    func previewVoice(_ lang: Lang) {
+        let sample = "Xin chào! Rất vui được gặp bạn. Hôm nay bạn thế nào?"
+        guard lang != .vi else { return say(sample, in: lang) }
+        Task { if let text = try? await ai.translate(sample, from: .vi, to: lang) { say(text, in: lang) } }
     }
 
     // MARK: - Bật / tắt
@@ -170,7 +219,7 @@ final class Interpreter: ObservableObject {
             }
             guard isRunning, session == self.session else { return }
             ai.onListen = { [weak self] in self?.handle($0) }
-            ai.setLanguages(mode.langs)
+            ai.setLanguages(mode.langs(foreign))
             ai.listen(true)
         }
     }
@@ -197,12 +246,15 @@ final class Interpreter: ObservableObject {
         case .sentence(let text, let lang):
             // Khử vọng đôi khi để lọt giọng máy vào micro.
             if source == .microphone, echoGuard.isEcho(text, lang: lang, from: Date().addingTimeInterval(-8), to: Date()) { return }
-            addEntry(Entry(lang: lang, text: text))
+            addEntry(entry(text, lang))
         case .language(let code):
-            switch Lang(rawValue: code) {
-            case nil: status = tr("Listening: not English or Vietnamese, left as is.", "Đang nghe: không phải tiếng Anh hay tiếng Việt nên để nguyên.")
-            case let lang? where !mode.langs.contains(lang): status = tr("Listening to \(lang.label), left as is for the chosen direction.", "Đang nghe \(lang.label), để nguyên theo chiều dịch đã chọn.")
-            case let lang?: status = tr("Translating \(lang.label) → \(lang.other.label)…", "Đang dịch \(lang.label) → \(lang.other.label)…")
+            let lang = Lang(code: code)
+            if mode.langs(foreign).contains(lang) {
+                status = tr("Translating \(lang.name) → \(other(lang).name)…", "Đang dịch \(lang.name) → \(other(lang).name)…")
+            } else if lang == foreign || lang == .vi {
+                status = tr("Listening to \(lang.label), left as is for the chosen direction.", "Đang nghe \(lang.label.lowercasedFirst), để nguyên theo chiều dịch đã chọn.")
+            } else {
+                status = tr("Hearing \(lang.label), left as is. Choose this language to translate it.", "Nghe như \(lang.label.lowercasedFirst) nên để nguyên. Muốn dịch thì chọn tiếng này.")
             }
         case .failed(let message):
             stop()
@@ -279,7 +331,7 @@ final class Interpreter: ObservableObject {
         do {
             engine.prepare()
             try engine.start()
-            status = tr("Listening. Speak English or Vietnamese.", "Đang nghe. Bạn nói tiếng Anh hoặc tiếng Việt.")
+            status = tr("Listening. Speak \(foreign.label) or Vietnamese.", "Đang nghe. Bạn nói \(foreign.label.lowercasedFirst) hoặc tiếng Việt.")
         } catch {
             stop()
             errorMessage = tr("Could not open the microphone: \(error.localizedDescription)", "Không mở được micro: \(error.localizedDescription)")
@@ -320,16 +372,20 @@ final class Interpreter: ObservableObject {
         guard !text.isEmpty else { return }
         let lang: Lang
         switch mode {
-        case .en: lang = .en
+        case .foreign: lang = foreign
         case .vi: lang = .vi
         case .auto:
             let detector = NLLanguageRecognizer()
-            detector.languageConstraints = [.english, .vietnamese]
+            detector.languageConstraints = [NLLanguage(foreign == Lang(code: "zh") ? "zh-Hans" : foreign.code), .vietnamese]
             detector.processString(text)
-            lang = detector.dominantLanguage == .vietnamese ? .vi : .en
+            lang = detector.dominantLanguage == .vietnamese ? .vi : foreign
         }
-        addEntry(Entry(lang: lang, text: text))
+        addEntry(entry(text, lang))
     }
+
+    private func other(_ lang: Lang) -> Lang { lang == .vi ? foreign : .vi }
+
+    private func entry(_ text: String, _ lang: Lang) -> Entry { Entry(lang: lang, target: other(lang), text: text) }
 
     func clear() {
         entries.removeAll()
@@ -345,15 +401,15 @@ final class Interpreter: ObservableObject {
     private func translate(_ id: UUID, speak: Bool) {
         guard let entry = entries.first(where: { $0.id == id }) else { return }
         let text = entry.text
-        let lang = entry.lang
+        let lang = entry.lang, target = entry.target
         Task {
             do {
                 // Chưa cài model trên máy thì mới nhờ tới gói dịch của Apple.
                 let translated = await ai.waitUntilReady()
-                    ? try await ai.translate(text, from: lang)
+                    ? try await ai.translate(text, from: lang, to: target)
                     : try await hub.translate(text, from: lang)
                 update(id, lang: lang, text: text) { $0.translation = translated }
-                if speak { say(translated, in: lang.other, entry: id) }
+                if speak { say(translated, in: target, entry: id) }
             } catch {
                 update(id, lang: lang, text: text) { $0.error = tr("Could not translate: \(error.localizedDescription)", "Không dịch được: \(error.localizedDescription)") }
             }
@@ -430,7 +486,7 @@ final class Interpreter: ObservableObject {
 
     /// nil nếu chọn giọng của macOS hoặc giọng trên máy chưa dùng được.
     private func voiceStream(_ text: String, _ lang: Lang) -> AsyncStream<AVAudioPCMBuffer>? {
-        guard let voice = voices[lang], !voice.isEmpty else { return nil }
+        guard let group = voiceGroup(lang), let voice = voices[group], !voice.isEmpty else { return nil }
         return ai.speak(text, voice: voice, lang: lang)
     }
 

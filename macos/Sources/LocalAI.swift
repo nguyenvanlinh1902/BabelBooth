@@ -1,7 +1,7 @@
 import AVFoundation
 import Foundation
 
-/// Dịch (envit5) và giọng Việt (VieNeu-TTS) chạy offline trong một tiến trình Python phụ
+/// Nghe, dịch và đọc chạy offline trong một tiến trình Python phụ
 /// (xem Resources/ai_helper.py).
 @MainActor
 final class LocalAI: ObservableObject {
@@ -12,7 +12,15 @@ final class LocalAI: ObservableObject {
     struct Preset: Identifiable, Hashable {
         let id: String
         let label: String
+        /// "vi", "en", hoặc "other" cho các tiếng nước ngoài còn lại.
+        let group: String
+    }
+    struct Choice: Identifiable, Hashable {
         let lang: Lang
+        let isExperimental: Bool
+        let hasVoice: Bool
+        var id: String { lang.code }
+        var label: String { isExperimental ? tr("\(lang.label) (experimental)", "\(lang.label) (thử nghiệm)") : lang.label }
     }
 
     static let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -20,9 +28,14 @@ final class LocalAI: ObservableObject {
 
     @Published private(set) var state: State = .missing
     @Published private(set) var presets: [Preset] = []
+    /// Các tiếng nước ngoài chọn được.
+    @Published private(set) var choices: [Choice] = []
 
     enum ListenEvent { case listening, sentence(String, Lang), language(String), failed(String) }
     var onListen: ((ListenEvent) -> Void)?
+    enum ForeignEvent { case progress(Double), ready, failed(String) }
+    /// Tiến trình đổi tiếng nước ngoài.
+    var onForeign: ((Lang, ForeignEvent) -> Void)?
 
     private let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
     private var process: Process?
@@ -71,14 +84,14 @@ final class LocalAI: ObservableObject {
     /// Trả về nil nếu chưa sẵn sàng, để nơi gọi dùng giọng Apple.
     func speak(_ text: String, voice: String, lang: Lang) -> AsyncStream<AVAudioPCMBuffer>? {
         let (stream, continuation) = AsyncStream<AVAudioPCMBuffer>.makeStream()
-        guard let id = send(["op": "speak", "text": text, "voice": voice, "lang": lang.rawValue]) else { return nil }
+        guard let id = send(["op": "speak", "text": text, "voice": voice, "lang": lang.code]) else { return nil }
         streams[id] = continuation
         return stream
     }
 
-    func translate(_ text: String, from source: Lang) async throws -> String {
+    func translate(_ text: String, from source: Lang, to target: Lang) async throws -> String {
         try await withCheckedThrowingContinuation { continuation in
-            guard let id = send(["op": "translate", "text": text, "source": source.rawValue]) else {
+            guard let id = send(["op": "translate", "text": text, "source": source.code, "target": target.code]) else {
                 continuation.resume(throwing: TranslationFailed())
                 return
             }
@@ -87,7 +100,10 @@ final class LocalAI: ObservableObject {
     }
 
     /// Chỉ những tiếng này được dịch, tiếng khác nghe thấy thì bỏ qua.
-    func setLanguages(_ langs: [Lang]) { _ = send(["op": "languages", "codes": langs.map(\.rawValue)]) }
+    func setLanguages(_ langs: [Lang]) { _ = send(["op": "languages", "codes": langs.map(\.code)]) }
+
+    /// Tải gói của `lang` nếu chưa có rồi chuyển sang tiếng đó, kết quả về qua `onForeign`.
+    func setForeign(_ lang: Lang) { _ = send(["op": "foreign", "code": lang.code]) }
 
     /// Bật/tắt nghe liên tục. Lần bật đầu mất vài giây để nạp model.
     func listen(_ on: Bool) { _ = send(["op": "listen", "on": on]) }
@@ -96,12 +112,20 @@ final class LocalAI: ObservableObject {
 
     private func receiveListen(_ body: Data) {
         guard let info = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else { return }
-        if let text = info["text"] as? String, let lang = Lang(rawValue: info["lang"] as? String ?? "") {
-            onListen?(.sentence(text, lang))
+        if let text = info["text"] as? String, let code = info["lang"] as? String {
+            onListen?(.sentence(text, Lang(code: code)))
         }
         if let code = info["language"] as? String { onListen?(.language(code)) }
         if let error = info["error"] as? String { onListen?(.failed(error)) }
         if info["listening"] != nil { onListen?(.listening) }
+    }
+
+    private func receiveForeign(_ body: Data) {
+        guard let info = try? JSONSerialization.jsonObject(with: body) as? [String: Any], let code = info["foreign"] as? String else { return }
+        let lang = Lang(code: code)
+        if let progress = info["progress"] as? Double { onForeign?(lang, .progress(progress)) }
+        if let error = info["error"] as? String { onForeign?(lang, .failed(error)) }
+        if info["ready"] != nil { onForeign?(lang, .ready) }
     }
 
     /// Đợi nạp xong. `false` nếu chưa cài hoặc bị lỗi.
@@ -124,14 +148,20 @@ final class LocalAI: ObservableObject {
 
     private func receive(_ id: Int32, _ body: Data) {
         if id == -1 {
-            let info = try? JSONSerialization.jsonObject(with: body) as? [String: [[String: String]]]
+            let info = try? JSONSerialization.jsonObject(with: body) as? [String: [[String: Any]]]
             presets = (info?["voices"] ?? []).compactMap { item in
-                guard let id = item["id"], let label = item["label"], let lang = Lang(rawValue: item["lang"] ?? "") else { return nil }
-                return Preset(id: id, label: label, lang: lang)
+                guard let id = item["id"] as? String, let label = item["label"] as? String, let group = item["lang"] as? String else { return nil }
+                return Preset(id: id, label: label, group: group)
+            }
+            choices = (info?["languages"] ?? []).compactMap { item in
+                guard let code = item["code"] as? String else { return nil }
+                return Choice(lang: Lang(code: code), isExperimental: item["experimental"] as? Bool ?? false, hasVoice: item["voice"] as? Bool ?? false)
             }
             state = .ready
         } else if id == -2 {
             receiveListen(body)
+        } else if id == -3 {
+            receiveForeign(body)
         } else if let translation = translations.removeValue(forKey: id) {
             if let text = String(data: body, encoding: .utf8), !text.isEmpty {
                 translation.resume(returning: text)
