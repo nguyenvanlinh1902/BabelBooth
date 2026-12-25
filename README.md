@@ -4,7 +4,7 @@ A simultaneous interpreter's booth on your computer. Play a video, a call or a f
 
 Free, no API key. Everything runs on your machine: your audio never leaves it, and usage statistics in the bundled libraries are switched off. The network is only needed during setup.
 
-**Vietnamese ⇄ 28 languages.** English is ready after setup. Add or remove the others inside the app, under **Add or remove languages…** in the menu (25–390 MB each). Installed languages work offline.
+**Vietnamese ⇄ 28 languages.** English is ready after setup. Add or remove the others inside the app, under **Add or remove languages…** in the menu (25–450 MB each; the first ones are larger because later ones share their voice and recogniser). Installed languages work offline.
 
 [Tiếng Việt](README.vi.md)
 

@@ -44,7 +44,7 @@ File chưa được ký số nên SmartScreen có thể cảnh báo.
 
 ## Các thứ tiếng
 
-Bạn chọn một tiếng để dịch qua lại với tiếng Việt (bấm vào "Anh ⇄ Việt" trên khung phụ đề, hoặc trong menu). Muốn có thêm tiếng thì mở **Thêm hoặc gỡ ngôn ngữ…**, mỗi tiếng 25–390 MB. Tiếng đã cài dùng không cần mạng, không dùng nữa thì gỡ cho nhẹ máy. Ai đang nói tiếng gì thì app tự nhận.
+Bạn chọn một tiếng để dịch qua lại với tiếng Việt (bấm vào "Anh ⇄ Việt" trên khung phụ đề, hoặc trong menu). Muốn có thêm tiếng thì mở **Thêm hoặc gỡ ngôn ngữ…**, mỗi tiếng 25–450 MB, tiếng đầu nặng hơn vì các tiếng sau dùng chung giọng đọc và bộ nghe. Tiếng đã cài dùng không cần mạng, không dùng nữa thì gỡ cho nhẹ máy. Ai đang nói tiếng gì thì app tự nhận.
 
 | Tiếng | Nghe | Đọc thành tiếng |
 |---|---|---|
