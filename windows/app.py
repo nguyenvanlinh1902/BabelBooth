@@ -1,27 +1,24 @@
-"""BabelBooth cho Windows: khung phụ đề song ngữ nổi ở góc trên màn hình và biểu tượng ở khay hệ thống."""
+"""BabelBooth cho Windows: khung phụ đề song ngữ nổi ở góc trên màn hình, cửa sổ chính và biểu tượng ở khay hệ thống."""
 import json
 import sys
 
-from PySide6.QtCore import QObject, QPoint, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QPainter, QPixmap
-from PySide6.QtWidgets import (
-    QAbstractButton, QApplication, QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QProgressBar, QPushButton,
-    QScrollArea, QSystemTrayIcon, QToolButton, QVBoxLayout, QWidget,
-)
+from PySide6.QtCore import QObject, QPoint, Qt, QTimer, Signal
+from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QFontMetrics, QIcon, QPainter, QPixmap
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QSystemTrayIcon, QToolButton, QVBoxLayout, QWidget
 
 import engine
-import languages
 from engine import DATA, DEFAULT_VOICES, Engine, language_name, short_name, tr
+from pages import CORAL, SKY, Switch, Window, experimental
 
 WIDTH, MARGIN = 420, 12
-GREEN = QColor(51, 199, 89)
 STYLE = """
-#card { background: rgba(20, 22, 27, 235); border: 1px solid rgba(255,255,255,36); border-radius: 14px; }
+#card { background: rgba(16, 35, 62, 242); border: 1px solid rgba(255,255,255,36); border-radius: 22px; }
+* { font-family: "Segoe UI Variable Text", "Segoe UI"; }
 QLabel { color: white; background: transparent; }
-#title { font-size: 13px; font-weight: 600; color: white; padding: 2px 6px; }
+#title { font-size: 14px; font-weight: 600; color: white; padding: 2px 6px; }
 #title::menu-indicator { image: none; }
-#status { font-size: 13px; color: rgba(255,255,255,170); }
-QToolButton { color: rgba(255,255,255,170); background: transparent; border: none; font-size: 14px; border-radius: 6px; }
+#status { font-size: 14px; color: rgba(255,255,255,180); }
+QToolButton { color: rgba(255,255,255,180); background: transparent; border: none; font-size: 14px; border-radius: 6px; }
 QToolButton:hover { background: rgba(255,255,255,30); }
 """
 
@@ -41,24 +38,6 @@ class Settings(dict):
         self.path.write_text(json.dumps(self, ensure_ascii=False), encoding="utf-8")
 
 
-class Switch(QAbstractButton):
-    def __init__(self):
-        super().__init__()
-        self.setCheckable(True)
-        self.setFixedSize(QSize(42, 24))
-        self.setCursor(Qt.PointingHandCursor)
-        self.setAccessibleName(tr("Turn translation on or off", "Bật hoặc tắt dịch"))
-
-    def paintEvent(self, _):
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.Antialiasing)
-        painter.setPen(Qt.NoPen)
-        painter.setBrush(GREEN if self.isChecked() else QColor(255, 255, 255, 56))
-        painter.drawRoundedRect(self.rect(), 12, 12)
-        painter.setBrush(Qt.white)
-        painter.drawEllipse(20 if self.isChecked() else 2, 2, 20, 20)
-
-
 class Bridge(QObject):
     """Đưa sự kiện từ các luồng nền về luồng giao diện."""
 
@@ -66,12 +45,13 @@ class Bridge(QObject):
 
 
 class Overlay(QWidget):
-    def __init__(self, settings):
+    def __init__(self, settings, expand):
         super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool | Qt.WindowDoesNotAcceptFocus)
         self.settings = settings
         self.entries = []
         self.speaking = None
         self.message = ""
+        self.partial = ""  # phần đang nói dở
         self.foreign = settings.get("foreign", "en")
         self.drag = None
         self.setAttribute(Qt.WA_TranslucentBackground)
@@ -90,15 +70,22 @@ class Overlay(QWidget):
         layout.setSpacing(10)
 
         bar = QHBoxLayout()
-        self.switch = Switch()
+        self.switch = Switch(tr("Turn translation on or off", "Bật hoặc tắt dịch"), CORAL, (255, 255, 255, 56))
         self.title = QToolButton(objectName="title", popupMode=QToolButton.InstantPopup)
         self.title.setToolTip(tr("Choose the languages", "Chọn tiếng cần dịch"))
         self.corner = self.button("⇤", tr("Switch corner", "Chuyển góc"), self.flip)
         bar.addWidget(self.switch)
         bar.addWidget(self.title)
         bar.addStretch()
-        bar.addWidget(self.corner)
-        bar.addWidget(self.button("✕", tr("Hide (reopen from the system tray)", "Ẩn (mở lại từ khay hệ thống)"), self.hide))
+        self.buttons = [
+            self.corner, self.button("⤢", tr("Open the full window", "Mở cửa sổ đầy đủ"), expand),
+            self.button("✕", tr("Hide (reopen from the system tray)", "Ẩn (mở lại từ khay hệ thống)"), self.hide),
+        ]
+        for button in self.buttons:
+            policy = button.sizePolicy()
+            policy.setRetainSizeWhenHidden(True)
+            button.setSizePolicy(policy)
+            bar.addWidget(button)
         layout.addLayout(bar)
 
         self.captions = QLabel(objectName="status", wordWrap=True, textFormat=Qt.RichText)
@@ -113,26 +100,48 @@ class Overlay(QWidget):
         button.clicked.connect(action)
         return button
 
+    def show_buttons(self):
+        """Đang chạy thì nhường chỗ cho phụ đề, rê chuột vào mới hiện nút."""
+        for button in self.buttons:
+            button.setVisible(self.underMouse() or not self.switch.isChecked())
+
+    def enterEvent(self, _):
+        self.show_buttons()
+
+    def leaveEvent(self, _):
+        self.show_buttons()
+
     def render_captions(self):
         running = self.switch.isChecked()
+        self.show_buttons()
         self.title.setText(f"{short_name(self.foreign)} ⇄ {short_name('vi')} ▾")
         self.captions.setVisible(running or bool(self.message))
         start = next((i for i, e in enumerate(self.entries) if e["id"] == self.speaking), len(self.entries) - 1)
         visible = self.entries[max(start, 0):][:2]
-        if self.message and not (running and visible):
+        if self.message and not (running and (visible or self.partial)):
             self.captions.setText(escape(self.message))
         else:
-            self.captions.setText("".join(self.caption(e, i == 0) for i, e in enumerate(visible)))
+            self.captions.setText("".join(self.caption(e, i == 0) for i, e in enumerate(visible)) + self.live_line())
         QTimer.singleShot(0, self.place)
 
-    @staticmethod
-    def caption(entry, active):
+    def live_line(self):
+        """Luôn chừa đúng một dòng để khung không nhảy lên xuống theo lời nói."""
+        font = QFont(self.captions.font())
+        size = self.size_of(14)
+        font.setPixelSize(size)
+        text = QFontMetrics(font).elidedText(self.partial, Qt.ElideLeft, WIDTH - 60)
+        return f'<p style="margin:0"><span style="font-size:{size}px;color:#aab3c0">{escape(text) or "&nbsp;"}</span></p>'
+
+    def size_of(self, pixels):
+        return round(pixels * self.settings.get("scale", 1.0))
+
+    def caption(self, entry, active):
         translated = entry["translation"] or "…"
         vietnamese, foreign = (entry["text"], translated) if entry["lang"] == "vi" else (translated, entry["text"])
-        white, blue = ("#ffffff", "#9eccff") if active else ("#7d7f84", "#57697d")
+        white, blue = ("#ffffff", SKY) if active else ("#838d9c", "#4f7399")
         return (
-            f'<p style="margin:0 0 10px 0"><span style="font-size:17px;font-weight:600;color:{white}">{escape(vietnamese)}</span>'
-            f'<br><span style="font-size:13px;color:{blue}">{escape(foreign)}</span></p>'
+            f'<p style="margin:0 0 10px 0"><span style="font-size:{self.size_of(20)}px;font-weight:700;color:{white}">{escape(vietnamese)}</span>'
+            f'<br><span style="font-size:{self.size_of(14)}px;color:{blue}">{escape(foreign)}</span></p>'
         )
 
     def place(self):
@@ -169,99 +178,18 @@ def escape(text):
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def experimental(item):
-    return tr(" (experimental)", " (thử nghiệm)") if item["experimental"] else ""
-
-
-class LanguagesDialog(QDialog):
-    """Cài và gỡ các tiếng nước ngoài."""
-
-    def __init__(self, app):
-        super().__init__()
-        self.app = app
-        self.resize(460, 600)
-        self.search = QLineEdit(clearButtonEnabled=True)
-        self.search.textChanged.connect(self.refresh)
-        self.error = QLabel(wordWrap=True, styleSheet="color: #d33")
-        self.area = QScrollArea(widgetResizable=True)
-        self.bars = {}
-        self.shown = None
-        layout = QVBoxLayout(self)
-        for widget in (self.search, self.error, self.area):
-            layout.addWidget(widget)
-
-    def refresh(self):
-        app, query = self.app, self.search.text().strip().casefold()
-        self.setWindowTitle(tr("Languages", "Ngôn ngữ"))
-        self.search.setPlaceholderText(tr("Search", "Tìm tiếng"))
-        self.error.setText(app.install_error)
-        self.error.setVisible(bool(app.install_error))
-        # Tiến độ về liên tục; chỉ dựng lại danh sách khi có gì khác ngoài con số.
-        state = (query, app.languages, set(app.installing), app.engine.foreign, engine.INTERFACE)
-        if state != self.shown:
-            self.shown = state
-            self.rebuild(query)
-        for code, bar in self.bars.items():
-            bar.setValue(int(app.installing[code] * 100))
-
-    def rebuild(self, query):
-        position = self.area.verticalScrollBar().value()
-        self.bars = {}
-        content = QWidget()
-        layout = QVBoxLayout(content)
-        matches = [item for item in self.app.languages if query in language_name(item["code"]).casefold()]
-        for title, installed in ((tr("Installed", "Đã cài"), True), (tr("Available", "Có thể thêm"), False)):
-            items = [item for item in matches if item["installed"] == installed]
-            if items:
-                layout.addWidget(QLabel(f"<b>{title}</b>"))
-            for item in items:
-                layout.addLayout(self.row(item))
-        layout.addStretch()
-        self.area.setWidget(content)
-        self.area.verticalScrollBar().setValue(position)
-
-    def row(self, item):
-        app, code = self.app, item["code"]
-        row = QHBoxLayout()
-        size = f"{item['size'] / 1e6:.0f} MB"
-        detail = tr("Built in", "Có sẵn") if item["installed"] and not item["removable"] else size
-        if not item["voice"]:
-            detail += tr(" · captions only", " · chỉ hiện chữ")
-        row.addWidget(QLabel(f"{language_name(code)}{experimental(item)}<br><small>{detail}</small>"), 1)
-
-        def button(text, action):
-            widget = QPushButton(text)
-            # Bấm xong danh sách được dựng lại, nên đợi nút xử lý xong cú bấm đã.
-            widget.clicked.connect(lambda: QTimer.singleShot(0, action))
-            row.addWidget(widget)
-
-        if code in app.installing:
-            self.bars[code] = QProgressBar(maximumWidth=130)
-            row.addWidget(self.bars[code])
-            button(tr("Cancel", "Huỷ"), lambda: app.package("cancel", code))
-        elif not item["installed"]:
-            button(tr("Add", "Cài"), lambda: app.package("install", code))
-        elif code == app.engine.foreign:
-            row.addWidget(QLabel(tr("In use", "Đang dùng")))
-        else:
-            button(tr("Use", "Dùng"), lambda: app.choose(code))
-            if item["removable"]:
-                button(tr("Remove", "Gỡ"), lambda: app.package("remove", code))
-        return row
-
-
 class App:
     def __init__(self):
         self.settings = Settings()
         engine.INTERFACE = self.settings.get("interface", "")
-        self.overlay = Overlay(self.settings)
+        self.overlay = Overlay(self.settings, self.expand)
         self.bridge = Bridge()
         self.bridge.event.connect(self.handle)
         self.engine = Engine(self.bridge.event.emit, self.settings)
         self.overlay.switch.clicked.connect(self.toggle)
-        self.voice_menus, self.voices = {}, []
+        self.voices = []
         self.languages, self.installing, self.install_error = [], {}, ""  # mã tiếng → phần đã tải
-        self.dialog = None
+        self.window = Window(self)
         self.tray = QSystemTrayIcon(self.icon())
         self.tray.setToolTip("BabelBooth")
         self.menu = self.build_menu()
@@ -278,7 +206,7 @@ class App:
         painter = QPainter(pixmap)
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(Qt.NoPen)
-        painter.setBrush(GREEN)
+        painter.setBrush(QColor(CORAL))
         painter.drawRoundedRect(4, 10, 56, 44, 12, 12)
         painter.setBrush(Qt.white)
         painter.drawRoundedRect(14, 24, 36, 6, 3, 3)
@@ -288,32 +216,25 @@ class App:
 
     def build_menu(self):
         menu = QMenu()
-        menu.addAction(tr("Show bilingual captions", "Hiện phụ đề song ngữ"), self.overlay.show)
+        menu.addAction(tr("Open BabelBooth", "Mở BabelBooth"), self.expand)
+        menu.addAction(tr("Show floating captions", "Hiện phụ đề nổi"), self.overlay.show)
         names = {
             language_name(item["code"]) + experimental(item): item["code"] for item in self.languages if item["installed"]
         } or {language_name(self.engine.foreign): self.engine.foreign}
-        foreign_menu = menu.addMenu(tr("Foreign language", "Tiếng nước ngoài"))
-        self.choices(foreign_menu, names, self.engine.foreign, self.choose)
-        foreign_menu.addSeparator()
-        foreign_menu.addAction(tr("Add or remove languages…", "Thêm hoặc gỡ ngôn ngữ…"), self.show_languages)
-        self.overlay.title.setMenu(foreign_menu)
-        foreign, vietnamese = short_name(self.engine.foreign), short_name("vi")
-        directions = {
-            tr("Automatic", "Tự động"): "auto", f"{foreign} → {vietnamese}": "foreign", f"{vietnamese} → {foreign}": "vi",
-        }
-        self.choices(menu.addMenu(tr("Direction", "Chiều dịch")), directions, self.settings.get("direction", "auto"), self.set_direction)
-        levels = {f"{n}%": n / 100 for n in (10, 20, 35, 50, 100)}
-        self.choices(menu.addMenu(tr("Original volume while speaking", "Tiếng gốc khi đang dịch")), levels, self.engine.duck_level, self.set_original)
-        self.voice_menus = {
-            group: menu.addMenu(tr(f"{short_name(code)} voice", f"Giọng {short_name(code)}"))
-            for code in ("vi", self.engine.foreign) if (group := languages.voice_group(code))
-        }
-        interfaces = {tr("System", "Theo máy"): "", "English": "en", "Tiếng Việt": "vi"}
-        self.choices(menu.addMenu("Language / Ngôn ngữ"), interfaces, engine.INTERFACE, self.set_interface)
-        self.fill_voices()
+        self.foreign_menu = menu.addMenu(tr("Foreign language", "Tiếng nước ngoài"))
+        self.choices(self.foreign_menu, names, self.engine.foreign, self.choose)
+        self.foreign_menu.addSeparator()
+        self.foreign_menu.addAction(tr("Add or remove languages…", "Thêm hoặc gỡ ngôn ngữ…"), lambda: self.expand(self.window.languages))
+        self.overlay.title.setMenu(self.foreign_menu)
         menu.addSeparator()
         menu.addAction(tr("Quit", "Thoát"), QApplication.quit)
         return menu
+
+    def expand(self, page=None):
+        self.window.go(page or self.window.live)
+        self.window.showNormal()
+        self.window.raise_()
+        self.window.activateWindow()
 
     @staticmethod
     def choices(menu, options, current, action):
@@ -325,71 +246,83 @@ class App:
             group.addAction(item)
             menu.addAction(item)
 
+    def set(self, key, value):
+        self.settings[key] = value
+        if key == "aloud" and not value:
+            self.engine.speaker.stop()
+        self.overlay.place()
+        self.overlay.render_captions()
+        self.window.refresh()
+
     def set_direction(self, direction):
-        self.settings["direction"] = direction
+        self.set("direction", direction)
         self.engine.send_wanted()
+
+    def clear(self):
+        self.overlay.entries.clear()
+        self.overlay.render_captions()
+        self.window.refresh()
 
     def choose(self, code):
         if self.engine.ready:
             self.overlay.message = ""
             self.engine.choose(code)
 
-    def show_languages(self, create=True):
-        """Mở cửa sổ cài, gỡ ngôn ngữ; create=False thì chỉ vẽ lại nếu đang mở."""
-        if create and not self.dialog:
-            self.dialog = LanguagesDialog(self)
-        if self.dialog:
-            self.dialog.refresh()
-            if create:
-                self.dialog.show()
-                self.dialog.raise_()
-                self.dialog.activateWindow()
-
     def package(self, op, code):
         self.install_error = ""
         if op == "install":
             self.installing[code] = 0
         self.engine.package(op, code)
-        self.show_languages(create=False)
+        self.window.refresh()
 
     def set_interface(self, code):
         self.settings["interface"] = engine.INTERFACE = code
+        # Chữ được viết sẵn lúc dựng nên phải dựng lại cả cửa sổ.
+        old, self.window = self.window, Window(self)
         self.rebuild_menu()
+        self.window.setGeometry(old.geometry())
+        self.expand(self.window.settings)
+        old.close()
+        old.deleteLater()
 
     def rebuild_menu(self):
         old, self.menu = self.menu, self.build_menu()
         self.tray.setContextMenu(self.menu)
         old.deleteLater()
-        self.overlay.render_captions()
 
-    def fill_voices(self):
-        for group, menu in self.voice_menus.items():
-            default = DEFAULT_VOICES[group]
-            options = {v["label"]: v["id"] for v in self.voices if v["lang"] == group}
-            current = self.settings.get(f"voice_{group}", default)
-            if options and current not in options.values():  # giọng của bản cũ không còn
-                current = self.settings[f"voice_{group}"] = default
-            self.choices(menu, options, current, lambda v, g=group: self.set_voice(g, v))
+    def keep_known_voices(self):
+        """Giọng đã chọn ở bản cũ có thể không còn, khi đó về giọng mặc định."""
+        known = {voice["id"] for voice in self.voices}
+        for group, default in DEFAULT_VOICES.items():
+            if known and self.settings.get(f"voice_{group}", default) not in known:
+                self.settings[f"voice_{group}"] = default
 
     def set_original(self, level):
-        self.settings["original"] = self.engine.duck_level = level
+        self.engine.duck_level = level
+        self.set("original", level)
 
     def set_voice(self, group, voice):
-        self.settings[f"voice_{group}"] = voice
+        self.set(f"voice_{group}", voice)
         self.engine.preview("vi" if group == "vi" else self.engine.foreign)
 
     def toggle(self):
-        self.engine.start() if self.overlay.switch.isChecked() else self.engine.stop()
+        self.engine.stop() if self.engine.running else self.engine.start()
 
     def handle(self, kind, value):
         overlay = self.overlay
+        if kind in {"sessions", "transcript", "exported", "deleted"}:
+            return getattr(self.window.transcripts, kind)(value)
+        if kind == "level":
+            return self.window.live.wave.push(value)
         if kind in {"status", "error"}:
             overlay.message = value
         elif kind == "running":
             overlay.switch.setChecked(value)
-            overlay.message = ""
+            overlay.message = overlay.partial = ""
             if value:
                 overlay.entries.clear()
+        elif kind == "partial":
+            overlay.partial = value
         elif kind == "entry":
             overlay.entries = overlay.entries[-50:] + [dict(id=value[0], lang=value[1], text=value[2], translation="")]
         elif kind == "translation":
@@ -401,21 +334,20 @@ class App:
         elif kind == "languages":
             self.languages = value
             self.rebuild_menu()
-            self.show_languages(create=False)
         elif kind == "install":
             self.installing.pop(value["install"], None)
             if "progress" in value:
                 self.installing[value["install"]] = value["progress"]
             self.install_error = f"{language_name(value['install'])}: {value['error']}" if "error" in value else self.install_error
-            self.show_languages(create=False)
         elif kind == "foreign":
             overlay.foreign = value
             self.rebuild_menu()
-            self.show_languages(create=False)
         elif kind == "voices":
             self.voices = value
-            self.fill_voices()
+            self.keep_known_voices()
         overlay.render_captions()
+        if self.window.isVisible():
+            self.window.refresh()
 
 
 def main():

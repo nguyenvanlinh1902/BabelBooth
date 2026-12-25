@@ -1,0 +1,28 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		B00000000000000000000001 = {isa = PBXProject; attributes = {LastUpgradeCheck = 1600; TargetAttributes = {B00000000000000000000010 = {CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = B00000000000000000000020; compatibilityVersion = "Xcode 16.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, vi, Base); mainGroup = B00000000000000000000002; productRefGroup = B00000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (B00000000000000000000010); };
+		B00000000000000000000002 = {isa = PBXGroup; children = (B00000000000000000000003, B00000000000000000000005, B00000000000000000000006, B00000000000000000000004); sourceTree = "<group>"; };
+		B00000000000000000000003 = {isa = PBXFileSystemSynchronizedRootGroup; path = BabelBooth; sourceTree = "<group>"; };
+		B00000000000000000000004 = {isa = PBXGroup; children = (B00000000000000000000007); name = Products; sourceTree = "<group>"; };
+		B00000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Theme.swift; path = ../macos/Sources/Theme.swift; sourceTree = "<group>"; };
+		B00000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Models.swift; path = ../macos/Sources/Models.swift; sourceTree = "<group>"; };
+		B00000000000000000000007 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BabelBooth.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B00000000000000000000008 = {isa = PBXBuildFile; fileRef = B00000000000000000000005; };
+		B00000000000000000000009 = {isa = PBXBuildFile; fileRef = B00000000000000000000006; };
+		B00000000000000000000010 = {isa = PBXNativeTarget; buildConfigurationList = B00000000000000000000021; buildPhases = (B00000000000000000000011, B00000000000000000000012, B00000000000000000000013); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (B00000000000000000000003); name = BabelBooth; productName = BabelBooth; productReference = B00000000000000000000007; productType = "com.apple.product-type.application"; };
+		B00000000000000000000011 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000008, B00000000000000000000009); runOnlyForDeploymentPostprocessing = 0; };
+		B00000000000000000000012 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B00000000000000000000013 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B00000000000000000000020 = {isa = XCConfigurationList; buildConfigurations = (B00000000000000000000022, B00000000000000000000023); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		B00000000000000000000021 = {isa = XCConfigurationList; buildConfigurations = (B00000000000000000000024, B00000000000000000000025); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		B00000000000000000000022 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 18.0; SDKROOT = iphoneos; ONLY_ACTIVE_ARCH = YES; ENABLE_TESTABILITY = YES; DEBUG_INFORMATION_FORMAT = dwarf; GCC_OPTIMIZATION_LEVEL = 0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; ENABLE_USER_SCRIPT_SANDBOXING = YES; }; };
+		B00000000000000000000023 = {isa = XCBuildConfiguration; name = Release; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 18.0; SDKROOT = iphoneos; SWIFT_COMPILATION_MODE = wholemodule; VALIDATE_PRODUCT = YES; ENABLE_USER_SCRIPT_SANDBOXING = YES; }; };
+		B00000000000000000000024 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = Info.plist; INFOPLIST_KEY_CFBundleDisplayName = BabelBooth; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks"); MARKETING_VERSION = 0.1.0; PRODUCT_BUNDLE_IDENTIFIER = com.linhnv.babelbooth; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; };
+		B00000000000000000000025 = {isa = XCBuildConfiguration; name = Release; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = Info.plist; INFOPLIST_KEY_CFBundleDisplayName = BabelBooth; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks"); MARKETING_VERSION = 0.1.0; PRODUCT_BUNDLE_IDENTIFIER = com.linhnv.babelbooth; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; };
+	};
+	rootObject = B00000000000000000000001;
+}

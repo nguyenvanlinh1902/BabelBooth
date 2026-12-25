@@ -3,7 +3,11 @@ tiếng nước ngoài, đều offline. Mặc định là tiếng Anh; các ti�
 
 stdin : mỗi dòng một JSON
         {"id": int, "op": "speak", "text": str, "voice": str, "lang": mã}
-        {"id": int, "op": "translate", "text": str, "source": mã, "target": mã}   một trong hai là "vi"
+        {"id": int, "op": "translate", "text": str, "source": mã, "target": mã}   một trong hai là "vi".
+            Thêm "start", "end" (lấy từ phần nghe) thì câu được lưu vào bản ghi của buổi, xem transcripts.py.
+        {"id": int, "op": "sessions", "query": str}            các buổi đã lưu
+        {"id": int, "op": "export", "name": str, "kind": str}  nội dung một buổi
+        {"id": int, "op": "delete", "names": [str]}
         {"op": "foreign", "code": mã}   đổi sang một tiếng nước ngoài đã cài
         {"op": "install" | "cancel" | "remove", "code": mã}   cài, huỷ cài hoặc gỡ gói của một tiếng
         {"op": "listen", "on": bool}
@@ -11,11 +15,12 @@ stdin : mỗi dòng một JSON
         {"op": "audio", "pcm": base64 của mẫu int16 mono 16 kHz}
 stdout: các khung [int32 id][int32 số byte][dữ liệu], little-endian. Số byte = 0: hết yêu cầu.
         id = -1: JSON báo sẵn sàng kèm danh sách giọng và danh sách tiếng nước ngoài.
-        id = -2: JSON từ phần nghe: {"listening": true}, {"text": câu, "lang": mã}, {"language": mã} hoặc {"error": str}.
+        id = -2: JSON từ phần nghe: {"listening": true}, {"text": câu, "lang": mã, "start": giây, "end": giây},
+                 {"partial": chữ đang nói dở, "lang": mã}, {"language": mã} hoặc {"error": str}.
         id = -3: JSON về gói ngôn ngữ: {"foreign": mã, "ready": bool}: đã đổi tiếng, hoặc tiếng đó chưa cài;
                  {"install": mã, "progress": 0…1 | "done": true | "cancelled": true | "error": str};
                  {"languages": […]}: danh sách mới sau mỗi lần cài hoặc gỡ, như trong id = -1.
-        speak: mẫu float32 mono 48 kHz. translate: bản dịch UTF-8 (không có khung dữ liệu nếu lỗi).
+        speak: mẫu float32 mono 48 kHz. translate, export: chữ UTF-8. sessions: JSON. Lỗi thì không có khung dữ liệu.
 Tự thoát khi app đóng stdin.
 """
 import base64
@@ -43,6 +48,7 @@ lock = threading.Lock()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import languages  # noqa: E402
+import transcripts  # noqa: E402
 
 TRANSLATOR = ("luigi000/envit5-translation-ct2-int8", "f68ae0e2639dacde555fe91a36b74d662848d681")
 IDLE_UNLOAD = 120  # không đọc tiếng nước ngoài chừng này giây thì trả RAM của giọng đó
@@ -273,8 +279,9 @@ def listen_loop(requests):
         cabin.run(
             requests,
             on_ready=lambda: event(listening=True),
-            on_text=lambda text, code: event(text=text, lang=code),
+            on_text=lambda text, code, start, end: event(text=text, lang=code, start=start, end=end),
             on_language=lambda code: event(language=code),
+            on_partial=lambda text, code: event(partial=text, lang=code),
         )
     except Exception as error:
         log(error)
@@ -313,6 +320,7 @@ def main():
 
     import numpy as np
 
+    recorder = transcripts.Recorder()
     while line := sys.stdin.readline():
         request = json.loads(line)
         if request["op"] == "audio":
@@ -342,7 +350,19 @@ def main():
                 store.notify(install=request["code"], error=str(error))
             continue
         try:
-            send(request["id"], translate(request["text"], request["source"], request["target"]).encode())
+            if request["op"] == "sessions":
+                reply = json.dumps(transcripts.sessions(request["query"]))
+            elif request["op"] == "export":
+                reply = transcripts.export(request["name"], request["kind"])
+            elif request["op"] == "delete":
+                transcripts.delete(request["names"])
+                reply = "ok"
+            else:
+                reply = translate(request["text"], request["source"], request["target"])
+            if reply:
+                send(request["id"], reply.encode())
+            if request["op"] == "translate" and reply and "start" in request:
+                recorder.add(request["start"], request["end"], request["source"], request["text"], request["target"], reply)
         except Exception as error:
             log(error)
         send(request["id"])

@@ -51,6 +51,14 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 MAX_WAITING = 3  # tụt lại quá xa thì bỏ câu cũ, như phiên dịch cabin thật
 
 
+def levels(pcm):
+    """Độ to từ 0 tới 1 của mỗi 0,1 giây PCM int16 mono 16 kHz, để vẽ sóng."""
+    samples = np.frombuffer(pcm[: len(pcm) // 2 * 2], "<i2").astype(np.float64)
+    power = [np.mean(samples[i:i + 1_600] ** 2) for i in range(0, len(samples), 1_600)]
+    # -40 dB trở xuống coi như im lặng.
+    return [float(np.clip(1 + np.log10(max(p, 1) / 1.07e9) / 4, 0, 1)) for p in power]
+
+
 class Helper:
     """Tiến trình AI. Giao thức mô tả ở đầu core/ai_helper.py."""
 
@@ -267,7 +275,8 @@ class Speaker:
 
 
 class Engine:
-    """notify(kind, value): status, entry, translation, speaking, running, voices, foreign, languages, install, error."""
+    """notify(kind, value): status, entry, translation, partial, level, speaking, running, voices, foreign, languages,
+    install, sessions, transcript, exported, deleted, error."""
 
     def __init__(self, notify, settings, output=None):
         self.notify, self.settings = notify, settings
@@ -283,6 +292,7 @@ class Engine:
     def feed(self, data):
         if self.running:
             self.helper.send(op="audio", pcm=base64.b64encode(data).decode())
+            self.notify("level", levels(data))
 
     def start(self):
         if self.running:
@@ -380,7 +390,10 @@ class Engine:
             else:
                 self.notify("status", tr(f"Hearing {language_name(code)}, left as is.", f"Nghe như tiếng {short_name(code)} nên để nguyên."))
         elif "text" in value:
-            self.translate(value["text"], value["lang"])
+            self.notify("partial", "")
+            self.translate(value["text"], value["lang"], value["start"], value["end"])
+        elif "partial" in value:
+            self.notify("partial", value["partial"])
 
     def other(self, code):
         return self.foreign if code == "vi" else "vi"
@@ -388,7 +401,11 @@ class Engine:
     def open_audio(self):
         self.audio.start()
 
-    def translate(self, text, source):
+    def ask(self, kind, /, **request):
+        """Hỏi lõi về các bản ghi; kết quả về qua notify(kind, chữ)."""
+        self.helper.send(lambda body: body and self.notify(kind, body.decode()), **request)
+
+    def translate(self, text, source, start, end):
         self.entry += 1
         entry, target = self.entry, self.other(source)
         self.notify("entry", (entry, source, text))
@@ -399,11 +416,12 @@ class Engine:
                 self.notify("translation", (entry, result))
                 self.say(result, target, entry)
 
-        self.helper.send(translated, op="translate", text=text, source=source, target=target)
+        time_range = dict(start=start, end=end) if self.settings.get("save", True) else {}
+        self.helper.send(translated, op="translate", text=text, source=source, target=target, **time_range)
 
     def say(self, text, lang, entry=None):
         group = languages.voice_group(lang)
-        if not group:
+        if not group or (entry and not self.settings.get("aloud", True)):
             return  # chỉ hiện chữ
         voice = self.settings.get(f"voice_{group}", DEFAULT_VOICES[group])
         self.helper.send(self.speaker.add(entry), op="speak", text=text, voice=voice, lang=lang)

@@ -72,6 +72,19 @@ final class Interpreter: ObservableObject {
             updateOriginalGain()
         }
     }
+    /// Lưu các câu nghe được thành bản ghi trên máy.
+    @Published var savesTranscripts = UserDefaults.standard.object(forKey: "savesTranscripts") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(savesTranscripts, forKey: "savesTranscripts") }
+    }
+    /// Đọc bản dịch thành tiếng, tắt thì chỉ hiện chữ.
+    @Published var readsAloud = UserDefaults.standard.object(forKey: "readsAloud") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(readsAloud, forKey: "readsAloud")
+            if !readsAloud { stopDubbing() }
+        }
+    }
+    /// Phần đang nói dở, hiện ngay trong lúc đợi đủ vế để dịch.
+    @Published private(set) var partial = ""
     @Published private(set) var isRunning = false
     /// Câu đang được đọc, để phụ đề khớp với giọng.
     @Published private(set) var speakingID: UUID?
@@ -94,10 +107,11 @@ final class Interpreter: ObservableObject {
 
     let hub = TranslationHub()
     let ai = LocalAI()
+    let meter = Meter()
 
     private let engine = AVAudioEngine()
     private lazy var microphone = MicrophoneFeed { [weak self] data in
-        MainActor.assumeIsolated { self?.ai.feed(data) }
+        MainActor.assumeIsolated { self?.hear(data) }
     }
     private let systemAudio = SystemAudio()
     private var session = 0
@@ -211,6 +225,8 @@ final class Interpreter: ObservableObject {
     func stop() {
         guard isRunning else { return }
         isRunning = false
+        partial = ""
+        meter.reset()
         ai.listen(false)
         stopDubbing()
         systemAudio.stop()
@@ -227,10 +243,13 @@ final class Interpreter: ObservableObject {
         switch event {
         case .listening:
             Task { source == .system ? await openSystemAudio() : await openMicrophone() }
-        case .sentence(let text, let lang):
-            // Khử vọng đôi khi để lọt giọng máy vào micro.
-            if source == .microphone, echoGuard.isEcho(text, lang: lang, from: Date().addingTimeInterval(-8), to: Date()) { return }
-            addEntry(entry(text, lang))
+        case .sentence(let text, let lang, let time):
+            if isEcho(text, lang) { return }
+            var entry = entry(text, lang)
+            entry.time = time
+            addEntry(entry)
+        case .partial(let text, let lang):
+            partial = isEcho(text, lang) ? "" : text
         case .language(let code):
             let lang = Lang(code: code)
             if mode.langs(foreign).contains(lang) {
@@ -246,13 +265,23 @@ final class Interpreter: ObservableObject {
         }
     }
 
+    /// Khử vọng đôi khi để lọt giọng máy vào micro.
+    private func isEcho(_ text: String, _ lang: Lang) -> Bool {
+        source == .microphone && echoGuard.isEcho(text, lang: lang, from: Date().addingTimeInterval(-8), to: Date())
+    }
+
+    private func hear(_ pcm: Data) {
+        ai.feed(pcm)
+        meter.push(pcm)
+    }
+
     // MARK: - Âm thanh của máy
 
     private func openSystemAudio() async {
         // Engine phải chạy thì macOS mới biết app này là một nguồn phát, để loại nó khỏi phần thu.
         if !soloEngine.isRunning { try? soloEngine.start() }
         systemAudio.onSamples = { [weak self] data in
-            MainActor.assumeIsolated { self?.ai.feed(data) }
+            MainActor.assumeIsolated { self?.hear(data) }
         }
         systemAudio.onDeviceChange = { [weak self] in
             MainActor.assumeIsolated {
@@ -379,21 +408,21 @@ final class Interpreter: ObservableObject {
         entries.append(entry)
         // Video dài sinh rất nhiều câu, chỉ giữ phần gần nhất.
         if entries.count > 300 { entries.removeFirst(entries.count - 300) }
-        translate(entry.id, speak: source == .system || voiceMode != .off)
+        translate(entry.id, speak: readsAloud)
     }
 
     private func translate(_ id: UUID, speak: Bool) {
         guard let entry = entries.first(where: { $0.id == id }) else { return }
         let text = entry.text
-        let lang = entry.lang, target = entry.target
+        let lang = entry.lang, target = entry.target, time = savesTranscripts ? entry.time : nil
         Task {
             do {
                 // Chưa cài model trên máy thì mới nhờ tới gói dịch của Apple.
                 let translated = await ai.waitUntilReady()
-                    ? try await ai.translate(text, from: lang, to: target)
+                    ? try await ai.translate(text, from: lang, to: target, saving: time)
                     : try await hub.translate(text, from: lang)
                 update(id, lang: lang, text: text) { $0.translation = translated }
-                if speak { say(translated, in: target, entry: id) }
+                if speak, readsAloud { say(translated, in: target, entry: id) }
             } catch {
                 update(id, lang: lang, text: text) { $0.error = tr("Could not translate: \(error.localizedDescription)", "Không dịch được: \(error.localizedDescription)") }
             }

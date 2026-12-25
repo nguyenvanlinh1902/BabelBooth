@@ -3,14 +3,13 @@ import Foundation
 
 /// Cách app đọc bản dịch.
 enum VoiceMode: String, CaseIterable, Identifiable {
-    case parallel, turn, off
+    case parallel, turn
 
     var id: String { rawValue }
     var title: String {
         switch self {
         case .parallel: return tr("Parallel", "Song song")
         case .turn: return tr("Turn by turn", "Lần lượt")
-        case .off: return tr("Off", "Tắt")
         }
     }
 }

@@ -2,6 +2,7 @@
 
 python selftest.py en.wav vi.wav ru.wav ja.wav   (tên file là mã tiếng; tiếng đầu phải là tiếng Anh)
 """
+import json
 import sys
 import time
 import wave
@@ -15,12 +16,17 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 DATA.mkdir(parents=True, exist_ok=True)
 spoken, entries, translations, errors, ready, installed = [], {}, {}, [], [], []
+partials, answers = [], {}
 
 
 def notify(kind, value):
-    if kind != "install" or "progress" not in value:
+    if kind not in {"install", "partial"} or "error" in value:
         print(f"{kind}: {value}" if kind not in {"voices", "languages"} else f"{kind}: {len(value)}", flush=True)
-    if kind == "entry":
+    if kind == "partial":
+        partials.append(value)
+    elif kind == "sessions":
+        answers[kind] = value
+    elif kind == "entry":
         entries[value[0]] = value
     elif kind == "translation":
         translations[value[0]] = value[1]
@@ -83,6 +89,13 @@ for code, path in zip(codes, sys.argv[1:]):
 choose("th")
 play(sys.argv[1 + codes.index("vi")])
 time.sleep(5)
+engine.ask("sessions", op="sessions", query="huong dan")
+deadline = time.time() + 10
+while "sessions" not in answers and time.time() < deadline:
+    time.sleep(0.1)
+saved = json.loads(answers["sessions"])
+assert saved and saved[0]["count"] == len(entries), f"Bản ghi thiếu câu: {saved}"
+assert partials, "Không hiện chữ đang nói dở"
 engine.package("remove", "ja")
 deadline = time.time() + 20
 while "ja" in installed and time.time() < deadline:

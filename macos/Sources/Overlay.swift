@@ -22,12 +22,17 @@ final class OverlayController: ObservableObject {
 
     /// Cửa sổ lớn (lịch sử, cài đặt) chỉ hiện khi bấm phóng to.
     @Published private(set) var isExpanded = false
+    /// Trang đang mở trong cửa sổ lớn.
+    @Published var page = Page.live
+    /// Cỡ chữ của phụ đề nổi so với bình thường.
+    @Published var textScale = UserDefaults.standard.object(forKey: "captionScale") as? Double ?? 1 {
+        didSet { UserDefaults.standard.set(textScale, forKey: "captionScale") }
+    }
 
     static let width: CGFloat = 420
     private let margin: CGFloat = 12
     private var panel: NSPanel?
     private var mainWindow: NSWindow?
-    private var languagesWindow: NSWindow?
     private weak var interpreter: Interpreter?
     private var size = CGSize(width: OverlayController.width, height: 48)
     private var placing = false
@@ -72,22 +77,28 @@ final class OverlayController: ObservableObject {
         isExpanded ? mainWindow?.close() : expand()
     }
 
-    func expand() {
+    func expand(_ page: Page? = nil) {
+        if let page { self.page = page }
         guard let interpreter else { return }
         if mainWindow == nil {
             let window = NSWindow(
-                contentRect: CGRect(x: 0, y: 0, width: 520, height: 720),
-                styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
+                contentRect: CGRect(x: 0, y: 0, width: 940, height: 680),
+                styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false
             )
             window.title = "BabelBooth"
+            window.titleVisibility = .hidden
+            window.titlebarAppearsTransparent = true
+            window.isMovableByWindowBackground = true
+            window.appearance = NSAppearance(named: .aqua)
             window.isReleasedWhenClosed = false
             // Mở từ Space khác hay từ app toàn màn hình thì hiện ngay tại đó.
             window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-            window.contentView = NSHostingView(rootView: ContentView()
+            window.contentView = NSHostingView(rootView: MainView()
                 .environmentObject(interpreter)
-                .frame(minWidth: 460, minHeight: 560))
+                .environmentObject(self)
+                .frame(minWidth: 780, minHeight: 540))
             window.center()
-            window.setFrameAutosaveName("main")
+            window.setFrameAutosaveName("window")
             observers.append(NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.isExpanded = false }
             })
@@ -95,26 +106,6 @@ final class OverlayController: ObservableObject {
         }
         isExpanded = true
         mainWindow?.makeKeyAndOrderFront(nil)
-        NSApp.activate()
-    }
-
-    func showLanguages() {
-        guard let interpreter else { return }
-        if languagesWindow == nil {
-            let window = NSWindow(
-                contentRect: CGRect(x: 0, y: 0, width: 460, height: 600),
-                styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false
-            )
-            window.isReleasedWhenClosed = false
-            // Mở từ Space khác hay từ app toàn màn hình thì hiện ngay tại đó.
-            window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-            window.contentView = NSHostingView(rootView: LanguagesView(interpreter: interpreter, ai: interpreter.ai)
-                .frame(minWidth: 400, minHeight: 360))
-            window.center()
-            languagesWindow = window
-        }
-        languagesWindow?.title = tr("Languages", "Ngôn ngữ")
-        languagesWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate()
     }
 
@@ -155,11 +146,13 @@ private final class FirstClickHostingView<Content: View>: NSHostingView<Content>
 }
 
 /// Công tắc của macOS chuyển xám khi cửa sổ không được chọn, mà khung này thì luôn như vậy.
-private struct VividSwitch: ToggleStyle {
+struct VividSwitch: ToggleStyle {
+    var on = Theme.coral, off = Color.white.opacity(0.22)
+
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
             Capsule()
-                .fill(configuration.isOn ? Color(red: 0.20, green: 0.78, blue: 0.35) : .white.opacity(0.22))
+                .fill(configuration.isOn ? on : off)
                 .frame(width: 42, height: 24)
                 .overlay(alignment: configuration.isOn ? .trailing : .leading) {
                     Circle().fill(.white).padding(2).shadow(radius: 1)
@@ -176,6 +169,7 @@ struct OverlayView: View {
     @EnvironmentObject private var interpreter: Interpreter
     @EnvironmentObject private var overlay: OverlayController
     let resize: (CGSize) -> Void
+    @State private var hovering = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -188,12 +182,13 @@ struct OverlayView: View {
             }
         }
         .frame(width: OverlayController.width, alignment: .leading)
-        .background(Color(red: 0.07, green: 0.08, blue: 0.10).opacity(0.88))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.14)))
+        .background(Theme.ink.opacity(0.95))
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.14)))
         .environment(\.colorScheme, .dark)
         .background(AppleTranslationFallback(ai: interpreter.ai, hub: interpreter.hub))
         .fixedSize(horizontal: false, vertical: true)
+        .onHover { hovering = $0 }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { resize($0) }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
@@ -202,14 +197,17 @@ struct OverlayView: View {
         HStack(spacing: 10) {
             Toggle(tr("Live translation", "Dịch song ngữ"), isOn: Binding(get: { interpreter.isRunning }, set: { _ in interpreter.toggle() }))
                 .toggleStyle(VividSwitch())
-            LanguageMenu(ai: interpreter.ai)
+            LanguageMenu(ai: interpreter.ai) { Text("\($0) ▾").font(Theme.font(14, .semibold)).foregroundStyle(.white) }.buttonStyle(.plain)
             Spacer()
             if interpreter.isDubbing {
                 Image(systemName: "waveform")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Theme.sky)
                     .symbolEffect(.variableColor.iterative)
                     .accessibilityLabel(tr("Speaking the translation", "Đang đọc bản dịch"))
             }
+            Group {
+            iconButton(interpreter.readsAloud ? "speaker.wave.2.fill" : "speaker.slash.fill",
+                       interpreter.readsAloud ? tr("Show text only", "Chỉ hiện chữ") : tr("Read aloud", "Đọc to")) { interpreter.readsAloud.toggle() }
             iconButton(overlay.corner == .right ? "arrow.left.to.line" : "arrow.right.to.line",
                        overlay.corner == .right ? tr("Move to the left corner", "Chuyển sang góc trái") : tr("Move to the right corner", "Chuyển sang góc phải")) {
                 overlay.corner = overlay.corner == .right ? .left : .right
@@ -217,6 +215,9 @@ struct OverlayView: View {
             iconButton(overlay.isExpanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
                        overlay.isExpanded ? tr("Collapse", "Thu gọn") : tr("Open the full window", "Mở cửa sổ đầy đủ")) { overlay.toggleExpanded() }
             iconButton("xmark", tr("Hide (reopen from the menu bar icon)", "Ẩn khung này (mở lại từ biểu tượng trên thanh menu)")) { overlay.isVisible = false }
+            }
+            // Đang chạy thì nhường chỗ cho phụ đề, rê chuột vào mới hiện nút.
+            .opacity(hovering || !interpreter.isRunning ? 1 : 0)
         }
         .padding(.leading, 12)
         .padding(.trailing, 8)
@@ -247,16 +248,23 @@ struct OverlayView: View {
     @ViewBuilder
     private var captions: some View {
         if let message = interpreter.errorMessage {
-            Text(message).font(.system(size: 12)).foregroundStyle(.orange)
-        } else if visible.isEmpty {
+            Text(message).font(Theme.font(13)).foregroundStyle(Color(hex: 0xFFB4A8))
+        } else if visible.isEmpty, interpreter.partial.isEmpty {
             Text(interpreter.status)
-                .font(.system(size: 13))
-                .foregroundStyle(.white.opacity(0.65))
+                .font(Theme.font(14))
+                .foregroundStyle(.white.opacity(0.7))
         } else {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(Array(visible.enumerated()), id: \.element.id) { index, entry in
                     caption(entry).opacity(index == 0 ? 1 : 0.45)
                 }
+                // Luôn chừa đúng một dòng để khung không nhảy lên xuống theo lời nói.
+                Text(interpreter.partial.isEmpty ? " " : interpreter.partial)
+                    .font(Theme.font(14 * overlay.textScale))
+                    .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(1)
+                    .truncationMode(.head)
+                    .accessibilityHidden(interpreter.partial.isEmpty)
             }
         }
     }
@@ -266,11 +274,11 @@ struct OverlayView: View {
         let (vietnamese, foreign) = entry.lang == .vi ? (entry.text, translated) : (translated, entry.text)
         return VStack(alignment: .leading, spacing: 3) {
             Text(vietnamese)
-                .font(.system(size: 17, weight: .semibold))
+                .font(Theme.font(20 * overlay.textScale, .bold))
                 .foregroundStyle(.white)
             Text(foreign)
-                .font(.system(size: 13))
-                .foregroundStyle(Color(red: 0.62, green: 0.80, blue: 1.0))
+                .font(Theme.font(14 * overlay.textScale))
+                .foregroundStyle(Theme.sky)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -290,25 +298,25 @@ struct ForeignPicker: View {
 }
 
 /// Cặp tiếng đang dịch trên khung nhỏ, bấm vào để đổi tiếng và chiều dịch.
-private struct LanguageMenu: View {
+struct LanguageMenu<Label: View>: View {
     @EnvironmentObject private var interpreter: Interpreter
     @EnvironmentObject private var overlay: OverlayController
     @ObservedObject var ai: LocalAI
+    @ViewBuilder let label: (String) -> Label
 
     var body: some View {
         Menu {
             ForeignPicker(interpreter: interpreter, ai: ai).pickerStyle(.inline)
-            Button(tr("Add or remove languages…", "Thêm hoặc gỡ ngôn ngữ…")) { overlay.showLanguages() }
+            Button(tr("Add or remove languages…", "Thêm hoặc gỡ ngôn ngữ…")) { overlay.expand(.languages) }
             Picker(tr("Direction", "Chiều dịch"), selection: $interpreter.mode) {
                 ForEach(Mode.allCases) { Text($0.title(interpreter.foreign)).tag($0) }
             }
             .pickerStyle(.inline)
         } label: {
-            Text(interpreter.mode == .auto ? "\(interpreter.foreign.name) ⇄ \(Lang.vi.name)" : interpreter.mode.title(interpreter.foreign))
-                .font(.system(size: 13, weight: .semibold))
+            label(interpreter.mode == .auto ? "\(interpreter.foreign.name) ⇄ \(Lang.vi.name)" : interpreter.mode.title(interpreter.foreign))
         }
-        .menuStyle(.borderlessButton)
-        .tint(.white)
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
         .fixedSize()
         .help(tr("Choose the languages", "Chọn tiếng cần dịch"))
     }
@@ -322,11 +330,12 @@ struct StatusMenu: View {
     var body: some View {
         Toggle(tr("Translate", "Bật dịch"), isOn: Binding(get: { interpreter.isRunning }, set: { _ in interpreter.toggle() }))
         Toggle(tr("Show bilingual captions", "Hiện phụ đề song ngữ"), isOn: $overlay.isVisible)
+        Button(tr("Transcripts…", "Bản ghi…")) { overlay.expand(.transcripts) }
         Picker(tr("Listen to", "Nguồn nghe"), selection: $interpreter.source) {
             ForEach(Source.allCases) { Text($0.title).tag($0) }
         }
         ForeignPicker(interpreter: interpreter, ai: interpreter.ai)
-        Button(tr("Add or remove languages…", "Thêm hoặc gỡ ngôn ngữ…")) { overlay.showLanguages() }
+        Button(tr("Add or remove languages…", "Thêm hoặc gỡ ngôn ngữ…")) { overlay.expand(.languages) }
         Picker(tr("Direction", "Chiều dịch"), selection: $interpreter.mode) {
             ForEach(Mode.allCases) { Text($0.title(interpreter.foreign)).tag($0) }
         }

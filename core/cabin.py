@@ -7,7 +7,7 @@ import time
 import numpy as np
 
 import languages
-from speech import load_speech
+from speech import Sentence, load_speech
 
 RATE = 16_000
 FRAME = 512
@@ -42,11 +42,13 @@ def load_models():
 
 
 class Cabin:
-    """`on_text(câu, mã)` khi có câu mới, `on_language(mã)` khi ngôn ngữ đang nghe đổi."""
+    """`on_text(câu, mã, bắt đầu, kết thúc)` khi có câu mới (giờ thực, giây), `on_language(mã)` khi ngôn ngữ đang nghe đổi,
+    `on_partial(chữ, mã)` với phần đang nói dở; chữ rỗng là không còn gì dở."""
 
-    def __init__(self, on_text, on_language):
+    def __init__(self, on_text, on_language, on_partial=lambda text, code: None):
         self.speech, self.language_model, self.vad = load_models()
-        self.on_text, self.on_language = on_text, on_language
+        self.on_text, self.on_language, self.on_partial = on_text, on_language, on_partial
+        self.partial = ""
         self.foreign = "en"   # tiếng nước ngoài đang dịch với tiếng Việt
         self.wanted = {"en", "vi"}
         self.last_used = {}   # lần cuối mỗi tiếng nhả ra một câu, hoặc được nạp
@@ -67,6 +69,7 @@ class Cabin:
         self.is_other = False     # đang nghe một thứ tiếng thứ ba
         self.since_foreign = FOREIGN_EVERY
         self.last_word = ""
+        self.show([])
 
     def feed(self, samples):
         self.buffer = np.concatenate([self.buffer, samples])
@@ -84,6 +87,7 @@ class Cabin:
         self.drop(length - 0.3)
         self.compared = False
         self.last_word = ""
+        self.show([])
 
     def transcribe(self, code):
         sentences = self.speech.transcribe(code, self.buffer)
@@ -169,16 +173,31 @@ class Cabin:
             self.reported = language
             self.on_language(language)
         if silence > PAUSE:
-            self.emit(" ".join(s.text.strip() for s in sentences))
+            self.emit(sentences)
             self.end_sentence(length)
             return
         # Câu cuối có thể còn đang nói dở, các câu trước nó thì chắc chắn đã xong.
+        tokens = sentences[-1].tokens
         if len(sentences) > 1:
-            self.emit(" ".join(s.text.strip() for s in sentences[:-1]))
+            self.emit(sentences[:-1])
             self.drop((sentences[-2].end + sentences[-1].start) / 2)
             self.compared = False
-        elif not self.cut_clause(sentences[0].tokens) and length > MAX_SENTENCE:
-            self.force_cut(sentences[0].tokens)
+        else:
+            i = self.clause_end(tokens)
+            if i is None and length > MAX_SENTENCE:
+                i = self.longest_gap(tokens)
+            if i is not None:
+                self.cut(tokens, i)
+                tokens = tokens[i:]
+        self.show(tokens)
+
+    def show(self, tokens):
+        """Báo phần đang nói dở để hiện chữ ngay, không đợi hết vế."""
+        text = self.clean("".join(t.text for t in tokens)) if self.language in self.wanted else ""
+        text = text.rstrip(".。")  # model hay tự chấm câu dù người nói chưa dứt
+        if text != self.partial:
+            self.partial = text
+            self.on_partial(text, self.language)
 
     def is_other_language(self, length):
         """Tiếng thứ ba thì để nguyên, không dịch bậy."""
@@ -195,8 +214,8 @@ class Cabin:
     def starts_word(self, token):
         return (token.text.startswith(" ") or not languages.has_spaces(self.language)) and any(c.isalnum() for c in token.text)
 
-    def cut_clause(self, tokens):
-        """Dịch luôn vế đã nói xong, không đợi hết câu."""
+    def clause_end(self, tokens):
+        """Dịch luôn vế đã nói xong, không đợi hết câu. Trả về chỗ cắt, None nếu chưa có."""
         joiners = JOINERS.get(self.language, ())
         for i in range(len(tokens) - 1, 0, -1):
             if not self.starts_word(tokens[i]) or tokens[-1].end - tokens[i].start < SETTLED:
@@ -207,14 +226,12 @@ class Cabin:
             spoken = tokens[i - 1].end - tokens[0].start
             comma = tokens[i - 1].text.strip() in {",", ";", ":", "、", "，", "；", "："}
             if comma and spoken >= CLAUSE_COMMA:
-                self.cut(tokens, i)
-                return True
+                return i
             before = words[-1].strip(",.;:?!").lower()
             # Đừng để vế trước kết thúc bằng "but", "nhưng"…
             if spoken >= CLAUSE_WORD and self.word(tokens, i) in joiners and before not in joiners:
-                self.cut(tokens, i)
-                return True
-        return False
+                return i
+        return None
 
     @staticmethod
     def word(tokens, i):
@@ -226,37 +243,41 @@ class Cabin:
         return text.strip(" ,.;:?!").lower()
 
     def cut(self, tokens, i):
-        text = "".join(t.text for t in tokens[:i])
-        self.emit(text)
-        self.last_word = text.split()[-1].strip(",.;:?!").lower()
+        self.emit([Sentence(tokens[:i])])
+        self.last_word = "".join(t.text for t in tokens[:i]).split()[-1].strip(",.;:?!").lower()
         # Mốc kết thúc của model hay sớm hơn thật, cắt sát từ sau để từ trước không bị nghe lại.
         self.drop(max(tokens[i - 1].end, tokens[i].start - 0.04))
 
-    def force_cut(self, tokens):
+    def longest_gap(self, tokens):
         """Người nói không nghỉ: cắt ở chỗ ngắt dài nhất giữa hai từ."""
         starts = [
             i for i in range(len(tokens) // 3, len(tokens))
             if self.starts_word(tokens[i]) and any(t.text.strip() for t in tokens[:i])
         ]
         if not starts:
-            return
-        self.cut(tokens, max(
+            return None
+        return max(
             starts, key=lambda i: (round(tokens[i].start - tokens[i - 1].end, 2), tokens[i].start - tokens[i - 1].start)
-        ))
+        )
 
-    def emit(self, text):
+    def clean(self, text):
         text = languages.tidy(re.sub(r"\s+([,.;:?!])", r"\1", text).strip())
         # Từ ngay trước chỗ cắt đôi khi bị nghe lại ở đầu vế sau.
         first, _, rest = text.partition(" ")
         if self.last_word and rest and first.strip(",.;:?!").lower() == self.last_word:
             text = rest
+        return text[:1].upper() + text[1:]
+
+    def emit(self, sentences):
+        text = self.clean(" ".join(s.text.strip() for s in sentences))
         self.last_word = ""
         self.last_used[self.language] = time.monotonic()
         if self.language in self.wanted and any(c.isalnum() for c in text):
-            self.on_text(text[0].upper() + text[1:], self.language)
+            begin = time.time() - len(self.buffer) / RATE
+            self.on_text(text, self.language, begin + sentences[0].start, begin + sentences[-1].end)
 
 
-def run(requests, on_ready, on_text, on_language):
+def run(requests, on_ready, on_text, on_language, on_partial):
     """Vòng lặp của luồng nghe. requests nhận mảng float32, "start", "stop", tập mã ngôn ngữ cần dịch
     hoặc bộ một phần tử (mã,) để đổi tiếng nước ngoài."""
     cabin = None
@@ -284,7 +305,7 @@ def run(requests, on_ready, on_text, on_language):
             active = item == "start"
             if active:
                 if cabin is None:
-                    cabin = Cabin(on_text, on_language)
+                    cabin = Cabin(on_text, on_language, on_partial)
                     # Lần chạy đầu của Metal chậm, làm nóng trước.
                     cabin.buffer = np.zeros(RATE, dtype=np.float32)
                     cabin.wanted, cabin.foreign = wanted, foreign

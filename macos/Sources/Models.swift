@@ -41,6 +41,7 @@ enum Source: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
     var title: String { self == .system ? tr("YouTube / system audio", "YouTube / tiếng của máy") : tr("Microphone", "Micro") }
+    var short: String { self == .system ? tr("This Mac's sound", "Tiếng của máy") : tr("Microphone", "Micro") }
 }
 
 /// Chiều dịch: tự nhận diện hoặc ép một chiều.
@@ -74,6 +75,8 @@ struct Entry: Identifiable {
     /// Tiếng của bản dịch.
     let target: Lang
     var text: String
+    /// Lúc bắt đầu và kết thúc câu nói; nil nếu là câu gõ tay.
+    var time: ClosedRange<Double>?
     var translation: String?
     var error: String?
 }

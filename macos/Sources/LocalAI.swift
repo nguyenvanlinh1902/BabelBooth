@@ -36,7 +36,7 @@ final class LocalAI: ObservableObject {
     /// Các tiếng nước ngoài chọn được.
     @Published private(set) var choices: [Choice] = []
 
-    enum ListenEvent { case listening, sentence(String, Lang), language(String), failed(String) }
+    enum ListenEvent { case listening, sentence(String, Lang, ClosedRange<Double>?), partial(String, Lang), language(String), failed(String) }
     var onListen: ((ListenEvent) -> Void)?
     /// Đã đổi tiếng nước ngoài, hoặc `false` nếu tiếng đó chưa cài.
     var onForeign: ((Lang, Bool) -> Void)?
@@ -96,9 +96,43 @@ final class LocalAI: ObservableObject {
         return stream
     }
 
-    func translate(_ text: String, from source: Lang, to target: Lang) async throws -> String {
+    /// Có `saving` thì câu được lưu vào bản ghi của buổi.
+    func translate(_ text: String, from source: Lang, to target: Lang, saving time: ClosedRange<Double>? = nil) async throws -> String {
+        var request: [String: Any] = ["op": "translate", "text": text, "source": source.code, "target": target.code]
+        if let time {
+            request["start"] = time.lowerBound
+            request["end"] = time.upperBound
+        }
+        return try await ask(request)
+    }
+
+    // MARK: - Bản ghi
+
+    struct Session: Identifiable, Decodable, Hashable {
+        let name: String
+        let start, end: Double
+        let count: Int
+        let langs: [String]
+        let preview: String
+        var id: String { name }
+        var date: Date { Date(timeIntervalSince1970: start) }
+    }
+
+    func sessions(matching query: String) async -> [Session] {
+        guard let reply = try? await ask(["op": "sessions", "query": query]) else { return [] }
+        return (try? JSONDecoder().decode([Session].self, from: Data(reply.utf8))) ?? []
+    }
+
+    /// `kind`: "srt", "srt-translation" hoặc "txt".
+    func export(_ session: Session, as kind: String) async throws -> String {
+        try await ask(["op": "export", "name": session.name, "kind": kind])
+    }
+
+    func delete(_ sessions: [Session]) async { _ = try? await ask(["op": "delete", "names": sessions.map(\.name)]) }
+
+    private func ask(_ request: [String: Any]) async throws -> String {
         try await withCheckedThrowingContinuation { continuation in
-            guard let id = send(["op": "translate", "text": text, "source": source.code, "target": target.code]) else {
+            guard let id = send(request) else {
                 continuation.resume(throwing: TranslationFailed())
                 return
             }
@@ -136,7 +170,12 @@ final class LocalAI: ObservableObject {
     private func receiveListen(_ body: Data) {
         guard let info = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else { return }
         if let text = info["text"] as? String, let code = info["lang"] as? String {
-            onListen?(.sentence(text, Lang(code: code)))
+            var time: ClosedRange<Double>?
+            if let start = info["start"] as? Double, let end = info["end"] as? Double, start <= end { time = start...end }
+            onListen?(.sentence(text, Lang(code: code), time))
+        }
+        if let text = info["partial"] as? String {
+            onListen?(.partial(text, Lang(code: info["lang"] as? String ?? "")))
         }
         if let code = info["language"] as? String { onListen?(.language(code)) }
         if let error = info["error"] as? String { onListen?(.failed(error)) }

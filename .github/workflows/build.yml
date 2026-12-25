@@ -14,6 +14,32 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: ./macos/build.sh
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build for the iPhone simulator
+        run: |
+          set -o pipefail
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+          xcodebuild -project ios/BabelBooth.xcodeproj -target BabelBooth -configuration Debug -sdk iphonesimulator -arch arm64 \
+            SYMROOT="$PWD/ios/build" CODE_SIGNING_ALLOWED=NO build | grep -E "error|warning: [^M]|BUILD"
+      - name: Open every screen
+        run: |
+          phone=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-18")) | .value[] | select(.name | test("^iPhone 16"))][0].udid')
+          xcrun simctl boot "$phone" && xcrun simctl bootstatus "$phone" -b > /dev/null
+          xcrun simctl install "$phone" ios/build/Debug-iphonesimulator/BabelBooth.app
+          mkdir screenshots
+          for screen in talk listen transcripts languages; do
+            xcrun simctl launch --terminate-running-process "$phone" com.linhnv.babelbooth -interface vi -screen $screen
+            sleep 8
+            xcrun simctl io "$phone" screenshot screenshots/$screen.png
+            xcrun simctl spawn "$phone" launchctl list | grep -q com.linhnv.babelbooth || { echo "::error::The app closed by itself on $screen"; exit 1; }
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone-screenshots, path: screenshots, if-no-files-found: ignore }
   windows:
     runs-on: windows-latest
     timeout-minutes: 45
@@ -28,6 +54,8 @@ jobs:
         run: python -X utf8 tests/test_numbers_en.py
       - name: Check the language catalogue
         run: pip install -q jsonschema certifi && python -X utf8 tests/test_languages.py
+      - name: Check saved captions
+        run: python -X utf8 tests/test_transcripts.py
       - name: Package
         shell: pwsh
         run: |
@@ -49,6 +77,14 @@ jobs:
           & $py selftest.py en.wav vi.wav ru.wav ja.wav; $code = $LASTEXITCODE
           Get-Content "$env:LOCALAPPDATA\BabelBooth\helper.log" -Tail 20
           exit $code
+      - name: Click through every page
+        shell: pwsh
+        run: |
+          & "$env:LOCALAPPDATA\BabelBooth\.venv\Scripts\python.exe" -X utf8 tests/test_windows_ui.py screenshots
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: windows-screenshots, path: screenshots, if-no-files-found: ignore }
       - name: Open the app window
         shell: pwsh
         working-directory: BabelBooth/windows

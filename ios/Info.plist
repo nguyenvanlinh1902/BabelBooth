@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>vi</string>
+    </array>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>BabelBooth listens to the people talking to translate them. (Nghe người nói để dịch.)</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>BabelBooth turns speech into text to translate it. Some languages are sent to Apple for this. (Chuyển lời nói thành chữ để dịch, vài tiếng phải nhờ máy chủ của Apple.)</string>
+    <key>UIBackgroundModes</key>
+    <array><string>audio</string></array>
+    <key>UILaunchScreen</key>
+    <dict/>
+    <key>UISupportedInterfaceOrientations</key>
+    <array><string>UIInterfaceOrientationPortrait</string></array>
+</dict>
+</plist>
