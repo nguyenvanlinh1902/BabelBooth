@@ -27,13 +27,15 @@ final class Booth: ObservableObject {
     let archive = Archive()
     private let microphone = Microphone()
     private let reader = Reader()
-    private var recognizers: [Lang: SFSpeechRecognizer] = [:]
+    private var apple: [Lang: SFSpeechRecognizer] = [:]
+    private var local: [Lang] = []
     private var utterance: Utterance?
     private var lastVoice = Date.distantPast
     private var earlier: [AVAudioPCMBuffer] = []
     private var interruption: NSObjectProtocol?
 
     init() {
+        Packs.shared.fetch(for: foreign)
         reader.onIdle = { [weak self] in
             self?.isReading = false
             self?.lastVoice = .distantPast
@@ -50,6 +52,7 @@ final class Booth: ObservableObject {
         stop()
         foreign = lang
         UserDefaults.standard.set(lang.code, forKey: "foreign")
+        Packs.shared.fetch(for: lang)
     }
 
     func toggle(_ wanted: Activity) {
@@ -61,19 +64,21 @@ final class Booth: ObservableObject {
         errorMessage = nil
         activity = wanted
         Task {
-            guard await Self.allowed() else {
+            let langs = wanted == .talk ? [foreign, .vi] : [foreign]
+            local = langs.filter { Self.hearsLocally($0) }
+            apple = langs.filter { !local.contains($0) }.reduce(into: [:]) { $0[$1] = SFSpeechRecognizer(locale: Locale(identifier: $1.voiceCode)) }
+            guard await Self.allowed(speech: !apple.isEmpty) else {
                 stop()
                 errorMessage = tr("BabelBooth needs the microphone and speech recognition. Turn both on in Settings → Apps → BabelBooth.", "BabelBooth cần quyền micro và nhận dạng giọng nói. Bật cả hai trong Cài đặt → Ứng dụng → BabelBooth.")
                 return
             }
             guard activity == wanted else { return }
-            let langs = wanted == .talk ? [foreign, .vi] : [foreign]
-            recognizers = langs.reduce(into: [:]) { $0[$1] = SFSpeechRecognizer(locale: Locale(identifier: $1.voiceCode)) }
-            guard recognizers.count == langs.count, recognizers.values.allSatisfy(\.isAvailable) else {
+            guard apple.count + local.count == langs.count, apple.values.allSatisfy(\.isAvailable) else {
                 stop()
-                errorMessage = tr("Speech recognition is unavailable. Check the internet connection.", "Chưa nghe được. Kiểm tra lại kết nối mạng.")
+                errorMessage = tr("Listening to \(foreign.label) needs the internet.", "Nghe \(foreign.label.lowercasedFirst) cần có mạng.")
                 return
             }
+            Task { [local] in await Ears.shared.prepare(local) }
             do {
                 try microphone.start()
                 UIApplication.shared.isIdleTimerDisabled = true
@@ -96,10 +101,25 @@ final class Booth: ObservableObject {
         isReading = false
         microphone.stop()
         UIApplication.shared.isIdleTimerDisabled = false
+        Task {
+            // Nghỉ một phút thì trả RAM của bộ nghe.
+            try? await Task.sleep(for: .seconds(60))
+            if activity == nil { await Ears.shared.release() }
+        }
     }
 
-    private static func allowed() async -> Bool {
+    /// Ưu tiên bộ nghe trên máy của iOS nếu có, vì không tốn thêm RAM của app. iOS chưa có bộ đó cho tiếng Việt.
+    static func hearsLocally(_ lang: Lang) -> Bool {
+        lang == .vi || (Ears.canHear(lang) && !hearsWithApple(lang))
+    }
+
+    static func hearsWithApple(_ lang: Lang) -> Bool {
+        SFSpeechRecognizer(locale: Locale(identifier: lang.voiceCode))?.supportsOnDeviceRecognition ?? false
+    }
+
+    private static func allowed(speech: Bool) async -> Bool {
         guard await AVAudioApplication.requestRecordPermission() else { return false }
+        guard speech else { return true }
         return await withCheckedContinuation { reply in SFSpeechRecognizer.requestAuthorization { reply.resume(returning: $0 == .authorized) } }
     }
 
@@ -125,7 +145,7 @@ final class Booth: ObservableObject {
     }
 
     private func begin() {
-        let new = Utterance(recognizers: recognizers)
+        let new = Utterance(apple: apple, local: local)
         new.onChange = { [weak self, weak new] in
             guard let self, self.utterance === new else { return }
             self.partial = new?.best?.1 ?? ""

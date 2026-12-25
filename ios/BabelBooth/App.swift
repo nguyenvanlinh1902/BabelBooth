@@ -35,6 +35,7 @@ struct RootView: View {
             Button("OK") {}
         } message: { Text(booth.errorMessage ?? "") }
         #if DEBUG
+        .task { await SelfTest.run() }
         .task { showForScreenshots() }
         #endif
     }

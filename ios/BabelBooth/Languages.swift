@@ -7,12 +7,11 @@ struct LanguagesView: View {
     struct Choice: Identifiable {
         let lang: Lang
         let isInstalled: Bool
-        /// Nghe được khi không có mạng.
-        let hearsOffline: Bool
         var id: String { lang.code }
     }
 
     @EnvironmentObject private var booth: Booth
+    @ObservedObject private var packs = Packs.shared
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var choices: [Choice] = []
@@ -66,7 +65,7 @@ struct LanguagesView: View {
                 Flag(lang: choice.lang, size: 42)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(choice.lang.label).font(Theme.font(18, .semibold))
-                    Text(choice.hearsOffline ? tr("Fully offline", "Dùng không cần mạng") : tr("Listening needs internet", "Phần nghe cần mạng"))
+                    Text(listening(to: choice.lang))
                         .font(Theme.font(14)).foregroundStyle(Theme.ink.opacity(0.7))
                 }
                 Spacer()
@@ -79,6 +78,13 @@ struct LanguagesView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(inUse ? .isSelected : [])
+    }
+
+    private func listening(to lang: Lang) -> String {
+        if Booth.hearsWithApple(lang) || Ears.canHear(lang) { return tr("Listens offline", "Nghe không cần mạng") }
+        guard let pack = Packs.name(for: lang) else { return tr("Listening needs internet", "Phần nghe cần mạng") }
+        if let done = packs.progress[pack], done > 0 { return tr("Getting offline listening · \(Int(done * 100))%", "Đang tải phần nghe · \(Int(done * 100))%") }
+        return tr("Offline listening · \(packs.size(pack) / 1_000_000) MB on Wi-Fi", "Nghe không mạng · tự tải \(packs.size(pack) / 1_000_000) MB khi có Wi-Fi")
     }
 
     private func fetch(_ lang: Lang) {
@@ -99,12 +105,11 @@ struct LanguagesView: View {
             let lang = Lang(code: code)
             let status = await availability.status(from: lang.language, to: Lang.vi.language)
             guard status != .unsupported else { continue }
-            let offline = [lang, .vi].allSatisfy { SFSpeechRecognizer(locale: Locale(identifier: $0.voiceCode))?.supportsOnDeviceRecognition ?? false }
-            found.append(Choice(lang: lang, isInstalled: status == .installed, hearsOffline: offline))
+            found.append(Choice(lang: lang, isInstalled: status == .installed))
         }
         #if DEBUG
         if UserDefaults.standard.string(forKey: "screen") != nil {
-            found = ["th", "ja", "en", "ru", "ko", "fr", "zh", "de"].map { Choice(lang: Lang(code: $0), isInstalled: ["th", "ja"].contains($0), hearsOffline: false) }
+            found = ["th", "ja", "en", "ru", "ko", "fr", "zh", "de"].map { Choice(lang: Lang(code: $0), isInstalled: ["th", "ja"].contains($0)) }
         }
         #endif
         choices = found.sorted { $0.lang.label.localizedCompare($1.lang.label) == .orderedAscending }

@@ -1,35 +1,39 @@
 import AVFoundation
-import NaturalLanguage
 import Speech
 
 /// Một lần nói, từ lúc có tiếng tới lúc ngừng. Nghe bằng mọi tiếng đang chờ rồi giữ tiếng khớp nhất.
+/// Tiếng trong `local` do `Ears` nghe trên máy, tiếng trong `apple` do bộ nghe của iOS.
 @MainActor
 final class Utterance {
     struct Guess { var text = "", confidence = 0.0, isFinal = false }
 
     let start = Date()
     private(set) var guesses: [Lang: Guess] = [:]
-    private var requests: [Lang: SFSpeechAudioBufferRecognitionRequest] = [:]
-    private var tasks: [SFSpeechRecognitionTask] = []
     private(set) var error: Error?
     var onChange: (() -> Void)?
+    private let local: [Lang]
+    private var requests: [SFSpeechAudioBufferRecognitionRequest] = []
+    private var tasks: [SFSpeechRecognitionTask] = []
+    private var converter: AVAudioConverter?
+    private var samples: [Float] = []
+    private var previewed = 0
+    private var preview: Task<Void, Never>?
 
-    init(recognizers: [Lang: SFSpeechRecognizer]) {
-        for (lang, recognizer) in recognizers {
+    init(apple: [Lang: SFSpeechRecognizer], local: [Lang]) {
+        self.local = local
+        for (lang, recognizer) in apple {
             let request = SFSpeechAudioBufferRecognitionRequest()
             request.shouldReportPartialResults = true
             request.addsPunctuation = true
             request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
-            requests[lang] = request
+            requests.append(request)
             guesses[lang] = Guess()
             tasks.append(recognizer.recognitionTask(with: request) { [weak self] result, error in
                 let text = result?.bestTranscription.formattedString
-                let segments = result?.bestTranscription.segments.map { Double($0.confidence) } ?? []
                 let isFinal = result?.isFinal ?? false || error != nil
                 Task { @MainActor in
                     guard let self else { return }
                     if let text, !text.isEmpty { self.guesses[lang]?.text = text }
-                    if !segments.isEmpty { self.guesses[lang]?.confidence = segments.reduce(0, +) / Double(segments.count) }
                     if isFinal { self.guesses[lang]?.isFinal = true }
                     if let error { self.error = error }
                     self.onChange?()
@@ -38,42 +42,68 @@ final class Utterance {
         }
     }
 
-    func append(_ buffer: AVAudioPCMBuffer) { requests.values.forEach { $0.append(buffer) } }
+    func append(_ buffer: AVAudioPCMBuffer) {
+        requests.forEach { $0.append(buffer) }
+        guard !local.isEmpty else { return }
+        resample(buffer)
+        // Bộ nghe trên máy cần cả đoạn, nên cứ thêm 0,8 giây thì nghe lại từ đầu để hiện chữ dần.
+        guard preview == nil, samples.count - previewed > Int(Ears.rate * 0.8) else { return }
+        previewed = samples.count
+        preview = Task {
+            await listen()
+            preview = nil
+            onChange?()
+        }
+    }
 
-    /// Hết câu: đợi các bộ nghe chốt, nhưng không quá vài giây.
+    private func listen() async {
+        let samples = samples
+        for lang in local {
+            let heard = await Ears.shared.hear(samples, as: lang)
+            guard !Task.isCancelled else { return }
+            guesses[lang] = Guess(text: heard.text, confidence: heard.confidence)
+        }
+    }
+
+    /// Hết câu: nghe lại cả đoạn, và đợi bộ nghe của iOS chốt nhưng không quá vài giây.
     func finish() async -> (Lang, String)? {
-        requests.values.forEach { $0.endAudio() }
-        for _ in 0..<30 where !guesses.values.allSatisfy(\.isFinal) { try? await Task.sleep(for: .milliseconds(100)) }
+        requests.forEach { $0.endAudio() }
+        await preview?.value
+        await listen()
+        // Đã chắc là tiếng Việt thì không cần đợi tiếng kia.
+        for _ in 0..<30 where !isSureVietnamese && !guesses.allSatisfy({ local.contains($0.key) || $0.value.isFinal }) { try? await Task.sleep(for: .milliseconds(100)) }
+        let best = best
         cancel()
         return best
     }
 
     func cancel() {
         tasks.forEach { $0.cancel() }
+        preview?.cancel()
         onChange = nil
     }
 
-    var best: (Lang, String)? { Self.pick(guesses) }
+    private var isSureVietnamese: Bool { guesses[.vi].map { $0.confidence > Ears.sureVietnamese } ?? false }
 
-    /// Bộ nghe của mỗi tiếng luôn cố viết ra gì đó, kể cả khi nghe nhầm tiếng. Câu đúng thường vừa được bộ nghe
-    /// tin hơn, vừa đọc lên giống tiếng của nó.
-    nonisolated static func pick(_ guesses: [Lang: Guess]) -> (Lang, String)? {
-        let heard = guesses.filter { !$0.value.text.isEmpty }
-        guard heard.count > 1 else { return heard.first.map { ($0.key, $0.value.text) } }
-        func score(_ lang: Lang, _ guess: Guess) -> Double {
-            let detector = NLLanguageRecognizer()
-            detector.languageConstraints = heard.keys.map(\.natural)
-            detector.processString(guess.text)
-            let fits = detector.languageHypotheses(withMaximum: heard.count)[lang.natural] ?? 0
-            // Độ tin là 0 khi bộ nghe chưa chốt.
-            return max(guess.confidence, 0.05) * (0.2 + fits)
-        }
-        return heard.max { score($0.key, $0.value) < score($1.key, $1.value) }.map { ($0.key, $0.value.text) }
+    /// Bộ nghe của mỗi tiếng luôn cố viết ra gì đó, kể cả khi nghe nhầm tiếng, nên lấy độ tự tin của bộ tiếng Việt để phân xử.
+    var best: (Lang, String)? {
+        let lang = isSureVietnamese ? Lang.vi : guesses.keys.first { $0 != .vi }
+        return lang.flatMap { lang in guesses[lang].flatMap { $0.text.isEmpty ? nil : (lang, $0.text) } }
     }
-}
 
-extension Lang {
-    var natural: NLLanguage { NLLanguage(code == "zh" ? "zh-Hans" : code) }
+    private func resample(_ buffer: AVAudioPCMBuffer) {
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: Ears.rate, channels: 1) else { return }
+        if converter == nil { converter = AVAudioConverter(from: buffer.format, to: format) }
+        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * Ears.rate / buffer.format.sampleRate) + 64
+        guard let converter, let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return }
+        var given = false
+        converter.convert(to: output, error: nil) { _, status in
+            status.pointee = given ? .noDataNow : .haveData
+            defer { given = true }
+            return given ? nil : buffer
+        }
+        if let data = output.floatChannelData { samples += UnsafeBufferPointer(start: data[0], count: Int(output.frameLength)) }
+    }
 }
 
 /// Mở micro, chia tiếng nói thành từng lần nói theo khoảng lặng.

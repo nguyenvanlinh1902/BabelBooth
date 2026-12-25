@@ -23,13 +23,15 @@ jobs:
         run: |
           set -o pipefail
           sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
-          xcodebuild -project ios/BabelBooth.xcodeproj -target BabelBooth -configuration Debug -sdk iphonesimulator -arch "$(uname -m)" \
-            SYMROOT="$PWD/ios/build" CODE_SIGNING_ALLOWED=NO build | grep -E "error|warning: [^M]|BUILD"
+          ios/get-models.sh
+          xcodebuild -project ios/BabelBooth.xcodeproj -scheme BabelBooth -configuration Debug -destination "generic/platform=iOS Simulator" -derivedDataPath ios/build \
+            ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO build | grep -E "error|warning: [^M]|BUILD"
+          du -sh ios/build/Build/Products/Debug-iphonesimulator/BabelBooth.app
       - name: Open every screen
         run: |
           phone=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-18")) | .value[] | select(.name | test("^iPhone 16"))][0].udid')
           xcrun simctl boot "$phone" && xcrun simctl bootstatus "$phone" -b | tail -3
-          xcrun simctl install "$phone" ios/build/Debug-iphonesimulator/BabelBooth.app
+          xcrun simctl install "$phone" ios/build/Build/Products/Debug-iphonesimulator/BabelBooth.app
           mkdir screenshots
           for screen in talk listen transcripts languages; do
             xcrun simctl launch --terminate-running-process "$phone" com.linhnv.babelbooth -interface vi -screen $screen
@@ -37,6 +39,17 @@ jobs:
             xcrun simctl io "$phone" screenshot screenshots/$screen.png
             xcrun simctl spawn "$phone" launchctl list | grep -q com.linhnv.babelbooth || { echo "::error::The app closed by itself on $screen"; exit 1; }
           done
+      - name: Listen without Apple's servers
+        timeout-minutes: 10
+        run: |
+          source=https://huggingface.co/csukuangfj
+          clips="$(xcrun simctl get_app_container booted com.linhnv.babelbooth data)/Documents/clips"; mkdir -p "$clips"
+          curl -fsSL -o "$clips/vi.wav" $source/sherpa-onnx-zipformer-vi-int8-2025-04-20/resolve/main/test_wavs/0.wav
+          for lang in en ja ko zh; do
+            curl -fsSL -o "$clips/$lang.wav" $source/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/main/test_wavs/$lang.wav
+          done
+          xcrun simctl launch --console-pty --terminate-running-process booted com.linhnv.babelbooth -selftest "$clips" | tee selftest.txt
+          grep -q "SELFTEST OK" selftest.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: iphone-screenshots, path: screenshots, if-no-files-found: ignore }
