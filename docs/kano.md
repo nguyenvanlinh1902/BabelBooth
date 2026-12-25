@@ -71,7 +71,7 @@ Theo trang giới thiệu của họ, tháng 12/2026. "Không nêu" nghĩa là t
 
 1. **Có người thử bản Windows trên máy thật.** Vẫn là rủi ro lớn nhất.
 2. **Bộ cài bấm là chạy, có ký số.** Đây là rào cản lớn nhất với người mới. Windows có thể xin ký miễn phí qua chương trình cho mã nguồn mở của SignPath, phải được duyệt. macOS cần tài khoản Apple Developer trả phí.
-3. **App iPhone**: đã có bản thử trong `ios/`, cần chạy trên máy thật. Sau đó đưa bộ nghe tiếng Việt vào máy để không cần mạng.
+3. **App iPhone**: đã có bản thử trong `ios/`, nghe được không cần mạng với 6 thứ tiếng, cần chạy trên máy thật.
 4. **Chọn app cần dịch**: chưa thấy dự án nào ở trên nêu, có thể thành điểm mạnh.
 5. **Từ riêng của người dùng**, để tên riêng và từ kỹ thuật không bị dịch sai.
 6. **Giảm dung lượng tải trên Mac** từ 6 GB xuống khoảng 2 GB.

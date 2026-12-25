@@ -33,6 +33,7 @@ final class Booth: ObservableObject {
     private var lastVoice = Date.distantPast
     private var earlier: [AVAudioPCMBuffer] = []
     private var interruption: NSObjectProtocol?
+    private var pressure: NSObjectProtocol?
 
     init() {
         Packs.shared.fetch(for: foreign)
@@ -41,6 +42,9 @@ final class Booth: ObservableObject {
             self?.lastVoice = .distantPast
         }
         microphone.onBuffer = { [weak self] in self?.hear($0, $1, voice: $2) }
+        pressure = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { _ in
+            Task { await Ears.shared.release() }  // câu sau tự nạp lại
+        }
         interruption = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
             guard note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue else { return }
             MainActor.assumeIsolated { self?.stop() }  // có cuộc gọi tới
@@ -140,8 +144,10 @@ final class Booth: ObservableObject {
             return
         }
         utterance.append(buffer)
-        // Ngừng 0,8 giây là hết câu; nói mãi không ngừng thì cứ 20 giây cắt một lần.
-        if now.timeIntervalSince(lastVoice) > 0.8 || now.timeIntervalSince(utterance.start) > 20 { end(utterance) }
+        // Ngừng 0,8 giây là hết câu. Nói đã lâu thì chỗ ngắt ngắn cũng cắt, và không để quá 14 giây: đoạn càng dài
+        // thì người kia càng phải đợi, mà bộ nghe trên máy cũng càng tốn RAM.
+        let length = now.timeIntervalSince(utterance.start)
+        if now.timeIntervalSince(lastVoice) > (length > 7 ? 0.35 : 0.8) || length > 14 { end(utterance) }
     }
 
     private func begin() {

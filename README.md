@@ -47,7 +47,7 @@ The interface is in English or Vietnamese. It follows your system, or you can ch
 
 ## iPhone app (preview)
 
-Open `ios/BabelBooth.xcodeproj` in Xcode, pick your account under Signing and run it on iOS 18 or later. Two people talk into one phone and the translation comes out of the speaker or earphones. This version **needs the network to listen**: speech is sent to Apple for recognition. It has only been tried in the simulator, not on a real iPhone.
+Open `ios/BabelBooth.xcodeproj` in Xcode, pick your account under Signing and run it on iOS 18 or later. Two people talk into one phone and the translation comes out of the speaker or earphones. First run `ios/get-models.sh` once. Vietnamese is recognised on the phone. English, Chinese, Japanese, Korean and Thai also work offline, after the app fetches a 120–240 MB pack over Wi-Fi by itself. For other languages, speech is sent to Apple unless iOS can recognise them on the device. It has only been tried in the simulator, not on a real iPhone.
 
 ## Transcripts
 
@@ -95,7 +95,7 @@ System audio ──► speech recognition ──► translation ──► voice 
 ## Roadmap
 
 1. Real-world testing on Windows. Reports are very welcome.
-2. Test the iPhone app on real phones and make it listen offline; then Android. Indonesian, Hindi, Khmer and Lao once good enough free models exist.
+2. Test the iPhone app on real phones then Android. Indonesian, Hindi, Khmer and Lao once good enough free models exist.
 3. One-click, signed installers.
 4. Choose which app to translate.
 5. Custom vocabulary, smaller download on macOS.
@@ -113,6 +113,7 @@ The code is MIT. Models are downloaded separately, from Hugging Face or this pro
 | [Firefox Translations](https://github.com/mozilla/translations) | Translation | MPL-2.0 |
 | [SenseVoice Small](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) by FunASR | Chinese, Japanese and Korean recognition | [FunASR Model License](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE) |
 | [Zipformer Thai](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html) | Thai recognition | Apache-2.0 |
+| [Zipformer Vietnamese](https://huggingface.co/zzasdf/viet_iter3_pseudo_label) | Vietnamese recognition on the iPhone | Apache-2.0 |
 | [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) | Voice for the other languages | OpenRAIL |
 | [DPDFNet](https://github.com/ceva-ip/DPDFNet) by Ceva | Noise filter | Apache-2.0 |
 | [Whisper tiny](https://huggingface.co/Systran/faster-whisper-tiny) | Spotting other languages | MIT |

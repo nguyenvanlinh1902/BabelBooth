@@ -44,7 +44,7 @@ File chưa được ký số nên SmartScreen có thể cảnh báo.
 
 ## App iPhone (bản thử)
 
-Mở `ios/BabelBooth.xcodeproj` bằng Xcode, chọn tài khoản của bạn ở mục Signing rồi chạy trên máy có iOS 18 trở lên. Hai người nói vào một máy, app dịch và đọc ra loa hoặc tai nghe. Bản này **cần mạng khi nghe**: tiếng nói được gửi tới Apple để nhận dạng. Mới thử trên máy ảo, chưa thử trên iPhone thật.
+Mở `ios/BabelBooth.xcodeproj` bằng Xcode, chọn tài khoản của bạn ở mục Signing rồi chạy trên máy có iOS 18 trở lên. Hai người nói vào một máy, app dịch và đọc ra loa hoặc tai nghe. Trước khi build, chạy `ios/get-models.sh` một lần. Tiếng Việt nghe ngay trên máy. Anh, Trung, Nhật, Hàn, Thái cũng nghe không cần mạng, sau khi app tự tải gói 120–240 MB qua Wi-Fi. Các tiếng khác thì tiếng nói được gửi tới Apple, trừ khi iOS có sẵn bộ nghe trên máy. Mới thử trên máy ảo, chưa thử trên iPhone thật.
 
 ## Bản ghi
 
@@ -102,6 +102,7 @@ Mã nguồn: MIT. Các model được tải riêng từ Hugging Face hoặc [b�
 | [Firefox Translations](https://github.com/mozilla/translations) | Dịch | MPL-2.0 |
 | [SenseVoice Small](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) của FunASR | Nghe tiếng Trung, Nhật, Hàn | [FunASR Model License](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE) |
 | [Zipformer Thai](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html) | Nghe tiếng Thái | Apache-2.0 |
+| [Zipformer Việt](https://huggingface.co/zzasdf/viet_iter3_pseudo_label) | Nghe tiếng Việt trên iPhone | Apache-2.0 |
 | [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) | Giọng cho các tiếng khác | OpenRAIL |
 | [DPDFNet](https://github.com/ceva-ip/DPDFNet) của Ceva | Lọc tạp âm | Apache-2.0 |
 | [Whisper tiny](https://huggingface.co/Systran/faster-whisper-tiny) | Nhận ra tiếng thứ ba | MIT |

@@ -124,14 +124,22 @@ Tỉ lệ nghe sai khi trộn tạp âm vào 14 đoạn giọng thật, không l
 
 ## App iPhone (bản thử)
 
-Mã nguồn ở `ios/`, cần Xcode và iOS 18. Bản này dùng đồ có sẵn của Apple nên app rất nhẹ:
+Mã nguồn ở `ios/`, cần Xcode và iOS 18. Dịch và đọc dùng đồ có sẵn của Apple; phần nghe chạy trên máy:
 
 | Việc | Cách làm | Cần mạng |
 |---|---|---|
-| Nghe | Speech của Apple, hai tiếng cùng nghe, chọn bên tự tin hơn | Có: Apple chưa có bộ nghe tiếng Việt chạy trên máy |
+| Nghe tiếng Việt | Zipformer (77 MB) nằm sẵn trong app | Không |
+| Nghe tiếng nước ngoài | Bộ nghe trên máy của iOS nếu có. Không có thì Anh, Trung, Nhật, Hàn dùng SenseVoice (240 MB), Thái dùng Zipformer (122 MB), app tự tải khi có Wi-Fi | Chỉ lúc tải |
+| Nghe các tiếng còn lại | Speech của Apple | Có, trừ khi iOS có sẵn bộ nghe trên máy |
 | Dịch | Translation của Apple | Chỉ khi tải gói tiếng |
 | Đọc | Giọng của hệ thống | Không |
 | Bỏ qua tạp âm | SoundAnalysis: không có giọng người thì không nghe | Không |
+
+Bộ nghe tiếng Việt này nghe sai 8,4% trên 25 câu FLEURS, tốt hơn bộ đang dùng trên máy tính (10,9%) mà nhẹ hơn nhiều. Biết ai đang nói tiếng gì bằng độ tự tin của nó: trên 0,74 là tiếng Việt. Với câu đầy đủ thì sai 0–1 trên 50 câu, với đoạn 1,5 giây thì khoảng 4–9 trên 50. Con số đo từ âm thanh thu sạch.
+
+RAM đo trên Mac với đúng code của iPhone: chỉ tiếng Việt khoảng 150 MB lúc nạp, tới 500 MB khi nghe câu dài; Anh và Việt đều nghe trên máy thì 0,7–0,9 GB. iPhone báo thiếu bộ nhớ thì app trả RAM ngay.
+
+Đã thử Zipformer 8 thứ tiếng (PengChengStarling): bỏ, vì nghe tiếng Anh sai 23%.
 
 Mới build và mở từng màn hình trên máy ảo, chưa chạy trên iPhone thật.
 
