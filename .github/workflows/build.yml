@@ -35,7 +35,7 @@ jobs:
           mkdir screenshots
           for screen in talk listen transcripts languages; do
             xcrun simctl launch --terminate-running-process "$phone" com.linhnv.babelbooth -interface vi -screen $screen
-            sleep 8
+            sleep 25  # máy ảo Intel mở app chậm
             xcrun simctl io "$phone" screenshot screenshots/$screen.png
             xcrun simctl spawn "$phone" launchctl list | grep -q com.linhnv.babelbooth || { echo "::error::The app closed by itself on $screen"; exit 1; }
           done
