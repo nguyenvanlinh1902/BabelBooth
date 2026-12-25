@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import SwiftUI
 
 enum Page: String, CaseIterable, Identifiable {
@@ -284,6 +285,13 @@ struct SettingsView: View {
                     divider
                     row(tr("With the microphone", "Khi dùng micro"), tr("Parallel keeps listening while speaking.", "Song song: vừa đọc vừa nghe tiếp.")) {
                         PillPicker(title: tr("With the microphone", "Khi dùng micro"), options: VoiceMode.allCases.map { ($0, $0.title) }, selection: $interpreter.voiceMode)
+                    }
+                    divider
+                    row(tr("Isolate voice", "Tách giọng khỏi tiếng ồn"), tr("In parallel mode with the microphone on, choose Voice Isolation.", "Khi đang mở micro ở chế độ song song, chọn Voice Isolation.")) {
+                        Button(tr("Choose…", "Chọn…")) { AVCaptureDevice.showSystemUserInterface(.microphoneModes) }
+                            .buttonStyle(PillButton())
+                            .disabled(!interpreter.canIsolateVoice)
+                            .opacity(interpreter.canIsolateVoice ? 1 : 0.45)
                     }
                     divider
                     row(tr("Save transcripts", "Tự lưu bản ghi"), tr("Kept on this computer only.", "Chỉ nằm trên máy này.")) { toggle($interpreter.savesTranscripts) }

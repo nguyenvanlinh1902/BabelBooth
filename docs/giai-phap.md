@@ -98,6 +98,7 @@ Tỉ lệ nghe sai khi trộn tạp âm vào 14 đoạn giọng thật, không l
 
 - Lọc thường trực làm tiếng sạch nghe kém đi, nên phải đo tiếng nền rồi mới bật.
 - Chưa xử lý được nhiều người nói cùng lúc: vẫn sai khoảng 50–70%, vì bộ lọc giữ lại mọi giọng người.
+- Khi nói qua micro trên Mac và iPhone, app có nút mở bảng chọn chế độ micro của Apple. Chọn Voice Isolation thì hệ điều hành tự tách giọng người nói gần. Apple không cho app tự bật. Chưa đo với tiếng nói thật.
 - Đã thử thêm GTCRN và DPDFNet-2: nhẹ hơn nhưng kém hơn.
 
 ## App iPhone (bản thử)

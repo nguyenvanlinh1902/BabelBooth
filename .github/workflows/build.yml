@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: ./macos/build.sh
   ios:
-    runs-on: macos-15-intel
+    runs-on: macos-15  # máy Intel khởi động máy ảo iPhone quá chậm
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -28,7 +28,7 @@ jobs:
       - name: Open every screen
         run: |
           phone=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-18")) | .value[] | select(.name | test("^iPhone 16"))][0].udid')
-          xcrun simctl boot "$phone" && xcrun simctl bootstatus "$phone" -b > /dev/null
+          xcrun simctl boot "$phone" && xcrun simctl bootstatus "$phone" -b | tail -3
           xcrun simctl install "$phone" ios/build/Debug-iphonesimulator/BabelBooth.app
           mkdir screenshots
           for screen in talk listen transcripts languages; do
