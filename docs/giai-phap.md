@@ -20,7 +20,7 @@ Nghe tiếng đang phát trên máy, dịch và đọc đè lên khi người n�
 
 | Phần | Trước | Sau | Cách làm |
 |---|---|---|---|
-| Hai model nghe | 2.624 MB | 1.157 MB | Nén 4-bit khi nạp; nghe cũng nhanh hơn |
+| Phần nghe | 2.624 MB | 617 MB khi một thứ tiếng, 1.040 MB khi hai | Nén 4-bit; model của tiếng không ai nói thì không nằm trong RAM |
 | Giọng Việt | 1.287 MB | 214 MB | Bản int8, đọc thẳng trọng số từ file thay vì để ONNX chép thêm bản riêng |
 | Giọng Anh | 504 MB | khoảng 180 MB | Đổi từ Kokoro sang Phonon 31M 8-bit; chỉ nạp khi cần, 2 phút không dùng thì nhả |
 | Dịch | 368 MB | 368 MB | Đã là int8 |
@@ -30,17 +30,21 @@ Cả bộ AI:
 | Lúc | RAM |
 |---|---|
 | Bản đầu tiên, dịch hai chiều | 4.787 MB |
-| Dịch Anh → Việt | 1.762 MB |
-| Dịch cả hai chiều | 1.869 MB |
-| App thật khi dùng, lúc cao | khoảng 2.500 MB |
+| Dịch Anh → Việt | 1.023 MB (bản 0.4.0: 1.762) |
+| Dịch cả hai chiều | 1.511 MB (bản 0.4.0: 1.869) |
+| Quay lại chỉ tiếng Anh sau hơn 30 giây | 1.198 MB |
 
-- Tắt dịch quá 1 phút thì model nghe được nhả khỏi RAM; bật lại mất khoảng 3 giây.
+- Tắt dịch quá 1 phút thì model nghe được nhả khỏi RAM; bật lại mất dưới 1 giây trên Mac.
+- Model tiếng kia chỉ được nạp khi model đang chạy không chắc và Whisper tiny thấy có từ 10% khả năng là tiếng đó. Thử với 50 đoạn giọng thật: lúc đang nghe tiếng Anh, bắt được 22/25 đoạn tiếng Việt dài 1,5 giây, 24/25 đoạn 3 giây, 25/25 đoạn 6 giây, không lần nào nạp thừa. Trong 5 phút tiếng Anh và tiếng Việt xen kẽ, số chữ sai ngang bản cũ và không có câu nào bị nhận nhầm tiếng.
+- Trên Mac, bản nén được lưu lại (khoảng 350 MB mỗi tiếng) nên nạp chỉ mất 0,1–0,2 giây.
 - Bộ đệm GPU của MLX phải đặt giới hạn. Để mặc định, nó từng phình tới 8,4 GB.
-- Trên vài đoạn mẫu, bản nén nghe ra đúng chữ như bản gốc. Chưa đánh giá trên bộ dữ liệu lớn.
+- Tỉ lệ chữ sai trên 25 câu FLEURS mỗi tiếng, tính cả chỗ chỉ khác cách viết số: Anh 7,8%, Việt 10,9%, ngang mức nén cũ. Chưa so với bản không nén.
 
 ### Windows
 
 RAM riêng của từng phần, đo trên máy ảo Windows 4 nhân: nghe tiếng Anh 758 MB, nghe tiếng Việt 729 MB, dịch 351 MB, giọng Anh cũ (Kokoro) 619 MB, giọng Việt 1.257 → 282 MB. Tổng cả bộ khi dịch hai chiều, đo với giọng Anh cũ: 2.507 MB.
+
+Bản 0.5.0 trên cùng loại máy ảo: 1.377 MB khi nghe tiếng Anh, 2.152 MB sau khi có cả hai thứ tiếng.
 
 - Giọng Việt giữ bản đầy đủ, vì tác giả cảnh báo bản int8 có thể méo tiếng trên CPU đời cũ. Đọc trọng số từ file làm giọng chậm hơn khoảng 27%, vẫn nhanh hơn lúc phát.
 - Cột "Commit size" trong Task Manager có thể tới vài GB trên CPU Intel. Đó là phần thư viện tính toán đặt trước, không phải RAM đang dùng.
