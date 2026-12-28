@@ -186,7 +186,6 @@ struct OverlayView: View {
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.14)))
         .environment(\.colorScheme, .dark)
-        .background(AppleTranslationFallback(ai: interpreter.ai, hub: interpreter.hub))
         .fixedSize(horizontal: false, vertical: true)
         .onHover { hovering = $0 }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { resize($0) }
@@ -271,9 +270,9 @@ struct OverlayView: View {
 
     private func caption(_ entry: Entry) -> some View {
         let translated = entry.translation ?? entry.error ?? "…"
-        let (vietnamese, foreign) = entry.lang == .vi ? (entry.text, translated) : (translated, entry.text)
+        let (mine, foreign) = entry.lang == interpreter.home ? (entry.text, translated) : (translated, entry.text)
         return VStack(alignment: .leading, spacing: 3) {
-            Text(vietnamese)
+            Text(mine)
                 .font(Theme.font(20 * overlay.textScale, .bold))
                 .foregroundStyle(.white)
             Text(foreign)
@@ -284,15 +283,15 @@ struct OverlayView: View {
     }
 }
 
-/// Chọn tiếng nước ngoài dịch qua lại với tiếng Việt.
+/// Chọn tiếng cần dịch qua lại với tiếng của người dùng.
 struct ForeignPicker: View {
     @ObservedObject var interpreter: Interpreter
     @ObservedObject var ai: LocalAI
 
     var body: some View {
-        Picker(tr("Foreign language", "Tiếng nước ngoài"), selection: Binding(get: { interpreter.foreign }, set: { interpreter.choose($0) })) {
+        Picker(tr("Translate with", "Dịch với"), selection: Binding(get: { interpreter.foreign }, set: { interpreter.choose(foreign: $0) })) {
             if ai.choices.isEmpty { Text(interpreter.foreign.label).tag(interpreter.foreign) }
-            ForEach(ai.choices.filter(\.isInstalled)) { Text($0.label).tag($0.lang) }
+            ForEach(ai.choices.filter { $0.isInstalled && $0.lang != interpreter.home }) { Text($0.label).tag($0.lang) }
         }
     }
 }
@@ -309,11 +308,11 @@ struct LanguageMenu<Label: View>: View {
             ForeignPicker(interpreter: interpreter, ai: ai).pickerStyle(.inline)
             Button(tr("Add or remove languages…", "Thêm hoặc gỡ ngôn ngữ…")) { overlay.expand(.languages) }
             Picker(tr("Direction", "Chiều dịch"), selection: $interpreter.mode) {
-                ForEach(Mode.allCases) { Text($0.title(interpreter.foreign)).tag($0) }
+                ForEach(Mode.allCases) { Text($0.title(interpreter.home, interpreter.foreign)).tag($0) }
             }
             .pickerStyle(.inline)
         } label: {
-            label(interpreter.mode == .auto ? "\(interpreter.foreign.name) ⇄ \(Lang.vi.name)" : interpreter.mode.title(interpreter.foreign))
+            label(interpreter.mode == .auto ? "\(interpreter.foreign.name) ⇄ \(interpreter.home.name)" : interpreter.mode.title(interpreter.home, interpreter.foreign))
         }
         .menuStyle(.button)
         .menuIndicator(.hidden)
@@ -337,7 +336,7 @@ struct StatusMenu: View {
         ForeignPicker(interpreter: interpreter, ai: interpreter.ai)
         Button(tr("Add or remove languages…", "Thêm hoặc gỡ ngôn ngữ…")) { overlay.expand(.languages) }
         Picker(tr("Direction", "Chiều dịch"), selection: $interpreter.mode) {
-            ForEach(Mode.allCases) { Text($0.title(interpreter.foreign)).tag($0) }
+            ForEach(Mode.allCases) { Text($0.title(interpreter.home, interpreter.foreign)).tag($0) }
         }
         Picker(tr("Caption position", "Vị trí phụ đề"), selection: $overlay.corner) {
             Text(tr("Top left", "Góc trên trái")).tag(OverlayController.Corner.left)

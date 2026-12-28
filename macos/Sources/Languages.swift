@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Chọn, tải thêm và gỡ các tiếng nước ngoài.
+/// Chọn tiếng của người dùng, tiếng cần dịch, tải thêm và gỡ các tiếng.
 struct LanguagesView: View {
     @ObservedObject var interpreter: Interpreter
     @ObservedObject var ai: LocalAI
@@ -10,7 +10,8 @@ struct LanguagesView: View {
     private var matches: [LocalAI.Choice] {
         // Tìm được cả khi gõ không dấu.
         let query = search.trimmingCharacters(in: .whitespaces)
-        return query.isEmpty ? ai.choices : ai.choices.filter {
+        let others = ai.choices.filter { $0.lang != interpreter.home }
+        return query.isEmpty ? others : others.filter {
             $0.label.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil || $0.lang.code == query.lowercased()
         }
     }
@@ -22,6 +23,14 @@ struct LanguagesView: View {
                 Spacer()
                 Label(tr("Works offline once downloaded", "Tải xong là dùng không cần mạng"), systemImage: "checkmark.circle")
                     .font(Theme.font(13)).foregroundStyle(Theme.inkSoft)
+            }
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(tr("My language", "Tiếng của tôi")).font(Theme.font(15, .semibold))
+                    Text(tr("Everything is translated into this language.", "Mọi thứ được dịch sang tiếng này.")).font(Theme.font(12.5)).foregroundStyle(Theme.inkSoft)
+                }
+                Spacer()
+                LangPicker(title: tr("My language", "Tiếng của tôi"), lang: interpreter.home, choices: ai.choices) { interpreter.choose(home: $0) }
             }
             SearchField(prompt: tr("Search languages", "Tìm ngôn ngữ"), text: $search)
             if let error = ai.installError { Text(error).foregroundStyle(Theme.coral).textSelection(.enabled) }
@@ -74,7 +83,7 @@ struct LanguagesView: View {
     private func installed(_ choice: LocalAI.Choice) -> some View {
         let inUse = choice.lang == interpreter.foreign
         return HStack(spacing: 10) {
-            Button { interpreter.choose(choice.lang) } label: {
+            Button { interpreter.choose(foreign: choice.lang) } label: {
                 HStack {
                     name(choice, flag: 38)
                     if inUse { Label(tr("In use", "Đang dùng"), systemImage: "checkmark").font(Theme.font(13, .semibold)) }
@@ -99,27 +108,20 @@ struct LanguagesView: View {
         VStack(spacing: 8) {
             HStack {
                 name(choice, flag: 30)
-                if ai.installing[choice.lang] == nil {
-                    Button { ai.install(choice.lang) } label: { Image(systemName: "arrow.down.to.line") }
+                if ai.installing[choice.lang.code] == nil {
+                    Button { ai.install(choice.lang.code) } label: { Image(systemName: "arrow.down.to.line") }
                         .buttonStyle(RoundButton())
                         .help(tr("Download", "Tải về"))
                         .accessibilityLabel(tr("Download \(choice.lang.label)", "Tải \(choice.lang.label.lowercasedFirst)"))
                 } else {
-                    Button { ai.cancelInstall(choice.lang) } label: { Image(systemName: "xmark") }
+                    Button { ai.cancelInstall(choice.lang.code) } label: { Image(systemName: "xmark") }
                         .buttonStyle(RoundButton())
                         .help(tr("Cancel", "Huỷ"))
                         .accessibilityLabel(tr("Cancel", "Huỷ"))
                 }
             }
-            if let progress = ai.installing[choice.lang] {
-                GeometryReader { area in
-                    Capsule().fill(Theme.line)
-                    Capsule().fill(Theme.ink).frame(width: max(6, area.size.width * progress))
-                }
-                .frame(height: 6)
-                .accessibilityElement()
-                .accessibilityLabel(tr("Download progress", "Tiến độ tải"))
-                .accessibilityValue("\(Int(progress * 100))%")
+            if let progress = ai.installing[choice.lang.code] {
+                DownloadBar(progress: progress)
             }
         }
         .padding(.vertical, 11)
@@ -130,9 +132,8 @@ struct LanguagesView: View {
     private func size(_ choice: LocalAI.Choice) -> String { ByteCountFormatter.string(fromByteCount: choice.size, countStyle: .file) }
 
     private func detail(_ choice: LocalAI.Choice) -> String {
-        if !choice.isRemovable && choice.isInstalled { return tr("Built in", "Có sẵn") }
         var text = size(choice)
-        if let progress = ai.installing[choice.lang] { text = tr("Downloading", "Đang tải") + " · \(text) (\(Int(progress * 100))%)" }
+        if let progress = ai.installing[choice.lang.code] { text = tr("Downloading", "Đang tải") + " · \(text) (\(Int(progress * 100))%)" }
         return choice.voiceGroup == nil ? text + tr(" · macOS voice", " · giọng của macOS") : text
     }
 }

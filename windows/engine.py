@@ -23,20 +23,23 @@ DATA = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".babelbooth")) / "Babe
 INTERFACE = ""  # "en", "vi" hoặc rỗng là theo máy
 
 
+def system_language():
+    """Mã tiếng của Windows, hoặc "en" nếu app chưa có tiếng đó."""
+    code = "en"
+    if sys.platform == "win32":
+        import ctypes
+        import locale
+
+        code = locale.windows_locale.get(ctypes.windll.kernel32.GetUserDefaultUILanguage(), "en")[:2]
+    return code if code in languages.LANGUAGES else "en"
+
+
 def tr(english, vietnamese):
     """Chữ trên giao diện, theo ngôn ngữ người dùng chọn hoặc ngôn ngữ của máy."""
-    code = INTERFACE
-    if not code and sys.platform == "win32":
-        import ctypes
-
-        # 0x2A là mã tiếng Việt của Windows.
-        code = "vi" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x2A else "en"
-    return vietnamese if code == "vi" else english
+    return vietnamese if (INTERFACE or system_language()) == "vi" else english
 
 
 def language_name(code):
-    if code == "vi":
-        return tr("Vietnamese", "Tiếng Việt")
     name = languages.LANGUAGES.get(code, {}).get("name", {"en": code, "vi": code})
     return tr(name["en"], name["vi"])
 
@@ -69,7 +72,7 @@ class Helper:
         self.lock = threading.Lock()
         environment = {**os.environ, "HF_HOME": str(DATA / "models"), "HF_HUB_OFFLINE": "1", "PYTHONUTF8": "1"}
         self.process = subprocess.Popen(
-            [sys.executable.replace("pythonw.exe", "python.exe"), "-I", "-X", "utf8", str(CORE)],
+            [sys.executable.replace("pythonw.exe", "python.exe"), "-I", "-B", "-X", "utf8", str(CORE)],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open(DATA / "helper.log", "w"),
             env=environment, creationflags=NO_WINDOW,
         )
@@ -97,7 +100,7 @@ class Helper:
             elif request_id == -2:
                 self.on_event("listen", json.loads(body))
             elif request_id == -3:
-                self.on_event("foreign", json.loads(body))
+                self.on_event("packages", json.loads(body))
             elif handler := self.pending.get(request_id):
                 if not body:
                     self.pending.pop(request_id, None)
@@ -275,13 +278,17 @@ class Speaker:
 
 
 class Engine:
-    """notify(kind, value): status, entry, translation, partial, level, speaking, running, voices, foreign, languages,
+    """notify(kind, value): status, entry, translation, partial, level, speaking, running, voices, pair, setup, languages,
     install, sessions, transcript, exported, deleted, error."""
 
     def __init__(self, notify, settings, output=None):
         self.notify, self.settings = notify, settings
         self.running = self.ready = self.closing = False
-        self.foreign = settings.get("foreign", "en")  # tiếng nước ngoài dịch qua lại với tiếng Việt
+        # Tiếng của người dùng, và tiếng đang dịch qua lại với nó.
+        self.home, self.foreign = settings.get("home", "en"), settings.get("foreign", "en")
+        self.setup = None  # cặp đang chọn mà còn thiếu gói: {"pair": (home, foreign), "size": số byte phải tải}
+        self.has_pair = False
+        self.starts_when_ready = False  # người dùng đã bật dịch trong lúc còn thiếu gói
         self.entry = 0
         self.duck_level = settings.get("original", 0.2)
         self.ducker = Ducker()
@@ -297,25 +304,49 @@ class Engine:
     def start(self):
         if self.running:
             return
+        if self.setup and not self.has_pair:
+            self.starts_when_ready = True
+            return
         self.running = True
         self.notify("running", True)
         self.notify("status", tr("Getting ready, a few seconds…", "Đang chuẩn bị, đợi vài giây…"))
-        if self.ready:
+        if self.has_pair:
             self.listen()
 
     def wanted(self):
         """Các tiếng cần dịch, theo chiều dịch đã chọn."""
-        return {"foreign": [self.foreign], "vi": ["vi"]}.get(self.settings.get("direction"), [self.foreign, "vi"])
+        # "vi" là tên chiều dịch của bản cũ, nghĩa là tiếng của người dùng → tiếng kia.
+        return {"foreign": [self.foreign], "vi": [self.home]}.get(self.settings.get("direction"), [self.foreign, self.home])
 
     def send_wanted(self):
         self.helper.send(op="languages", codes=self.wanted())
 
-    def choose(self, code):
-        """Đổi sang một tiếng nước ngoài đã cài."""
-        self.helper.send(op="foreign", code=code)
+    def usual_pair(self, installed):
+        """Cặp đã lưu. Mới cài thì tiếng của người dùng là tiếng của máy."""
+        # Tới bản 0.10 tiếng Việt luôn là một đầu của cặp nên không được lưu lại.
+        upgraded = "foreign" in self.settings or "vi" in installed
+        home = self.settings.get("home") or ("vi" if upgraded else system_language())
+        other = "es" if home == "en" else "en"
+        foreign = self.settings.get("foreign", other)
+        return home, other if foreign == home else foreign
+
+    def choose(self, home=None, foreign=None):
+        """Đổi một hoặc cả hai tiếng. Chọn trùng nhau thì hai tiếng đổi chỗ. Thiếu gói thì `setup` hiện ra để tải."""
+        old = self.setup["pair"] if self.setup else (self.home, self.foreign)
+        pair = home or old[0], foreign or old[1]
+        if pair[0] == pair[1]:
+            pair = old[1], old[0]
+        if pair != old:
+            self.helper.send(op="pair", codes=pair)
+
+    def cancel_setup(self):
+        """Bỏ cặp chưa tải, quay về cặp đang dùng được."""
+        self.package("cancel", "+".join(self.setup["pair"]))
+        if self.has_pair:
+            self.helper.send(op="pair", codes=(self.home, self.foreign))
 
     def package(self, op, code):
-        """op: install, cancel hoặc remove."""
+        """op: install, cancel hoặc remove. `code` là một tiếng, hoặc cả cặp "vi+en" thì kèm luôn những gói cặp nào cũng cần."""
         self.helper.send(op=op, code=code)
 
     def packages_changed(self, value):
@@ -323,12 +354,26 @@ class Engine:
             self.notify("languages", value["languages"])
         elif "install" in value:
             self.notify("install", value)
-        elif value["ready"]:
-            self.foreign = self.settings["foreign"] = value["foreign"]
-            self.send_wanted()
-            self.notify("foreign", self.foreign)
+            # Tải đủ cặp đang đợi thì dùng luôn.
+            if "done" in value and self.setup and value["install"] == "+".join(self.setup["pair"]):
+                self.helper.send(op="pair", codes=self.setup["pair"])
+        elif value["size"]:
+            self.setup = {"pair": tuple(value["pair"]), "size": value["size"]}
+            if self.running and not self.has_pair:
+                self.running, self.starts_when_ready = False, True
+                self.notify("running", False)
+            self.notify("setup", self.setup)
         else:
-            self.choose("en")  # gói đã lưu bị mất: về tiếng Anh, vốn luôn có sẵn
+            self.setup, self.has_pair = None, True
+            self.home, self.foreign = self.settings["home"], self.settings["foreign"] = value["pair"]
+            self.notify("pair", (self.home, self.foreign))
+            if self.running:
+                self.listen()
+            elif self.starts_when_ready:
+                self.start()
+            else:
+                self.send_wanted()
+            self.starts_when_ready = False
 
     def listen(self):
         self.send_wanted()
@@ -360,17 +405,15 @@ class Engine:
             self.ready = True
             self.notify("languages", value["languages"])
             self.notify("voices", value["voices"])
-            if self.foreign != "en":
-                self.choose(self.foreign)
-            if self.running:
-                self.listen()
+            pair = self.usual_pair([item["code"] for item in value["languages"] if item["installed"]])
+            self.helper.send(op="pair", codes=pair)
         elif kind == "closed" and not self.closing:
             self.running = False
             self.audio.stop()
             self.ducker.restore()
             self.notify("running", False)
-            self.notify("error", tr("The AI engine stopped. Run setup.bat again, or see", "Bộ AI đã dừng. Chạy lại setup.bat, hoặc xem") + f" {DATA / 'helper.log'}")
-        elif kind == "foreign":
+            self.notify("error", tr("The AI engine stopped. Reopen the app, or see", "Bộ AI đã dừng. Mở lại app, hoặc xem") + f" {DATA / 'helper.log'}")
+        elif kind == "packages":
             self.packages_changed(value)
         elif kind == "listen" and self.running:
             self.heard(value)
@@ -396,7 +439,7 @@ class Engine:
             self.notify("partial", value["partial"])
 
     def other(self, code):
-        return self.foreign if code == "vi" else "vi"
+        return self.foreign if code == self.home else self.home
 
     def open_audio(self):
         self.audio.start()
@@ -428,10 +471,10 @@ class Engine:
 
     def preview(self, lang):
         """Đọc thử giọng vừa chọn."""
-        sample = "Xin chào, bạn thấy giọng này thế nào?"
-        if lang == "vi":
+        sample = "Hello! Nice to meet you. How are you today?"
+        if lang == "en":
             return self.say(sample, lang)
-        self.helper.send(lambda body: body and self.say(body.decode(), lang), op="translate", text=sample, source="vi", target=lang)
+        self.helper.send(lambda body: body and self.say(body.decode(), lang), op="translate", text=sample, source="en", target=lang)
 
     def speaking(self, entry):
         if self.running:

@@ -4,6 +4,8 @@ Mọi thứ về ngôn ngữ nằm trong [`core/languages.json`](../core/languag
 
 ## Cấu trúc
 
+Hai tiếng bất kỳ ghép được thành cặp, vì mọi tiếng đều dịch qua tiếng Anh.
+
 - `languages`: các tiếng chọn được, theo đúng thứ tự trong menu.
 - `components`: các gói tải về, kèm địa chỉ, cỡ file và sha256. Nhiều tiếng dùng chung một gói được: khi gỡ, gói chỉ bị xoá nếu không còn tiếng nào cần.
 - `families`: các tiếng mà model nhận ngôn ngữ hay lẫn với nhau.
@@ -22,10 +24,10 @@ Mọi thứ về ngôn ngữ nằm trong [`core/languages.json`](../core/languag
 |---|---|
 | `spaces` | `false` nếu chữ viết liền không có khoảng trắng. Mặc định `true` |
 | `experimental` | `true` thì app ghi "thử nghiệm" cạnh tên |
-| `speech.engine` | `parakeet` (các tiếng châu Âu, không cần tải thêm), `sensevoice`, `zipformer` |
-| `speech.vietnamese_threshold` | Whisper cho tiếng Việt từ mức này thì coi là tiếng Việt. Không dùng với `parakeet` |
+| `speech.engine` | `parakeet` (các tiếng châu Âu, dùng chung một model), `sensevoice`, `zipformer` |
+| `speech.vietnamese_threshold` | Khi ghép với tiếng Việt: Whisper cho tiếng Việt từ mức này thì coi là tiếng Việt. Không dùng với `parakeet` |
 | `translation` | Gói dịch hai chiều với tiếng Anh |
-| `voice` | `supertonic`, hoặc `null`: macOS dùng giọng của hệ thống, Windows chỉ hiện chữ |
+| `voice` | `supertonic` (tiếng Anh: `phonon`, tiếng Việt: `vieneu`), hoặc `null`: macOS dùng giọng của hệ thống, Windows chỉ hiện chữ |
 
 ## Các bước
 
@@ -33,6 +35,7 @@ Mọi thứ về ngôn ngữ nằm trong [`core/languages.json`](../core/languag
 2. Thêm gói vào `components` với cỡ file và sha256 (`shasum -a 256 <file>`).
 3. Thêm tiếng vào `languages`.
 4. Chạy `python tests/test_languages.py` (cần `jsonschema` và `certifi`).
-5. Nghe thử vài câu thật xen với tiếng Việt trước khi phát hành. Nghe sai từ khoảng một phần ba số từ thì đặt `experimental`.
+5. Với tiếng dùng `parakeet`, thêm các từ hay gặp vào `core/which.py` để app phân biệt được với các tiếng châu Âu khác.
+6. Nghe thử vài câu thật xen với tiếng Anh trước khi phát hành. Nghe sai từ khoảng một phần ba số từ thì đặt `experimental`.
 
 Chỉ khi dùng một loại model mới thì mới phải sửa code: thêm nó vào `core/speech.py` hoặc `core/ai_helper.py` và vào danh sách `engine` trong schema.

@@ -7,6 +7,7 @@ from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QFontMetrics, QI
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QSystemTrayIcon, QToolButton, QVBoxLayout, QWidget
 
 import engine
+import languages
 from engine import DATA, DEFAULT_VOICES, Engine, language_name, short_name, tr
 from pages import CORAL, SKY, Switch, Window, experimental
 
@@ -52,7 +53,7 @@ class Overlay(QWidget):
         self.speaking = None
         self.message = ""
         self.partial = ""  # phần đang nói dở
-        self.foreign = settings.get("foreign", "en")
+        self.home, self.foreign = settings.get("home", "en"), settings.get("foreign", "en")
         self.drag = None
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
@@ -114,7 +115,7 @@ class Overlay(QWidget):
     def render_captions(self):
         running = self.switch.isChecked()
         self.show_buttons()
-        self.title.setText(f"{short_name(self.foreign)} ⇄ {short_name('vi')} ▾")
+        self.title.setText(f"{short_name(self.foreign)} ⇄ {short_name(self.home)} ▾")
         self.captions.setVisible(running or bool(self.message))
         start = next((i for i, e in enumerate(self.entries) if e["id"] == self.speaking), len(self.entries) - 1)
         visible = self.entries[max(start, 0):][:2]
@@ -137,10 +138,10 @@ class Overlay(QWidget):
 
     def caption(self, entry, active):
         translated = entry["translation"] or "…"
-        vietnamese, foreign = (entry["text"], translated) if entry["lang"] == "vi" else (translated, entry["text"])
+        mine, foreign = (entry["text"], translated) if entry["lang"] == self.home else (translated, entry["text"])
         white, blue = ("#ffffff", SKY) if active else ("#838d9c", "#4f7399")
         return (
-            f'<p style="margin:0 0 10px 0"><span style="font-size:{self.size_of(20)}px;font-weight:700;color:{white}">{escape(vietnamese)}</span>'
+            f'<p style="margin:0 0 10px 0"><span style="font-size:{self.size_of(20)}px;font-weight:700;color:{white}">{escape(mine)}</span>'
             f'<br><span style="font-size:{self.size_of(14)}px;color:{blue}">{escape(foreign)}</span></p>'
         )
 
@@ -219,10 +220,11 @@ class App:
         menu.addAction(tr("Open BabelBooth", "Mở BabelBooth"), self.expand)
         menu.addAction(tr("Show floating captions", "Hiện phụ đề nổi"), self.overlay.show)
         names = {
-            language_name(item["code"]) + experimental(item): item["code"] for item in self.languages if item["installed"]
+            language_name(item["code"]) + experimental(item): item["code"]
+            for item in self.languages if item["installed"] and item["code"] != self.engine.home
         } or {language_name(self.engine.foreign): self.engine.foreign}
-        self.foreign_menu = menu.addMenu(tr("Foreign language", "Tiếng nước ngoài"))
-        self.choices(self.foreign_menu, names, self.engine.foreign, self.choose)
+        self.foreign_menu = menu.addMenu(tr("Translate with", "Dịch với"))
+        self.choices(self.foreign_menu, names, self.engine.foreign, lambda code: self.choose(foreign=code))
         self.foreign_menu.addSeparator()
         self.foreign_menu.addAction(tr("Add or remove languages…", "Thêm hoặc gỡ ngôn ngữ…"), lambda: self.expand(self.window.languages))
         self.overlay.title.setMenu(self.foreign_menu)
@@ -263,10 +265,10 @@ class App:
         self.overlay.render_captions()
         self.window.refresh()
 
-    def choose(self, code):
+    def choose(self, home=None, foreign=None):
         if self.engine.ready:
             self.overlay.message = ""
-            self.engine.choose(code)
+            self.engine.choose(home, foreign)
 
     def package(self, op, code):
         self.install_error = ""
@@ -303,7 +305,8 @@ class App:
 
     def set_voice(self, group, voice):
         self.set(f"voice_{group}", voice)
-        self.engine.preview("vi" if group == "vi" else self.engine.foreign)
+        pair = self.engine.foreign, self.engine.home
+        self.engine.preview(next(code for code in pair if languages.voice_group(code) == group))
 
     def toggle(self):
         self.engine.stop() if self.engine.running else self.engine.start()
@@ -338,9 +341,13 @@ class App:
             self.installing.pop(value["install"], None)
             if "progress" in value:
                 self.installing[value["install"]] = value["progress"]
-            self.install_error = f"{language_name(value['install'])}: {value['error']}" if "error" in value else self.install_error
-        elif kind == "foreign":
-            overlay.foreign = value
+            if "error" in value:
+                self.install_error = tr("Download failed: ", "Tải bị lỗi: ") + value["error"]
+        elif kind == "setup":
+            self.expand()
+        elif kind == "pair":
+            overlay.home, overlay.foreign = value
+            self.window.languages.show_home()
             self.rebuild_menu()
         elif kind == "voices":
             self.voices = value
@@ -351,7 +358,13 @@ class App:
 
 
 def main():
+    if sys.platform == "win32":
+        import ctypes
+
+        # Không có dòng này thì thanh tác vụ hiện biểu tượng của Python.
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("BabelBooth")
     application = QApplication(sys.argv)
+    application.setWindowIcon(App.icon())
     application.setQuitOnLastWindowClosed(False)
     app = App()
     application.aboutToQuit.connect(app.engine.close)

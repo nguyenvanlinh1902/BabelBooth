@@ -12,7 +12,7 @@ final class LocalAI: ObservableObject {
     struct Preset: Identifiable, Hashable {
         let id: String
         let label: String
-        /// "vi", "en", hoặc "other" cho các tiếng nước ngoài còn lại.
+        /// "vi", "en", hoặc "other" cho các tiếng còn lại.
         let group: String
     }
     struct Choice: Identifiable, Hashable {
@@ -30,19 +30,22 @@ final class LocalAI: ObservableObject {
 
     static let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("BabelBooth/voice")
+    /// Lỗi của lần chạy gần nhất.
+    static let log = directory.appendingPathComponent("helper.log")
 
     @Published private(set) var state: State = .missing
     @Published private(set) var presets: [Preset] = []
-    /// Các tiếng nước ngoài chọn được.
+    /// Các tiếng chọn được.
     @Published private(set) var choices: [Choice] = []
 
     enum ListenEvent { case listening, sentence(String, Lang, ClosedRange<Double>?), partial(String, Lang), language(String), failed(String) }
     var onListen: ((ListenEvent) -> Void)?
-    /// Đã đổi tiếng nước ngoài, hoặc `false` nếu tiếng đó chưa cài.
-    var onForeign: ((Lang, Bool) -> Void)?
-    /// Các tiếng đang tải: phần đã xong từ 0 tới 1.
-    @Published private(set) var installing: [Lang: Double] = [:]
+    /// (tiếng của người dùng, tiếng kia, số byte còn phải tải): 0 là đã đổi sang cặp này.
+    var onPair: ((Lang, Lang, Int64) -> Void)?
+    /// Các tiếng đang tải, hoặc cả cặp "vi+en" lúc mới cài app: phần đã xong từ 0 tới 1.
+    @Published private(set) var installing: [String: Double] = [:]
     @Published var installError: String?
+    var onInstalled: ((String) -> Void)?
 
     private let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
     private var process: Process?
@@ -52,22 +55,27 @@ final class LocalAI: ObservableObject {
     private var nextID: Int32 = 0
 
     func start(helper: URL?) {
-        let python = Self.directory.appendingPathComponent(".venv/bin/python")
-        guard process == nil, let helper, FileManager.default.isExecutableFile(atPath: python.path) else { return }
+        // Bản phát hành mang sẵn Python trong app; bản tự build thì dùng cái do setup-ai.sh tạo.
+        let python = [
+            Bundle.main.resourceURL?.appendingPathComponent("python/bin/python3"), Self.directory.appendingPathComponent(".venv/bin/python"),
+        ].compactMap { $0 }.first { FileManager.default.isExecutableFile(atPath: $0.path) }
+        guard process == nil, let helper, let python else { return }
         // Tiến trình phụ chết giữa chừng không được kéo app chết theo khi ghi vào pipe.
         signal(SIGPIPE, SIG_IGN)
 
         let process = Process()
         let stdin = Pipe(), stdout = Pipe()
         process.executableURL = python
-        process.arguments = ["-I", helper.path]
+        process.arguments = ["-I", "-B", helper.path]  // -B: ghi file .pyc vào trong app là hỏng chữ ký
         process.environment = ProcessInfo.processInfo.environment.merging([
             "HF_HOME": Self.directory.appendingPathComponent("models").path,
             "HF_HUB_OFFLINE": "1",
         ]) { $1 }
         process.standardInput = stdin
         process.standardOutput = stdout
-        process.standardError = FileHandle.nullDevice
+        try? FileManager.default.createDirectory(at: Self.directory, withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: Self.log.path, contents: nil)
+        process.standardError = (try? FileHandle(forWritingTo: Self.log)) ?? .nullDevice
         do { try process.run() } catch {
             state = .failed
             return
@@ -118,8 +126,8 @@ final class LocalAI: ObservableObject {
         var date: Date { Date(timeIntervalSince1970: start) }
     }
 
-    func sessions(matching query: String) async -> [Session] {
-        guard let reply = try? await ask(["op": "sessions", "query": query]) else { return [] }
+    func sessions(matching query: String, home: Lang) async -> [Session] {
+        guard let reply = try? await ask(["op": "sessions", "query": query, "home": home.code]) else { return [] }
         return (try? JSONDecoder().decode([Session].self, from: Data(reply.utf8))) ?? []
     }
 
@@ -143,15 +151,16 @@ final class LocalAI: ObservableObject {
     /// Chỉ những tiếng này được dịch, tiếng khác nghe thấy thì bỏ qua.
     func setLanguages(_ langs: [Lang]) { _ = send(["op": "languages", "codes": langs.map(\.code)]) }
 
-    func install(_ lang: Lang) {
+    /// `code` là một tiếng, hoặc cả cặp "vi+en" thì kèm luôn những gói cặp nào cũng cần.
+    func install(_ code: String) {
         installError = nil
-        installing[lang] = 0
-        _ = send(["op": "install", "code": lang.code])
+        installing[code] = 0
+        _ = send(["op": "install", "code": code])
     }
 
-    func cancelInstall(_ lang: Lang) {
-        installing[lang] = nil
-        _ = send(["op": "cancel", "code": lang.code])
+    func cancelInstall(_ code: String) {
+        installing[code] = nil
+        _ = send(["op": "cancel", "code": code])
     }
 
     func remove(_ lang: Lang) {
@@ -159,8 +168,8 @@ final class LocalAI: ObservableObject {
         _ = send(["op": "remove", "code": lang.code])
     }
 
-    /// Chuyển sang một tiếng đã cài, kết quả về qua `onForeign`.
-    func setForeign(_ lang: Lang) { _ = send(["op": "foreign", "code": lang.code]) }
+    /// Đổi cặp tiếng, kết quả về qua `onPair`.
+    func setPair(_ home: Lang, _ foreign: Lang) { _ = send(["op": "pair", "codes": [home.code, foreign.code]]) }
 
     /// Bật/tắt nghe liên tục. Lần bật đầu mất vài giây để nạp model.
     func listen(_ on: Bool) { _ = send(["op": "listen", "on": on]) }
@@ -182,18 +191,23 @@ final class LocalAI: ObservableObject {
         if info["listening"] != nil { onListen?(.listening) }
     }
 
-    private func receiveForeign(_ body: Data) {
+    private func receivePackages(_ body: Data) {
         guard let info = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else { return }
-        if let code = info["foreign"] as? String { onForeign?(Lang(code: code), info["ready"] as? Bool ?? false) }
+        if let codes = info["pair"] as? [String], codes.count == 2 {
+            onPair?(Lang(code: codes[0]), Lang(code: codes[1]), (info["size"] as? NSNumber)?.int64Value ?? 0)
+        }
         if let items = info["languages"] as? [[String: Any]] { choices = items.compactMap(Self.choice) }
         guard let code = info["install"] as? String else { return }
-        let lang = Lang(code: code)
         if let progress = info["progress"] as? Double {
             // Vừa bấm huỷ thì vẫn có thể còn một tin tiến độ tới sau.
-            if installing[lang] != nil { installing[lang] = progress }
+            if installing[code] != nil { installing[code] = progress }
         } else {
-            if info["cancelled"] == nil { installing[lang] = nil }
-            if let error = info["error"] as? String { installError = "\(lang.label): \(error)" }
+            if info["cancelled"] == nil { installing[code] = nil }
+            if let error = info["error"] as? String {
+                installError = tr("Download failed: \(error)", "Tải bị lỗi: \(error)")
+            } else if info["done"] != nil {
+                onInstalled?(code)
+            }
         }
     }
 
@@ -236,7 +250,7 @@ final class LocalAI: ObservableObject {
         } else if id == -2 {
             receiveListen(body)
         } else if id == -3 {
-            receiveForeign(body)
+            receivePackages(body)
         } else if let translation = translations.removeValue(forKey: id) {
             if let text = String(data: body, encoding: .utf8), !text.isEmpty {
                 translation.resume(returning: text)

@@ -19,7 +19,7 @@ struct TranscriptsView: View {
             HStack {
                 PageTitle(tr("Transcripts", "Bản ghi"))
                 Spacer()
-                Button(tr("Delete all…", "Xoá hết…")) { Task { deleting = await ai.sessions(matching: "") } }
+                Button(tr("Delete all…", "Xoá hết…")) { Task { deleting = await ai.sessions(matching: "", home: interpreter.home) } }
                     .buttonStyle(PillButton())
                     .disabled(sessions.isEmpty)
                     .opacity(sessions.isEmpty ? 0.4 : 1)
@@ -81,15 +81,15 @@ struct TranscriptsView: View {
         return day.formatted(.dateTime.weekday(.wide).day().month(.wide).year().locale(Locale(identifier: tr("en", "vi"))))
     }
 
-    /// Tiếng nước ngoài của buổi, để hiện cờ và cặp tiếng.
-    private func foreign(_ session: LocalAI.Session) -> Lang { Lang(code: session.langs.first { $0 != "vi" } ?? "en") }
+    /// Tiếng của người đối diện trong buổi, để hiện cờ và cặp tiếng.
+    private func foreign(_ session: LocalAI.Session) -> Lang { Lang(code: session.langs.first { $0 != interpreter.home.code } ?? interpreter.foreign.code) }
 
     private func row(_ session: LocalAI.Session) -> some View {
         Button { selected = selected == session.id ? nil : session.id } label: {
             HStack(spacing: 14) {
                 Flag(lang: foreign(session), size: 34)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("\(foreign(session).name) ⇄ \(Lang.vi.name)").font(Theme.font(15, .semibold))
+                    Text(session.langs.map { Lang(code: $0).name }.joined(separator: " ⇄ ")).font(Theme.font(15, .semibold))
                     Text(session.preview).foregroundStyle(Theme.inkSoft).lineLimit(1)
                 }
                 Spacer()
@@ -143,7 +143,7 @@ struct TranscriptsView: View {
         // Đang gõ tìm thì đợi ngừng tay.
         try? await Task.sleep(for: .milliseconds(200))
         guard !Task.isCancelled, await ai.waitUntilReady() else { return }
-        sessions = await ai.sessions(matching: query)
+        sessions = await ai.sessions(matching: query, home: interpreter.home)
     }
 
     private func open() async {

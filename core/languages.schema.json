@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "BabelBooth language catalogue",
-  "description": "Every language BabelBooth can translate to and from Vietnamese, in menu order. See docs/languages.md.",
+  "description": "Every language BabelBooth can translate between, in menu order. Any two can be paired. See docs/languages.md.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -82,7 +82,7 @@
                 "exclusiveMinimum": 0,
                 "exclusiveMaximum": 1,
                 "default": 0.25,
-                "description": "Only for engines other than parakeet: treat speech as Vietnamese when Whisper gives it at least this share"
+                "description": "When paired with Vietnamese, for engines other than parakeet: treat speech as Vietnamese when Whisper gives it at least this share"
               }
             }
           },
@@ -126,7 +126,8 @@
                   "engine": {
                     "enum": [
                       "phonon",
-                      "supertonic"
+                      "supertonic",
+                      "vieneu"
                     ]
                   },
                   "component": {
@@ -180,7 +181,7 @@
                 },
                 "path": {
                   "type": "string",
-                  "pattern": "^[a-z]+/[a-z0-9.]+$",
+                  "pattern": "^[a-z]+/[A-Za-z0-9][A-Za-z0-9._-]*$",
                   "description": "Where the file goes inside the folder. Default: the last part of the url"
                 },
                 "size": {

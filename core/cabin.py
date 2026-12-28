@@ -1,18 +1,20 @@
-"""Nghe liên tục tiếng Việt và một tiếng nước ngoài, nhả ra từng vế câu ngay khi nghe xong như phiên dịch cabin."""
+"""Nghe liên tục hai thứ tiếng, nhả ra từng vế câu ngay khi nghe xong như phiên dịch cabin."""
 import gc
 import queue
 import re
+import sys
 import time
+import types
 
 import numpy as np
 
 import languages
 import noise
+import which
 from speech import Sentence, load_speech
 
 RATE = 16_000
 FRAME = 512
-LANGUAGE_MODEL = ("Systran/faster-whisper-tiny", "d90ca5fe260221311c53c58e660288d3deb8d356")
 
 STEP = 0.4            # nghe lại sau mỗi chừng này giây âm thanh mới
 PAUSE = 0.35          # im lặng chừng này thì coi như hết câu
@@ -23,6 +25,13 @@ SETTLED = 0.5         # phải nghe thêm chừng này sau chỗ cắt để ch�
 JOINERS = {
     "en": {"and", "but", "because", "so", "or", "which", "while", "when", "where", "if", "although", "then", "before", "after"},
     "vi": {"và", "nhưng", "vì", "nên", "hoặc", "mà", "thì", "khi", "nếu", "rồi", "để", "sau", "trước", "tuy"},
+    "fr": {"et", "mais", "parce", "car", "donc", "ou", "qui", "quand", "si", "puis", "alors", "avant", "après", "comme"},
+    "de": {"und", "aber", "weil", "denn", "oder", "wenn", "dass", "dann", "obwohl", "bevor", "nachdem", "während", "sondern"},
+    "es": {"y", "pero", "porque", "así", "o", "que", "cuando", "si", "aunque", "entonces", "antes", "después", "mientras"},
+    "it": {"e", "ma", "perché", "quindi", "o", "che", "quando", "se", "anche", "poi", "prima", "dopo", "mentre"},
+    "pt": {"e", "mas", "porque", "então", "ou", "que", "quando", "se", "embora", "depois", "antes", "enquanto"},
+    "nl": {"en", "maar", "omdat", "want", "dus", "of", "die", "als", "wanneer", "dan", "voordat", "nadat", "terwijl"},
+    "ru": {"и", "но", "потому", "поэтому", "или", "который", "когда", "если", "хотя", "затем", "чтобы", "пока"},
 }
 STICKY = 0.04         # ưu tiên tiếng đang nói để không nhảy qua lại
 SHORT = 2.0           # ngắn hơn chừng này mà model tiếng kia chưa chắc thì chưa đổi tiếng
@@ -34,12 +43,12 @@ FOREIGN_EVERY = 15.0  # lâu lâu kiểm xem có phải một thứ tiếng th�
 
 
 def load_models():
+    # faster_whisper chỉ cần av (FFmpeg, kèm x264 theo GPL) để đọc file âm thanh, còn app đưa thẳng mẫu âm thanh vào.
+    sys.modules.setdefault("av", types.ModuleType("av"))
     from faster_whisper import WhisperModel
     from faster_whisper.vad import get_vad_model
-    from huggingface_hub import snapshot_download
 
-    repo, revision = LANGUAGE_MODEL
-    language = WhisperModel(snapshot_download(repo, revision=revision), device="cpu", compute_type="int8", cpu_threads=2)
+    language = WhisperModel(str(languages.folder("whisper-tiny")), device="cpu", compute_type="int8", cpu_threads=2)
     return load_speech(), language, get_vad_model()
 
 
@@ -47,21 +56,19 @@ class Cabin:
     """`on_text(câu, mã, bắt đầu, kết thúc)` khi có câu mới (giờ thực, giây), `on_language(mã)` khi ngôn ngữ đang nghe đổi,
     `on_partial(chữ, mã)` với phần đang nói dở; chữ rỗng là không còn gì dở."""
 
-    def __init__(self, on_text, on_language, on_partial=lambda text, code: None):
+    def __init__(self, pair, on_text, on_language, on_partial=lambda text, code: None):
         self.speech, self.language_model, self.vad = load_models()
         self.on_text, self.on_language, self.on_partial = on_text, on_language, on_partial
         self.clean_noise = noise.Cleaner(self.vad)
         self.partial = ""
-        self.foreign = "en"   # tiếng nước ngoài đang dịch với tiếng Việt
-        self.wanted = {"en", "vi"}
         self.last_used = {}   # lần cuối mỗi tiếng nhả ra một câu, hoặc được nạp
-        self.reset()
+        self.set_pair(pair)
 
-    def set_foreign(self, code):
-        if code != self.foreign:
-            self.speech.unload(self.foreign)
-            self.foreign = code
-            self.reset()
+    def set_pair(self, pair):
+        self.home, self.foreign = self.pair = pair  # tiếng của người dùng, và tiếng kia
+        self.wanted = set(pair)
+        self.speech.set_pair(*pair)
+        self.reset()
 
     def reset(self):
         self.buffer = np.zeros(0, dtype=np.float32)
@@ -102,15 +109,17 @@ class Cabin:
         return sentences, float(np.mean(tokens)) if tokens else 0.0
 
     def main_language(self):
-        return self.language or ("vi" if self.wanted == {"vi"} else self.foreign)
+        return self.language or (self.home if self.wanted == {self.home} else self.foreign)
 
     def listen(self):
+        """Trả về (tiếng đang nghe, các câu, độ chắc). Cách biết là tiếng nào tuỳ cặp, vì mỗi loại model nhầm một kiểu."""
+        current = self.main_language()
+        other = self.foreign if current == self.home else self.home
+        return getattr(self, f"listen_by_{self.speech.way}")(current, other)
+
+    def listen_by_confidence(self, current, other):
         """Model tiếng đang nghe chạy trước. Chỉ khi nó không chắc mới cho model tiếng kia nghe để so,
         và model tiếng kia chỉ nằm trong RAM khi gần đây có người nói tiếng đó."""
-        current = self.main_language()
-        other = "vi" if current == self.foreign else self.foreign
-        if languages.speech(self.foreign)["engine"] != "parakeet":
-            return self.listen_by_sound(current, other)
         sentences, confidence = self.transcribe(current)
         now = time.monotonic()
         if other in self.speech.models:
@@ -130,13 +139,40 @@ class Cabin:
             return other, other_sentences, other_confidence
         return current, sentences, confidence
 
+    def listen_by_text(self, current, other):
+        """Hai tiếng châu Âu chung một model, và nó tự viết đúng tiếng đang nói: nhìn chữ là biết."""
+        sentences, confidence = self.transcribe(current)
+        text = "".join(s.text for s in sentences)
+        chance = which.share(text, current, other, heard=lambda: 1 - self.share(other, current))
+        # Đang nói tiếng này thì phải khác hẳn mới tính là đã đổi tiếng.
+        return other if chance < (0.35 if self.language else 0.5) else current, sentences, confidence
+
+    def listen_by_tag(self, current, other):
+        """SenseVoice tự nhận ra Anh, Trung, Nhật, Hàn. Tiếng Anh thì để model riêng nghe lại cho đúng hơn."""
+        asian = current if current != "en" else other
+        sentences, code = self.speech.run_sherpa(self.speech.load(asian), self.buffer)
+        language = {"yue": "zh"}.get(code, code)
+        if language not in self.pair:
+            language = current
+        now = time.monotonic()
+        if language == "en":
+            self.last_used["en"] = now
+            return "en", *self.transcribe("en")
+        if "en" in self.speech.models and now - self.last_used.get("en", 0) > REST:
+            self.speech.unload("en")
+        return language, sentences, 1.0 if sentences else 0.0
+
     def listen_by_sound(self, current, other):
-        """Model tiếng châu Á không tự biết mình nghe nhầm tiếng, nên chọn tiếng bằng Whisper rồi mới nghe.
+        """Các model còn lại không tự biết mình nghe nhầm tiếng, nên chọn tiếng bằng Whisper rồi mới nghe.
         Whisper bản nhỏ hay nghe tiếng Việt thành tiếng châu Á, nên chỉ cần hơi giống tiếng Việt đã tính là tiếng Việt."""
         now = time.monotonic()
         if not self.compared:
-            vietnamese = self.share("vi", self.foreign) > languages.speech(self.foreign).get("vietnamese_threshold", 0.25)
-            if vietnamese != (current == "vi"):
+            first, second, threshold = self.home, self.foreign, 0.5
+            if "vi" in self.pair:
+                first, second = "vi", self.foreign if self.home == "vi" else self.home
+                threshold = languages.speech(second).get("vietnamese_threshold", 0.25)
+            heard = first if self.share(first, second) > threshold else second
+            if heard != current:
                 current, other = other, current
                 self.last_used[current] = now
             self.compared = len(self.buffer) >= KNOWN_AFTER * RATE
@@ -212,7 +248,7 @@ class Cabin:
         if self.since_foreign >= (2.0 if self.is_other else FOREIGN_EVERY) and length >= 2.0:
             self.since_foreign = 0.0
             code, probability, _ = self.language_model.detect_language(self.buffer[-RATE * 8:])
-            known = code == "vi" or languages.related(code, self.foreign)
+            known = any(languages.related(code, one) for one in self.pair)
             self.is_other = not known and probability > 0.75
             if self.is_other and self.reported != code:
                 self.reported = code
@@ -287,10 +323,10 @@ class Cabin:
 
 def run(requests, on_ready, on_text, on_language, on_partial):
     """Vòng lặp của luồng nghe. requests nhận mảng float32, "start", "stop", tập mã ngôn ngữ cần dịch
-    hoặc bộ một phần tử (mã,) để đổi tiếng nước ngoài."""
+    hoặc bộ (tiếng của người dùng, tiếng kia) để đổi cặp."""
     cabin = None
     active = False
-    wanted, foreign = {"en", "vi"}, "en"
+    wanted, pair = set(), None
     while True:
         try:
             item = requests.get(timeout=None if active or cabin is None else IDLE_UNLOAD)
@@ -305,18 +341,18 @@ def run(requests, on_ready, on_text, on_language, on_partial):
                 cabin.wanted = wanted
             continue
         if isinstance(item, tuple):
-            foreign, = item
+            pair, wanted = item, set(item)
             if cabin:
-                cabin.set_foreign(foreign)
+                cabin.set_pair(pair)
             continue
         if isinstance(item, str):
-            active = item == "start"
+            active = item == "start" and pair is not None
             if active:
                 if cabin is None:
-                    cabin = Cabin(on_text, on_language, on_partial)
+                    cabin = Cabin(pair, on_text, on_language, on_partial)
                     # Lần chạy đầu của Metal chậm, làm nóng trước.
                     cabin.buffer = np.zeros(RATE, dtype=np.float32)
-                    cabin.wanted, cabin.foreign = wanted, foreign
+                    cabin.wanted = wanted
                     cabin.transcribe(cabin.main_language())
                 cabin.wanted = wanted
                 cabin.reset()
@@ -334,8 +370,8 @@ def run(requests, on_ready, on_text, on_language, on_partial):
             if isinstance(following, set):
                 cabin.wanted = wanted = following
             elif isinstance(following, tuple):
-                foreign, = following
-                cabin.set_foreign(foreign)
+                pair, wanted = following, set(following)
+                cabin.set_pair(pair)
                 chunks = []
             elif isinstance(following, str):
                 active = following == "start"

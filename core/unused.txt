@@ -1,3 +1,4 @@
 # Thư viện mà vieneu kéo theo nhưng app không dùng tới, nặng gần 400 MB. "never" để uv bỏ qua.
 gradio ; sys_platform == 'never'
 librosa ; sys_platform == 'never'
+av ; sys_platform == 'never'

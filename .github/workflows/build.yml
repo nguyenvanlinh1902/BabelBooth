@@ -13,7 +13,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - run: ./macos/build.sh
+      - uses: astral-sh/setup-uv@v7
+      - run: ./macos/package.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: BabelBooth-mac, path: macos/build/BabelBooth.dmg }
   ios:
     runs-on: macos-15-intel  # chậm, nhưng máy chip Apple của GitHub hay hết chỗ
     timeout-minutes: 60
@@ -59,10 +62,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: ilammy/msvc-dev-cmd@v1
-      - name: Build loopback.exe
-        shell: cmd
-        working-directory: windows
-        run: cl /nologo /EHsc /O2 /MT /W3 /D_WIN32_WINNT=0x0A00 loopback.cpp /Fe:loopback.exe ole32.lib mmdevapi.lib runtimeobject.lib && del loopback.obj
       - name: Check spoken numbers
         run: python -X utf8 tests/test_numbers_en.py
       - name: Check the language catalogue
@@ -75,64 +74,77 @@ jobs:
         run: python -X utf8 tests/test_listing.py
       - name: Check punctuation
         run: python -X utf8 tests/test_punctuate.py
-      - name: Package
+      - uses: astral-sh/setup-uv@v7
+      - name: Build the installer
         shell: pwsh
         run: |
-          New-Item -ItemType Directory BabelBooth | Out-Null
-          Copy-Item -Recurse core, windows, README.md, LICENSE BabelBooth
-          Compress-Archive BabelBooth BabelBooth-windows.zip
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress | Select-Object -Last 3 }
+          packaging/windows.ps1
       - uses: actions/upload-artifact@v4
-        with: { name: BabelBooth-windows, path: BabelBooth-windows.zip }
+        with: { name: BabelBooth-windows, path: build/BabelBooth-setup.exe }
       - name: Install like a user
-        shell: cmd
-        run: BabelBooth\windows\setup.bat
+        shell: pwsh
+        run: |
+          $p = Start-Process build\BabelBooth-setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/LOG=setup.log" -PassThru -Wait
+          if ($p.ExitCode) { Get-Content setup.log -Tail 30; exit 1 }
+          $app = "$env:LOCALAPPDATA\Programs\BabelBooth"
+          "{0:N0} MB installed" -f ((Get-ChildItem $app -Recurse | Measure-Object Length -Sum).Sum / 1MB)
+          Copy-Item windows\make_samples.py, windows\selftest.py, windows\audiotest.py $app\windows
+          "APP=$app" >> $env:GITHUB_ENV
       - name: Listen, translate and speak
         shell: pwsh
-        working-directory: BabelBooth/windows
         run: |
           $env:PYTHONUTF8 = "1"
-          $py = "$env:LOCALAPPDATA\BabelBooth\.venv\Scripts\python.exe"
-          & $py make_samples.py; if ($LASTEXITCODE) { exit 1 }
-          & $py selftest.py en.wav vi.wav ru.wav ja.wav; $code = $LASTEXITCODE
+          $py = "$env:APP\python\python.exe"
+          & $py -B "$env:APP\windows\make_samples.py"; if ($LASTEXITCODE) { exit 1 }
+          & $py -B "$env:APP\windows\selftest.py" en.wav vi.wav ru.wav ja.wav; $code = $LASTEXITCODE
           Get-Content "$env:LOCALAPPDATA\BabelBooth\helper.log" -Tail 20
           exit $code
       - name: Click through every page
         shell: pwsh
         run: |
-          & "$env:LOCALAPPDATA\BabelBooth\.venv\Scripts\python.exe" -X utf8 tests/test_windows_ui.py screenshots
+          & "$env:APP\python\python.exe" -B -X utf8 tests/test_windows_ui.py screenshots
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: windows-screenshots, path: screenshots, if-no-files-found: ignore }
       - name: Open the app window
         shell: pwsh
-        working-directory: BabelBooth/windows
         run: |
-          $py = "$env:LOCALAPPDATA\BabelBooth\.venv\Scripts\python.exe"
-          $p = Start-Process $py -ArgumentList "-X","utf8","app.py" -PassThru -RedirectStandardError app.log
+          Start-Process "$env:APP\BabelBooth.exe"
           Start-Sleep 25
-          Get-Process python, loopback -ErrorAction SilentlyContinue | Format-Table Name, Id, @{n="MB";e={[int]($_.PrivateMemorySize64/1MB)}}
-          Get-Content app.log
-          if ($p.HasExited) { Write-Error "App closed by itself"; exit 1 }
-          Stop-Process $p
+          $running = Get-Process pythonw, python, loopback -ErrorAction SilentlyContinue | Where-Object Path -like "$env:APP*"
+          $running | Format-Table Name, Id, @{n="MB";e={[int]($_.PrivateMemorySize64/1MB)}}
+          Get-Content "$env:LOCALAPPDATA\BabelBooth\helper.log" -Tail 20
+          if (($running | Select-Object -Unique Name).Count -lt 2) { Write-Error "The app closed by itself"; exit 1 }
+          $running | Stop-Process
       - name: Add a virtual sound card
         uses: LABSN/sound-ci-helpers@19599c3a177e6420c061a473b5aa63d1bc73c925 # v1.0.6
       - name: Capture and duck real audio
         shell: pwsh
-        working-directory: BabelBooth/windows
         run: |
           $env:PYTHONUTF8 = "1"
-          & "$env:LOCALAPPDATA\BabelBooth\.venv\Scripts\python.exe" audiotest.py
+          & "$env:APP\python\python.exe" -B "$env:APP\windows\audiotest.py"
           exit $LASTEXITCODE
+      - name: Uninstall
+        shell: pwsh
+        run: |
+          Remove-Item "$env:APP\windows\make_samples.py", "$env:APP\windows\selftest.py", "$env:APP\windows\audiotest.py"
+          Start-Process "$env:APP\unins000.exe" -ArgumentList "/VERYSILENT" -Wait
+          Start-Sleep 5
+          if (Test-Path "$env:APP\python") { Get-ChildItem $env:APP -Recurse | Select-Object -First 20; exit 1 }
+          if (Test-Path "$env:LOCALAPPDATA\BabelBooth\models") { Write-Error "Models were left behind"; exit 1 }
+          if (-not (Test-Path "$env:LOCALAPPDATA\BabelBooth\transcripts")) { Write-Error "Transcripts must be kept"; exit 1 }
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: windows  # máy macOS của GitHub hay hết chỗ, và bản phát hành chỉ có file Windows
+    # Máy macOS của GitHub hay hết chỗ. Khi đó vẫn phát hành, file .dmg được đăng sau.
+    if: startsWith(github.ref, 'refs/tags/v') && !cancelled() && needs.windows.result == 'success'
+    needs: [windows, macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
-        with: { name: BabelBooth-windows }
-      - run: gh release create "$GITHUB_REF_NAME" BabelBooth-windows.zip --repo "$GITHUB_REPOSITORY" --title "BabelBooth $GITHUB_REF_NAME" --prerelease --notes "Experimental Windows build. On macOS, install from source as described in the README."
+        with: { pattern: BabelBooth-*, merge-multiple: true, path: files }
+      - run: gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --title "BabelBooth $GITHUB_REF_NAME" --prerelease --notes "Windows - run BabelBooth-setup.exe. Mac with Apple silicon - open BabelBooth.dmg and drag the app to Applications."
         env:
           GH_TOKEN: ${{ github.token }}

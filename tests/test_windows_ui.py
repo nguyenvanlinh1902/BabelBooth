@@ -66,14 +66,37 @@ def language(code, installed, size, voice="other", removable=True):
 
 
 catalogue = [
-    language("en", True, 0, "en", False), language("ja", True, 451e6), language("th", True, 168e6, None), language("ru", False, 44e6),
+    language("en", True, 0, "en", False), language("vi", True, 0, "vi", False), language("ja", True, 451e6), language("th", True, 168e6, None), language("ru", False, 44e6),
     language("ko", False, 66e6), language("fr", False, 46e6), language("zh", False, 66e6, None), language("de", False, 45e6),
 ]
 voices = [dict(id="Trúc Ly", label="Trúc Ly (nữ, Bắc)", lang="vi"), dict(id="Easton", label="Easton (nam, Mỹ)", lang="en")]
-app.engine.event("ready", {"languages": catalogue, "voices": voices})
+window = app.window
+
+# Mới cài: chọn hai tiếng, tải một lần, xong là tự nghe.
+fresh = [{**item, "installed": False} for item in catalogue]
+app.engine.event("ready", {"languages": fresh, "voices": voices})
+assert sent[-1] == dict(op="pair", codes=("en", "es"))
+app.engine.event("packages", {"pair": ["en", "es"], "size": 860e6})
+pump()
+assert window.isVisible() and window.whole.currentWidget() is window.setup and not app.engine.running
+app.engine.choose(home="es")
+assert sent[-1] == dict(op="pair", codes=("es", "en")), "Chọn trùng thì đổi chỗ"
+app.engine.event("packages", {"pair": ["vi", "en"], "size": 990e6})
+shot(window, "setup")
+click(window.setup, "Tải rồi dùng luôn (990 MB)")
+assert sent[-1] == dict(op="install", code="vi+en")
+app.engine.event("packages", {"install": "vi+en", "progress": 0.42})
+shot(window, "setup-downloading")
+assert "42%" in window.setup.progress.text() and not window.setup.home.isEnabled()
+app.engine.event("packages", {"install": "vi+en", "done": True})
+assert sent[-1] == dict(op="pair", codes=("vi", "en"))
+app.engine.event("packages", {"languages": catalogue})
+app.engine.event("packages", {"pair": ["vi", "en"], "size": 0})
+pump()
+assert app.engine.running and sent[-1] == dict(op="listen", on=True) and window.whole.currentIndex() == 0
+assert (app.settings["home"], app.settings["foreign"]) == ("vi", "en")
 app.engine.stop()
 app.expand()
-window = app.window
 shot(window, "empty")
 
 # Đang dịch: câu gốc hiện ngay, câu của người Việt nằm trên nền xanh.
@@ -113,7 +136,7 @@ window.go(window.transcripts)
 assert sent[-1]["op"] == "sessions"
 app.engine.notify("sessions", json.dumps([
     dict(name="a.jsonl", start=now, end=now + 600, count=32, langs=["th", "vi"], preview="Rẽ trái và đi thẳng."),
-    dict(name="b.jsonl", start=now - 86_400, end=now - 86_000, count=18, langs=["en"], preview="Mời mọi người cởi giày trước khi vào bên trong."),
+    dict(name="b.jsonl", start=now - 86_400, end=now - 86_000, count=18, langs=["en", "vi"], preview="Mời mọi người cởi giày trước khi vào bên trong."),
 ]))
 click(window.transcripts, "Xem")
 assert sent[-1] == dict(op="export", name="a.jsonl", kind="txt")
@@ -130,18 +153,18 @@ assert not window.transcripts.clear.isEnabled()
 # Ngôn ngữ
 window.go(window.languages)
 app.package("install", "ko")
-app.engine.event("foreign", {"install": "ko", "progress": 0.64})
+app.engine.event("packages", {"install": "ko", "progress": 0.64})
 shot(window, "languages")
 assert "64%" in window.languages.bars["ko"].text()
 window.languages.search.setText("nhat")
 pump()
 click(window.languages, "Dùng")
-assert sent[-1] == dict(op="foreign", code="ja")
-app.engine.event("foreign", {"foreign": "ja", "ready": True})
+assert sent[-1] == dict(op="pair", codes=("vi", "ja"))
+app.engine.event("packages", {"pair": ["vi", "ja"], "size": 0})
 pump()
 assert app.settings["foreign"] == "ja"
 window.languages.search.setText("")
-app.engine.event("foreign", {"foreign": "en", "ready": True})
+app.engine.event("packages", {"pair": ["vi", "en"], "size": 0})
 
 # Cài đặt
 window.go(window.settings)

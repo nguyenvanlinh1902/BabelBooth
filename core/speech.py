@@ -4,16 +4,11 @@ Mọi model khác chạy trên CPU ở cả hai nền tảng: Zipformer (Việt,
 import gc
 import json
 import math
-import platform
-import shutil
-import sys
 from dataclasses import dataclass
-from pathlib import Path
 
 import languages
+from languages import IS_APPLE
 from punctuate import Punctuator
-
-IS_APPLE = sys.platform == "darwin" and platform.machine() == "arm64"
 
 
 @dataclass
@@ -88,11 +83,9 @@ class English:
     def __init__(self):
         import onnx_asr
 
-        folder = languages.root() / "en-speech"
-        if not folder.exists():  # vừa nâng cấp từ bản cũ
-            languages.fetch(["en-speech"])
         self.model = onnx_asr.load_model(
-            "nemo-conformer-tdt", folder, quantization="int8", sess_options=session_options(), providers=["CPUExecutionProvider"]
+            "nemo-conformer-tdt", languages.folder("en-speech"), quantization="int8", sess_options=session_options(),
+            providers=["CPUExecutionProvider"],
         ).with_timestamps()
 
     def hear(self, samples, sure):
@@ -105,14 +98,10 @@ class Vietnamese:
     def __init__(self):
         import onnx_asr
 
-        folder = languages.root() / "vi-speech"
-        if not folder.exists():  # vừa nâng cấp từ bản cũ
-            languages.fetch(["vi-speech"])
         self.model = onnx_asr.load_model(
-            "kaldi-rnnt", folder, sess_options=session_options(), providers=["CPUExecutionProvider"]
+            "kaldi-rnnt", languages.folder("vi-speech"), sess_options=session_options(), providers=["CPUExecutionProvider"]
         ).with_timestamps()
         self.punctuate = Punctuator()
-        forget_old_vietnamese()
 
     def hear(self, samples, sure):
         result = self.model.recognize(samples, sample_rate=16_000)
@@ -143,95 +132,99 @@ class Vietnamese:
         return stretch(split_sentences(tokens), sure, 0.76)
 
 
-def forget_old_vietnamese():
-    """Tới bản 0.8 tiếng Việt do một model gần 400 MB nghe, giờ không dùng nữa."""
-    from huggingface_hub import constants
-
-    for old in (Path(constants.HF_HOME) / "compressed").glob("vi-*.safetensors"):
-        old.unlink(missing_ok=True)
-    for repo in ("mlx-community--parakeet-ctc-0.6b-Vietnamese", "OpenVoiceOS-Model-Exports--nvidia-parakeet-ctc-0.6b-vietnamese-onnx"):
-        shutil.rmtree(Path(constants.HF_HUB_CACHE) / f"models--{repo}", ignore_errors=True)
-
-
-def reuse_old_parakeet(folder):
-    """Tới bản 0.9 app tự nén model rồi cất ở chỗ khác. Chính là file đang phát hành, nên dùng lại cho khỏi tải."""
-    from huggingface_hub import constants
-
-    weights = Path(constants.HF_HOME) / "compressed" / "en-ed2b7e8c-v1.safetensors"
-    original = Path(constants.HF_HUB_CACHE) / "models--mlx-community--parakeet-tdt-0.6b-v3"
-    config = next(original.glob("snapshots/*/config.json"), None)
-    if weights.exists() and config:
-        partial = folder.with_name(f"partial-{folder.name}")
-        shutil.rmtree(partial, ignore_errors=True)
-        partial.mkdir(parents=True)
-        shutil.copyfile(config, partial / "parakeet-600m-mlx.json")
-        weights.rename(partial / "parakeet-600m-mlx.safetensors")
-        partial.rename(folder)
-        shutil.rmtree(original, ignore_errors=True)
-
-
-def load_sherpa(code):
+def load_sherpa(code, language):
     import sherpa_onnx
 
     speech = languages.speech(code)
-    folder = languages.root() / speech["component"]
+    folder = languages.folder(speech["component"])
     if speech["engine"] == "zipformer":
         return sherpa_onnx.OfflineRecognizer.from_transducer(
             encoder=f"{folder}/encoder.onnx", decoder=f"{folder}/decoder.onnx", joiner=f"{folder}/joiner.onnx",
             tokens=f"{folder}/tokens.txt", num_threads=4,
         )
     return sherpa_onnx.OfflineRecognizer.from_sense_voice(
-        model=f"{folder}/model.int8.onnx", tokens=f"{folder}/tokens.txt", num_threads=4, language=code, use_itn=True
+        model=f"{folder}/model.int8.onnx", tokens=f"{folder}/tokens.txt", num_threads=4, language=language, use_itn=True
     )
 
 
+SENSEVOICE = {"en", "zh", "ja", "ko"}  # các tiếng SenseVoice tự nhận ra được
+
+
+def way_to_tell(first, second):
+    """Cách biết đang nghe tiếng nào trong hai tiếng, xem `Cabin.listen`."""
+    engines = [languages.speech(code)["engine"] for code in (first, second)]
+    if engines == ["parakeet", "parakeet"]:
+        return "text"
+    if "sensevoice" in engines and {first, second} <= SENSEVOICE:
+        return "tag"
+    if "vi" in (first, second) and "parakeet" in engines:
+        return "confidence"
+    return "sound"
+
+
 class Speech:
-    """Giữ các model đang nằm trong RAM, theo mã tiếng. `parakeet_*` do từng nền tảng lo."""
+    """Giữ các model đang nằm trong RAM. Thường mỗi tiếng một model, theo mã tiếng; cặp nào chung được model thì chỉ nạp một.
+    `parakeet_*` do từng nền tảng lo."""
 
     def __init__(self):
         self.models = {}
         self.noisy = False  # Cabin báo. Parakeet 110M nghe kém hẳn khi ồn
+        self.way = "confidence"
+
+    def set_pair(self, first, second):
+        self.close()
+        self.way = way_to_tell(first, second)
+
+    def key(self, code):
+        engine = languages.speech(code)["engine"]
+        shared = {"text": "parakeet", "tag": "sensevoice"}.get(self.way)
+        return engine if engine == shared else code
 
     def load(self, code):
-        if code == "en" and code in self.models and isinstance(self.models[code], English) == self.noisy:
-            self.unload(code)
-        if code not in self.models:
-            if code == "vi":
-                self.models[code] = Vietnamese()
-            elif code == "en" and not self.noisy:
-                self.models[code] = English()
+        key = self.key(code)
+        if key == "en" and key in self.models and isinstance(self.models[key], English) == self.noisy:
+            self.unload(key)
+        if key not in self.models:
+            if key == "vi":
+                self.models[key] = Vietnamese()
+            elif key == "en" and not self.noisy:
+                self.models[key] = English()
             elif languages.speech(code)["engine"] == "parakeet":
-                self.models[code] = self.load_parakeet()
+                self.models[key] = self.load_parakeet()
             else:
-                self.models[code] = load_sherpa(code)
+                self.models[key] = load_sherpa(code, "auto" if key == "sensevoice" else code)
+        return self.models[key]
 
-    def unload(self, code):
-        if self.models.pop(code, None):
+    def unload(self, key):
+        if self.models.pop(key, None):
             gc.collect()
 
     def close(self):
-        for code in list(self.models):
-            self.unload(code)
+        for key in list(self.models):
+            self.unload(key)
 
     def transcribe(self, code, samples):
-        self.load(code)
-        model = self.models[code]
+        model = self.load(code)
         if isinstance(model, (English, Vietnamese)):
             return model.hear(samples, self.sure)
         if languages.speech(code)["engine"] == "parakeet":
             return self.run_parakeet(model, samples)
+        return self.run_sherpa(model, samples)[0]
+
+    def run_sherpa(self, model, samples):
+        """Các câu, và mã tiếng nếu model tự nhận ra."""
         stream = model.create_stream()
         stream.accept_waveform(16_000, samples)
         model.decode_stream(stream)
         result = stream.result
         if sum(c.isalnum() for c in result.text) < 2:
-            return []  # tiếng ồn hay bị nghe thành một chữ lẻ
+            return [], ""  # tiếng ồn hay bị nghe thành một chữ lẻ
         # SenseVoice không cho biết độ chắc chắn.
         chances = [math.exp(p) for p in result.ys_log_probs] or [1.0] * len(result.tokens)
         starts = list(result.timestamps)
         return split_sentences([
             Token(*token) for token in zip(result.tokens, starts, token_ends(starts, len(samples) / 16_000), chances)
-        ])
+        ]), result.lang.strip("<|>")
 
 
 def token_ends(starts, length):
@@ -256,11 +249,7 @@ class MLXSpeech(Speech):
         """Trọng số tải về đã nén sẵn, nên nạp nhanh và không tốn RAM cho bản gốc."""
         from parakeet_mlx.utils import from_config
 
-        folder = languages.root() / "parakeet-mlx"
-        if not folder.exists():
-            reuse_old_parakeet(folder)
-        if not folder.exists():
-            languages.fetch(["parakeet-mlx"])
+        folder = languages.folder("parakeet-mlx")
         model = from_config(json.loads((folder / "parakeet-600m-mlx.json").read_text(encoding="utf-8")))
         self.compress(model)
         model.load_weights(str(folder / "parakeet-600m-mlx.safetensors"))
@@ -289,8 +278,8 @@ class MLXSpeech(Speech):
             class_predicate=lambda _, layer: isinstance(layer, nn.Linear) and layer.weight.shape[-1] % 64 == 0,
         )
 
-    def unload(self, code):
-        super().unload(code)
+    def unload(self, key):
+        super().unload(key)
         self.mx.clear_cache()
 
     def run_parakeet(self, model, samples):
@@ -303,17 +292,13 @@ class MLXSpeech(Speech):
 
 class ONNXSpeech(Speech):
     sure, floor = 0.80, 0.65
-    MODEL = ("istupakov/parakeet-tdt-0.6b-v3-onnx", "14bad591109f9512ad41f964d38c55b3c5d4a67e")
-    FILES = ["encoder-model.int8.onnx", "decoder_joint-model.int8.onnx", "vocab.txt", "config.json"]
 
     def load_parakeet(self):
         import onnx_asr
-        from huggingface_hub import snapshot_download
 
-        repo, revision = self.MODEL
-        path = snapshot_download(repo, revision=revision, allow_patterns=self.FILES)
         return onnx_asr.load_model(
-            "nemo-conformer-tdt", path, quantization="int8", sess_options=session_options(), providers=["CPUExecutionProvider"]
+            "nemo-conformer-tdt", languages.folder("parakeet-onnx"), quantization="int8", sess_options=session_options(),
+            providers=["CPUExecutionProvider"],
         ).with_timestamps()
 
     def run_parakeet(self, model, samples):

@@ -16,6 +16,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 DATA.mkdir(parents=True, exist_ok=True)
 spoken, entries, translations, errors, ready, installed = [], {}, {}, [], [], []
+setups = []
 partials, answers = [], {}
 
 
@@ -30,8 +31,10 @@ def notify(kind, value):
         entries[value[0]] = value
     elif kind == "translation":
         translations[value[0]] = value[1]
-    elif kind == "foreign":
-        ready.append(value)
+    elif kind == "pair":
+        ready.append(value[1])
+    elif kind == "setup":
+        setups.append(value)
     elif kind == "languages":
         installed[:] = [item["code"] for item in value if item["installed"]]
     elif kind == "install" and "error" in value:
@@ -41,10 +44,15 @@ def notify(kind, value):
 
 
 opened = []
-engine = Engine(notify, {}, output=lambda samples: spoken.append(np.abs(samples).max()))
+engine = Engine(notify, {"home": "vi"}, output=lambda samples: spoken.append(np.abs(samples).max()))
 engine.open_audio = lambda: opened.append(True)
 engine.start()
-deadline = time.time() + 180
+deadline = time.time() + 240
+# Như người dùng mới: app báo thiếu gói, bấm tải, xong là tự nghe.
+while not setups and not errors and time.time() < deadline:
+    time.sleep(0.1)
+if setups:
+    engine.package("install", "vi+en")
 while not opened and not errors and time.time() < deadline:
     time.sleep(0.1)
 assert opened, f"Không khởi động được: {errors}"
@@ -64,7 +72,7 @@ def choose(code):
     deadline = time.time() + 240
     while code not in installed and not errors and time.time() < deadline:
         time.sleep(0.1)
-    engine.choose(code)
+    engine.choose(foreign=code)
     while code not in ready and not errors and time.time() < deadline:
         time.sleep(0.1)
     assert code in ready, f"Không đổi được sang {code}: {errors}"

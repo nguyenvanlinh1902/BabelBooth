@@ -28,18 +28,24 @@ struct MainView: View {
     @EnvironmentObject private var overlay: OverlayController
 
     var body: some View {
-        HStack(spacing: 0) {
-            sidebar
-            Rectangle().fill(Theme.line).frame(width: 1)
-            Group {
-                switch overlay.page {
-                case .live: LiveView()
-                case .transcripts: TranscriptsView(interpreter: interpreter, ai: interpreter.ai)
-                case .languages: LanguagesView(interpreter: interpreter, ai: interpreter.ai)
-                case .settings: SettingsView(ai: interpreter.ai)
+        Group {
+            if let setup = interpreter.setup {
+                SetupView(interpreter: interpreter, ai: interpreter.ai, setup: setup)
+            } else {
+                HStack(spacing: 0) {
+                    sidebar
+                    Rectangle().fill(Theme.line).frame(width: 1)
+                    Group {
+                        switch overlay.page {
+                        case .live: LiveView()
+                        case .transcripts: TranscriptsView(interpreter: interpreter, ai: interpreter.ai)
+                        case .languages: LanguagesView(interpreter: interpreter, ai: interpreter.ai)
+                        case .settings: SettingsView(ai: interpreter.ai)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .background(Theme.paper)
         .foregroundStyle(Theme.ink)
@@ -138,12 +144,12 @@ struct LiveView: View {
     private var empty: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(interpreter.source == .system
-                ? tr("Play a video.\nIt will be spoken in Vietnamese.", "Mở video lên.\nApp sẽ đọc bằng tiếng Việt.")
+                ? tr("Play a video.\nHear it in \(interpreter.home.label).", "Mở video lên.\nApp sẽ đọc bằng \(interpreter.home.label.lowercasedFirst).")
                 : tr("Just start talking.\nBoth sides are understood.", "Cứ nói đi.\nApp hiểu cả hai bên."))
                 .font(Theme.font(34, .bold))
             Text(interpreter.source == .system
-                ? tr("Works with YouTube, Zoom and any app that plays sound. Vietnamese is spoken back in \(interpreter.foreign.label).", "Dùng được với YouTube, Zoom và mọi app có tiếng. Gặp tiếng Việt thì app đọc lại bằng \(interpreter.foreign.label.lowercasedFirst).")
-                : tr("Speak \(interpreter.foreign.label) or Vietnamese. The language is detected for you.", "Nói \(interpreter.foreign.label.lowercasedFirst) hoặc tiếng Việt, app tự nhận ra."))
+                ? tr("Works with YouTube, Zoom and any app that plays sound. \(interpreter.home.label) is spoken back in \(interpreter.foreign.label).", "Dùng được với YouTube, Zoom và mọi app có tiếng. Gặp \(interpreter.home.label.lowercasedFirst) thì app đọc lại bằng \(interpreter.foreign.label.lowercasedFirst).")
+                : tr("Speak \(interpreter.foreign.label) or \(interpreter.home.label). The language is detected for you.", "Nói \(interpreter.foreign.label.lowercasedFirst) hoặc \(interpreter.home.label.lowercasedFirst), app tự nhận ra."))
                 .font(Theme.font(15))
                 .foregroundStyle(Theme.inkSoft)
         }
@@ -213,6 +219,9 @@ private struct Line: View {
     let isActive: Bool
     @State private var hovering = false
 
+    /// Câu của chính người dùng, dịch cho người đối diện.
+    private var isMine: Bool { entry.lang == interpreter.home }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             if let translation = entry.translation {
@@ -222,13 +231,13 @@ private struct Line: View {
             } else {
                 Text("…").font(Theme.font(30, .bold)).accessibilityLabel(tr("Translating", "Đang dịch"))
             }
-            Text(entry.text).font(Theme.font(isActive ? 15 : 13)).foregroundStyle(entry.lang == .vi ? Theme.ink.opacity(0.75) : Theme.inkSoft)
+            Text(entry.text).font(Theme.font(isActive ? 15 : 13)).foregroundStyle(isMine ? Theme.ink.opacity(0.75) : Theme.inkSoft)
         }
         .textSelection(.enabled)
-        .foregroundStyle(isActive || entry.lang == .vi ? Theme.ink : Theme.inkSoft)
+        .foregroundStyle(isActive || isMine ? Theme.ink : Theme.inkSoft)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(entry.lang == .vi ? 16 : 0)
-        .background(entry.lang == .vi ? Theme.sky.opacity(isActive ? 1 : 0.4) : .clear, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(isMine ? 16 : 0)
+        .background(isMine ? Theme.sky.opacity(isActive ? 1 : 0.4) : .clear, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(alignment: .topTrailing) {
             if hovering, let translation = entry.translation {
                 HStack(spacing: 6) {
@@ -241,7 +250,7 @@ private struct Line: View {
                         .help(tr("Copy the translation", "Copy bản dịch")).accessibilityLabel(tr("Copy the translation", "Copy bản dịch"))
                 }
                 .buttonStyle(RoundButton(size: 30))
-                .padding(entry.lang == .vi ? 10 : 0)
+                .padding(isMine ? 10 : 0)
             }
         }
         .contentShape(Rectangle())
@@ -262,7 +271,7 @@ struct SettingsView: View {
                 PageTitle(tr("Settings", "Cài đặt"))
                 group(tr("Voices", "Giọng đọc")) {
                     if ai.state == .ready {
-                        voice(.vi)
+                        voice(interpreter.home)
                         divider
                         voice(interpreter.foreign)
                         divider
@@ -279,7 +288,7 @@ struct SettingsView: View {
                 }
                 group(tr("Translation", "Dịch")) {
                     row(tr("Direction", "Chiều dịch")) {
-                        PillPicker(title: tr("Direction", "Chiều dịch"), options: Mode.allCases.map { ($0, $0.title(interpreter.foreign)) }, selection: $interpreter.mode)
+                        PillPicker(title: tr("Direction", "Chiều dịch"), options: Mode.allCases.map { ($0, $0.title(interpreter.home, interpreter.foreign)) }, selection: $interpreter.mode)
                     }
                     divider
                     row(tr("With the microphone", "Khi dùng micro"), tr("Parallel keeps listening while speaking.", "Song song: vừa đọc vừa nghe tiếp.")) {
@@ -359,8 +368,7 @@ struct SettingsView: View {
     private var note: String {
         switch ai.state {
         case .loading: return tr("Loading translation and voices…", "Đang nạp bộ dịch và giọng đọc…")
-        case .failed: return tr("The on-device models failed, using macOS translation and voices. Run ./setup-ai.sh again if needed.", "Bộ dịch trên máy bị lỗi, đang dùng dịch và giọng của macOS. Chạy lại ./setup-ai.sh nếu cần.")
-        default: return tr("Using macOS translation and voices. Run ./setup-ai.sh to install the free on-device models.", "Đang dùng dịch và giọng của macOS. Chạy ./setup-ai.sh để cài bản chạy trên máy (miễn phí).")
+        default: return tr("The translation engine is not running. Reopen the app, or reinstall it.", "Bộ dịch không chạy. Mở lại app, hoặc cài lại.")
         }
     }
 }

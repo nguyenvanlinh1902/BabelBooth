@@ -12,7 +12,7 @@ extension String {
     var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
 }
 
-/// Tiếng Việt hoặc một tiếng nước ngoài, theo mã ISO 639-1.
+/// Một thứ tiếng, theo mã ISO 639-1.
 struct Lang: Hashable {
     let code: String
 
@@ -47,23 +47,23 @@ enum Source: String, CaseIterable, Identifiable {
 /// Chiều dịch: tự nhận diện hoặc ép một chiều.
 enum Mode: String, CaseIterable, Identifiable {
     case auto
-    /// Tiếng nước ngoài → Việt. Giữ tên "en" đã lưu trong cài đặt của bản cũ.
+    /// Tiếng kia → tiếng của người dùng. Hai tên "en" và "vi" là của bản cũ, giữ lại để không mất cài đặt.
     case foreign = "en"
-    case vi
+    case home = "vi"
 
     var id: String { rawValue }
-    func title(_ foreign: Lang) -> String {
+    func title(_ home: Lang, _ foreign: Lang) -> String {
         switch self {
         case .auto: return tr("Automatic", "Tự động")
-        case .foreign: return "\(foreign.name) → \(Lang.vi.name)"
-        case .vi: return "\(Lang.vi.name) → \(foreign.name)"
+        case .foreign: return "\(foreign.name) → \(home.name)"
+        case .home: return "\(home.name) → \(foreign.name)"
         }
     }
-    func langs(_ foreign: Lang) -> [Lang] {
+    func langs(_ home: Lang, _ foreign: Lang) -> [Lang] {
         switch self {
-        case .auto: return [foreign, .vi]
+        case .auto: return [foreign, home]
         case .foreign: return [foreign]
-        case .vi: return [.vi]
+        case .home: return [home]
         }
     }
 }

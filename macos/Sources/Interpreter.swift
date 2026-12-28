@@ -45,11 +45,22 @@ final class Interpreter: ObservableObject {
     @Published var mode = Mode(rawValue: UserDefaults.standard.string(forKey: "mode") ?? "") ?? .auto {
         didSet {
             UserDefaults.standard.set(mode.rawValue, forKey: "mode")
-            ai.setLanguages(mode.langs(foreign))
+            ai.setLanguages(mode.langs(home, foreign))
         }
     }
-    /// Tiếng nước ngoài đang dịch qua lại với tiếng Việt.
+    /// Tiếng của người dùng, và tiếng đang dịch qua lại với nó.
+    @Published private(set) var home = Lang(code: UserDefaults.standard.string(forKey: "home") ?? "en")
     @Published private(set) var foreign = Lang(code: UserDefaults.standard.string(forKey: "foreign") ?? "en")
+    /// Cặp tiếng đang chọn mà còn thiếu gói, cần tải trước khi dùng.
+    struct Setup: Equatable {
+        var home, foreign: Lang
+        /// Số byte phải tải.
+        var size: Int64
+        var key: String { "\(home.code)+\(foreign.code)" }
+    }
+    @Published private(set) var setup: Setup?
+    /// Đã có một cặp dùng được, nên bỏ dở việc tải cũng không sao.
+    @Published private(set) var hasPair = false
     /// Ngôn ngữ giao diện: "" là theo máy.
     @Published var interface = UserDefaults.standard.string(forKey: "interface") ?? "" {
         willSet { UserDefaults.standard.set(newValue, forKey: "interface") }
@@ -105,7 +116,6 @@ final class Interpreter: ObservableObject {
         didSet { for (group, key) in Self.voiceKeys { UserDefaults.standard.set(voices[group], forKey: key) } }
     }
 
-    let hub = TranslationHub()
     let ai = LocalAI()
     let meter = Meter()
 
@@ -115,6 +125,8 @@ final class Interpreter: ObservableObject {
     }
     private let systemAudio = SystemAudio()
     private var session = 0
+    /// Người dùng đã bật dịch trong lúc còn thiếu gói.
+    private var startsWhenReady = false
     private let soloEngine = AVAudioEngine()
     private let voiceTrack: VoiceTrack
     /// Dùng khi không nghe song song: engine riêng, không đụng tới micro.
@@ -132,14 +144,17 @@ final class Interpreter: ObservableObject {
         soloTrack = VoiceTrack(engine: soloEngine)
         soloTrack.connect()
         ai.start(helper: Bundle.main.url(forResource: "ai_helper", withExtension: "py"))
-        ai.onForeign = { [weak self] in self?.foreignChanged($0, ready: $1) }
+        ai.onPair = { [weak self] in self?.pairChanged($0, $1, missing: $2) }
+        ai.onInstalled = { [weak self] in
+            // Tải đủ cặp đang đợi thì dùng luôn.
+            guard let self, let setup = self.setup, setup.key == $0 else { return }
+            self.ai.setPair(setup.home, setup.foreign)
+        }
         Task {
-            guard await ai.waitUntilReady() else {
-                foreign = .en  // bộ dịch của Apple chỉ được nối cho Anh ↔ Việt
-                return
-            }
+            guard await ai.waitUntilReady() else { return }
             replaceMissingVoices()
-            if foreign != .en { ai.setForeign(foreign) }
+            let (home, foreign) = usualPair()
+            ai.setPair(home, foreign)
         }
         // Cắm/rút tai nghe làm engine tự dừng, phải mở lại với thiết bị mới.
         observers.append(NotificationCenter.default.addObserver(
@@ -168,32 +183,67 @@ final class Interpreter: ObservableObject {
         }
     }
 
-    // MARK: - Tiếng nước ngoài
+    // MARK: - Cặp tiếng
 
-    func choose(_ lang: Lang) {
-        guard lang != foreign else { return }
-        errorMessage = nil
-        ai.setForeign(lang)
+    /// Cặp đã lưu. Mới cài thì tiếng của người dùng là tiếng của máy.
+    private func usualPair() -> (Lang, Lang) {
+        let saved = UserDefaults.standard
+        let codes = ai.choices.map(\.lang.code)
+        // Tới bản 0.10 tiếng Việt luôn là một đầu của cặp nên không được lưu lại.
+        let upgraded = saved.string(forKey: "foreign") != nil || ai.choices.contains { $0.lang == .vi && $0.isInstalled }
+        let system = Locale.preferredLanguages.compactMap { Locale.Language(identifier: $0).languageCode?.identifier }.first { codes.contains($0) }
+        let home = saved.string(forKey: "home") ?? (upgraded ? "vi" : system ?? "en")
+        let foreign = saved.string(forKey: "foreign") ?? (home == "en" ? "es" : "en")
+        return (Lang(code: home), Lang(code: foreign == home ? (home == "en" ? "es" : "en") : foreign))
     }
 
-    private func foreignChanged(_ lang: Lang, ready: Bool) {
-        // Gói của tiếng đã lưu bị mất thì về tiếng Anh, vốn luôn có sẵn.
-        guard ready else { return ai.setForeign(.en) }
-        foreign = lang
-        UserDefaults.standard.set(lang.code, forKey: "foreign")
-        ai.setLanguages(mode.langs(lang))
+    /// Đổi một hoặc cả hai tiếng. Chọn trùng nhau thì hai tiếng đổi chỗ. Thiếu gói thì `setup` hiện ra để tải.
+    func choose(home newHome: Lang? = nil, foreign newForeign: Lang? = nil) {
+        errorMessage = nil
+        let (oldHome, oldForeign) = setup.map { ($0.home, $0.foreign) } ?? (home, foreign)
+        var pair = (newHome ?? oldHome, newForeign ?? oldForeign)
+        if pair.0 == pair.1 { pair = (oldForeign, oldHome) }
+        guard pair != (oldHome, oldForeign) else { return }
+        ai.setPair(pair.0, pair.1)
+    }
+
+    func downloadSetup() {
+        if let setup { ai.install(setup.key) }
+    }
+
+    /// Bỏ cặp chưa tải, quay về cặp đang dùng được.
+    func cancelSetup() {
+        guard let setup else { return }
+        if ai.installing[setup.key] != nil { ai.cancelInstall(setup.key) }
+        if hasPair { ai.setPair(home, foreign) }
+    }
+
+    private func pairChanged(_ home: Lang, _ foreign: Lang, missing: Int64) {
+        guard missing == 0 else {
+            setup = Setup(home: home, foreign: foreign, size: missing)
+            if isRunning, !hasPair { waitForSetup() }
+            return
+        }
+        setup = nil
+        hasPair = true
+        self.home = home
+        self.foreign = foreign
+        UserDefaults.standard.set(home.code, forKey: "home")
+        UserDefaults.standard.set(foreign.code, forKey: "foreign")
+        ai.setLanguages(mode.langs(home, foreign))
+        if isRunning { listen() } else if startsWhenReady { start() }
+        startsWhenReady = false
     }
 
     /// Nhóm giọng trên máy đọc được tiếng này, nil nếu chỉ có giọng của macOS.
     func voiceGroup(_ lang: Lang) -> String? {
-        if lang == .vi || lang == .en { return lang.code }
-        return ai.choices.first { $0.lang == lang }?.voiceGroup
+        ai.choices.first { $0.lang == lang }?.voiceGroup
     }
 
     func previewVoice(_ lang: Lang) {
-        let sample = "Xin chào! Rất vui được gặp bạn. Hôm nay bạn thế nào?"
-        guard lang != .vi else { return say(sample, in: lang) }
-        Task { if let text = try? await ai.translate(sample, from: .vi, to: lang) { say(text, in: lang) } }
+        let sample = "Hello! Nice to meet you. How are you today?"
+        guard lang != .en else { return say(sample, in: lang) }
+        Task { if let text = try? await ai.translate(sample, from: .en, to: lang) { say(text, in: lang) } }
     }
 
     // MARK: - Bật / tắt
@@ -212,14 +262,23 @@ final class Interpreter: ObservableObject {
         Task {
             guard await ai.waitUntilReady() else {
                 isRunning = false
-                errorMessage = tr("The on-device models are not installed. Run ./setup-ai.sh, then reopen the app.", "Chưa cài bộ dịch trên máy. Chạy ./setup-ai.sh rồi mở lại app.")
+                errorMessage = tr("The translation engine did not start. Reinstall the app, or see \(LocalAI.log.path)", "Bộ dịch không khởi động được. Cài lại app, hoặc xem \(LocalAI.log.path)")
                 return
             }
             guard isRunning, session == self.session else { return }
-            ai.onListen = { [weak self] in self?.handle($0) }
-            ai.setLanguages(mode.langs(foreign))
-            ai.listen(true)
+            // Chưa có cặp nào dùng được thì `pairChanged` sẽ gọi khi tải xong.
+            if hasPair { listen() } else if setup != nil { waitForSetup() }
         }
+    }
+
+    private func listen() {
+        ai.onListen = { [weak self] in self?.handle($0) }
+        ai.listen(true)
+    }
+
+    private func waitForSetup() {
+        isRunning = false
+        startsWhenReady = true
     }
 
     func stop() {
@@ -252,9 +311,9 @@ final class Interpreter: ObservableObject {
             partial = isEcho(text, lang) ? "" : text
         case .language(let code):
             let lang = Lang(code: code)
-            if mode.langs(foreign).contains(lang) {
+            if mode.langs(home, foreign).contains(lang) {
                 status = tr("Translating \(lang.name) → \(other(lang).name)…", "Đang dịch \(lang.name) → \(other(lang).name)…")
-            } else if lang == foreign || lang == .vi {
+            } else if lang == foreign || lang == home {
                 status = tr("Listening to \(lang.label), left as is for the chosen direction.", "Đang nghe \(lang.label.lowercasedFirst), để nguyên theo chiều dịch đã chọn.")
             } else {
                 status = tr("Hearing \(lang.label), left as is. Choose this language to translate it.", "Nghe như \(lang.label.lowercasedFirst) nên để nguyên. Muốn dịch thì chọn tiếng này.")
@@ -344,7 +403,7 @@ final class Interpreter: ObservableObject {
         do {
             engine.prepare()
             try engine.start()
-            status = tr("Listening. Speak \(foreign.label) or Vietnamese.", "Đang nghe. Bạn nói \(foreign.label.lowercasedFirst) hoặc tiếng Việt.")
+            status = tr("Listening. Speak \(foreign.label) or \(home.label).", "Đang nghe. Bạn nói \(foreign.label.lowercasedFirst) hoặc \(home.label.lowercasedFirst).")
         } catch {
             stop()
             errorMessage = tr("Could not open the microphone: \(error.localizedDescription)", "Không mở được micro: \(error.localizedDescription)")
@@ -386,17 +445,18 @@ final class Interpreter: ObservableObject {
         let lang: Lang
         switch mode {
         case .foreign: lang = foreign
-        case .vi: lang = .vi
+        case .home: lang = home
         case .auto:
             let detector = NLLanguageRecognizer()
-            detector.languageConstraints = [NLLanguage(foreign == Lang(code: "zh") ? "zh-Hans" : foreign.code), .vietnamese]
+            let known = [home, foreign].map { ($0, NLLanguage($0.code == "zh" ? "zh-Hans" : $0.code)) }
+            detector.languageConstraints = known.map(\.1)
             detector.processString(text)
-            lang = detector.dominantLanguage == .vietnamese ? .vi : foreign
+            lang = known.first { $0.1 == detector.dominantLanguage }?.0 ?? foreign
         }
         addEntry(entry(text, lang))
     }
 
-    private func other(_ lang: Lang) -> Lang { lang == .vi ? foreign : .vi }
+    private func other(_ lang: Lang) -> Lang { lang == home ? foreign : home }
 
     private func entry(_ text: String, _ lang: Lang) -> Entry { Entry(lang: lang, target: other(lang), text: text) }
 
@@ -417,10 +477,7 @@ final class Interpreter: ObservableObject {
         let lang = entry.lang, target = entry.target, time = savesTranscripts ? entry.time : nil
         Task {
             do {
-                // Chưa cài model trên máy thì mới nhờ tới gói dịch của Apple.
-                let translated = await ai.waitUntilReady()
-                    ? try await ai.translate(text, from: lang, to: target, saving: time)
-                    : try await hub.translate(text, from: lang)
+                let translated = try await ai.translate(text, from: lang, to: target, saving: time)
                 update(id, lang: lang, text: text) { $0.translation = translated }
                 if speak, readsAloud { say(translated, in: target, entry: id) }
             } catch {
@@ -434,10 +491,6 @@ final class Interpreter: ObservableObject {
         guard let index = entries.firstIndex(where: { $0.id == id }),
               entries[index].lang == lang, entries[index].text == text else { return }
         change(&entries[index])
-    }
-
-    func reportTranslationSetupError(_ message: String) {
-        errorMessage = tr("Offline translation is not ready: \(message). Download the languages in System Settings → General → Language & Region → Translation Languages.", "Chưa sẵn sàng dịch offline: \(message). Tải gói ngôn ngữ ở System Settings → General → Language & Region → Translation Languages.")
     }
 
     // MARK: - Đọc bản dịch

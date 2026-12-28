@@ -52,8 +52,8 @@ def read(name):
     return lines
 
 
-def sessions(query=""):
-    """Các buổi, mới nhất trước. Có `query` thì chỉ lấy buổi có câu khớp, kèm câu khớp đầu tiên."""
+def sessions(query="", home="vi"):
+    """Các buổi, mới nhất trước. Có `query` thì chỉ lấy buổi có câu khớp, kèm câu khớp đầu tiên viết bằng tiếng `home`."""
     query, found = fold(query.strip()), []
     for path in sorted(folder().glob("*.jsonl"), reverse=True):
         lines = read(path.stem)
@@ -61,8 +61,8 @@ def sessions(query=""):
         if match:
             found.append(dict(
                 name=path.stem, start=lines[0]["start"], end=lines[-1]["end"], count=len(lines),
-                langs=list(dict.fromkeys(line["lang"] for line in lines)),
-                preview=match["text"] if match["lang"] == "vi" else match["translation"],
+                langs=list(dict.fromkeys(code for line in lines for code in (line["lang"], line["target"]))),
+                preview=match["text"] if match["lang"] == home else match["translation"],
             ))
     return found
 

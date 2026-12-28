@@ -8,7 +8,7 @@ from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QFontMetrics, QPainter, QPolygonF
 from PySide6.QtWidgets import (
     QAbstractButton, QButtonGroup, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QMessageBox,
-    QPushButton, QScrollArea, QStackedWidget, QToolButton, QVBoxLayout, QWidget,
+    QProgressBar, QPushButton, QScrollArea, QStackedWidget, QToolButton, QVBoxLayout, QWidget,
 )
 
 import engine
@@ -46,6 +46,8 @@ QLineEdit:focus {{ border: 1px solid {INK}; }}
 #card {{ background: {SAND}; border-radius: 20px; }}
 #card[current="true"] {{ background: {SKY}; }}
 #dock {{ background: {SAND}; border: 1px solid {LINE}; border-radius: 24px; }}
+QProgressBar {{ background: {LINE}; border: none; border-radius: 3px; max-height: 6px; }}
+QProgressBar::chunk {{ background: {INK}; border-radius: 3px; }}
 #rule {{ background: {LINE}; border: none; }}
 QMenu {{ background: white; border: 1px solid {LINE}; padding: 6px; }}
 QMenu::item {{ padding: 7px 26px; border-radius: 8px; }}
@@ -215,9 +217,9 @@ class Scroll(QScrollArea):
 class Line(QFrame):
     """Một câu: bản dịch chữ to, câu gốc chữ nhỏ. Lời dịch cho người đối diện nằm trên nền xanh trời."""
 
-    def __init__(self, entry):
+    def __init__(self, entry, home):
         super().__init__()
-        self.mine = entry["lang"] == "vi"
+        self.mine = entry["lang"] == home
         self.translation, self.original = label(wrap=True, selectable=True), label(entry["text"], wrap=True, selectable=True)
         layout = column(self.translation, self.original, spacing=4)
         layout.setContentsMargins(*((16, 14, 16, 14) if self.mine else (0, 0, 0, 0)))
@@ -283,14 +285,15 @@ class LivePage(QWidget):
 
     def refresh(self):
         overlay, running = self.app.overlay, self.app.engine.running
-        foreign = language_name(self.app.engine.foreign)
-        self.title.setText(f"{short_name(self.app.engine.foreign)} ⇄ {short_name('vi')}  ▾")
+        home, foreign = language_name(self.app.engine.home), language_name(self.app.engine.foreign)
+        lower = lambda name: name[:1].lower() + name[1:]
+        self.title.setText(f"{short_name(self.app.engine.foreign)} ⇄ {short_name(self.app.engine.home)}  ▾")
         self.title.setMenu(self.app.foreign_menu)
         self.aloud.setText(tr("Reads aloud", "Đọc to") if self.app.settings.get("aloud", True) else tr("Text only", "Chỉ hiện chữ"))
         self.clear.setEnabled(bool(overlay.entries))
-        self.hero.setText(tr("Play a video.\nIt will be spoken in Vietnamese.", "Mở video lên.\nApp sẽ đọc bằng tiếng Việt."))
-        self.hint.setText(tr(f"Works with YouTube, Zoom and any app that plays sound. Vietnamese is spoken back in {foreign}.",
-                             f"Dùng được với YouTube, Zoom và mọi app có tiếng. Gặp tiếng Việt thì app đọc lại bằng {foreign[:1].lower() + foreign[1:]}."))
+        self.hero.setText(tr(f"Play a video.\nHear it in {home}.", f"Mở video lên.\nApp sẽ đọc bằng {lower(home)}."))
+        self.hint.setText(tr(f"Works with YouTube, Zoom and any app that plays sound. {home} is spoken back in {foreign}.",
+                             f"Dùng được với YouTube, Zoom và mọi app có tiếng. Gặp {lower(home)} thì app đọc lại bằng {lower(foreign)}."))
         self.middle.setCurrentIndex(1 if overlay.entries else 0)
         self.button.setChecked(running)
         self.wave.active = running
@@ -308,7 +311,7 @@ class LivePage(QWidget):
         layout = self.scroll.widget().layout()
         for entry in overlay.entries:
             if entry["id"] not in self.lines:
-                line = self.lines[entry["id"]] = Line(entry)
+                line = self.lines[entry["id"]] = Line(entry, self.app.engine.home)
                 layout.insertWidget(layout.count() - 1, line)
             self.lines[entry["id"]].show_state(entry["translation"], entry["id"] == active)
 
@@ -333,7 +336,7 @@ class TranscriptsPage(QWidget):
         self.build()
 
     def refresh(self):
-        self.core.ask("sessions", op="sessions", query=self.search.text())
+        self.core.ask("sessions", op="sessions", query=self.search.text(), home=self.core.home)
 
     def sessions(self, body):
         self.items = json.loads(body)
@@ -365,12 +368,12 @@ class TranscriptsPage(QWidget):
         return {0: tr("Today", "Hôm nay"), 1: tr("Yesterday", "Hôm qua")}.get(ago) or f"{day:%d/%m/%Y}"
 
     def row(self, session, when):
-        foreign = next((code for code in session["langs"] if code != "vi"), "en")
+        foreign = next((code for code in session["langs"] if code != self.core.home), self.core.foreign)
         preview = label(QFontMetrics(self.font()).elidedText(session["preview"], Qt.ElideRight, 380), "soft")
         opened = session["name"] == self.opened
         count = tr(f"{session['count']} line{'' if session['count'] == 1 else 's'}", f"{session['count']} câu")
         line = row(badge(foreign), margins=(0, 6, 0, 6), spacing=14)
-        line.addLayout(column(label(f"{short_name(foreign)} ⇄ {short_name('vi')}", "name"), preview), 1)
+        line.addLayout(column(label(" ⇄ ".join(map(short_name, session["langs"])), "name"), preview), 1)
         line.addWidget(label(f"{when:%H:%M} · {count}"))
         line.addWidget(pill(tr("Close", "Đóng") if opened else tr("Open", "Xem"), lambda: self.open(None if opened else session["name"])))
         return line
@@ -426,7 +429,7 @@ class TranscriptsPage(QWidget):
 
 
 class LanguagesPage(QWidget):
-    """Chọn, tải thêm và gỡ các tiếng nước ngoài."""
+    """Chọn tiếng của người dùng, tiếng cần dịch, tải thêm và gỡ các tiếng."""
 
     def __init__(self, app):
         super().__init__(objectName="page")
@@ -441,18 +444,28 @@ class LanguagesPage(QWidget):
         layout.setSpacing(14)
         layout.addLayout(row(label(tr("Languages", "Ngôn ngữ"), "h1"), None,
                              label(tr("Works offline once downloaded", "Tải xong là dùng không cần mạng"), "soft")))
+        self.home = pill("")
+        mine = row(margins=(0, 0, 12, 0))
+        mine.addLayout(column(label(tr("My language", "Tiếng của tôi"), "name"),
+                              label(tr("Everything is translated into this language.", "Mọi thứ được dịch sang tiếng này."), "soft")), 1)
+        mine.addWidget(self.home)
+        layout.addLayout(mine)
         layout.addWidget(self.search)
         layout.addWidget(self.error)
         layout.addWidget(self.scroll, 1)
+
+    def show_home(self):
+        fill_picker(self.home, self.app, self.app.engine.home, lambda code: self.app.choose(home=code))
 
     def refresh(self):
         app, query = self.app, plain(self.search.text().strip())
         self.error.setText(app.install_error)
         self.error.setVisible(bool(app.install_error))
         # Tiến độ về liên tục; chỉ dựng lại danh sách khi có gì khác ngoài con số.
-        state = query, app.languages, set(app.installing), app.engine.foreign
+        state = query, app.languages, set(app.installing), app.engine.home, app.engine.foreign
         if state != self.shown:
             self.shown = state
+            self.show_home()
             self.build(query)
         for code, progress in app.installing.items():
             if code in self.bars:
@@ -460,7 +473,7 @@ class LanguagesPage(QWidget):
 
     def build(self, query):
         self.bars = {}
-        matches = [item for item in self.app.languages if query in plain(language_name(item["code"]))]
+        matches = [item for item in self.app.languages if query in plain(language_name(item["code"])) and item["code"] != self.app.engine.home]
         installed, available = ([i for i in matches if i["installed"] == state] for state in (True, False))
         shown = []
         if installed:
@@ -478,7 +491,7 @@ class LanguagesPage(QWidget):
 
     def row(self, item, margins):
         app, code = self.app, item["code"]
-        detail = tr("Built in", "Có sẵn") if item["installed"] and not item["removable"] else f"{item['size'] / 1e6:.0f} MB"
+        detail = f"{item['size'] / 1e6:.0f} MB"
         if not item["voice"]:
             detail += tr(" · captions only", " · chỉ hiện chữ")
         info = label(detail, "soft")
@@ -492,7 +505,7 @@ class LanguagesPage(QWidget):
         elif code == app.engine.foreign:
             line.addWidget(label("✓ " + tr("In use", "Đang dùng"), "name"))
         else:
-            line.addWidget(pill(tr("Use", "Dùng"), lambda: app.choose(code), filled=True))
+            line.addWidget(pill(tr("Use", "Dùng"), lambda: app.choose(foreign=code), filled=True))
             if item["removable"]:
                 line.addWidget(pill(tr("Remove", "Gỡ"), lambda: self.remove(item)))
         return line
@@ -502,6 +515,86 @@ class LanguagesPage(QWidget):
         question = tr(f"Remove {name}? This frees {size}. You can download it again later.", f"Gỡ {name}? Máy trống thêm {size}. Sau này tải lại được.")
         if QMessageBox.question(self, "BabelBooth", question) == QMessageBox.Yes:
             self.app.package("remove", item["code"])
+
+
+def fill_picker(button, app, current, action):
+    """Biến một nút thành ô chọn tiếng."""
+    menu = QMenu(button)
+    names = sorted((language_name(item["code"]) + experimental(item), item["code"]) for item in app.languages)
+    app.choices(menu, dict(names), current, lambda code: QTimer.singleShot(0, lambda: action(code)))
+    if old := button.menu():
+        old.deleteLater()
+    button.setMenu(menu)
+    button.setText(language_name(current) + "  ▾")
+
+
+class SetupPage(QWidget):
+    """Lần đầu mở app, hoặc vừa chọn tiếng chưa tải: chọn hai tiếng rồi tải một lần."""
+
+    def __init__(self, app):
+        super().__init__(objectName="page")
+        self.app = app
+        self.title = label(name="hero", wrap=True)
+        self.home, self.foreign = pill(""), pill("")
+        card = QFrame(objectName="card")
+        inside = QVBoxLayout(card)
+        inside.setContentsMargins(20, 12, 20, 12)
+        inside.setSpacing(12)
+        for text, button in ((tr("My language", "Tiếng của tôi"), self.home), (tr("Translate with", "Dịch với"), self.foreign)):
+            button.setAccessibleName(text)
+            inside.addLayout(row(label(text, "name"), None, button))
+            if button is self.home:
+                inside.addWidget(rule())
+        self.error = label(name="error", wrap=True)
+        self.bar = QProgressBar(textVisible=False)
+        self.progress = label()
+        self.download, self.cancel = pill("", self.start, filled=True), pill("", app.engine.cancel_setup)
+        content = QWidget()
+        content.setMaximumWidth(560)
+        layout = QVBoxLayout(content)
+        layout.setSpacing(18)
+        layout.addStretch()
+        layout.addWidget(self.title)
+        layout.addWidget(label(tr("Download once. After that everything works offline, and no sound leaves this computer.",
+                                  "Chỉ tải một lần. Sau đó dùng không cần mạng, và tiếng không rời khỏi máy này."), "soft", wrap=True))
+        for item in (card, self.error, self.bar, self.progress):
+            layout.addWidget(item)
+        layout.addLayout(row(self.download, self.cancel, None))
+        layout.addStretch()
+        outer = QHBoxLayout(self)
+        outer.addStretch(1)
+        outer.addWidget(content, 8)
+        outer.addStretch(1)
+        self.shown = None
+
+    def start(self):
+        self.app.package("install", "+".join(self.app.engine.setup["pair"]))
+
+    def refresh(self):
+        app, setup = self.app, self.app.engine.setup
+        if not setup:
+            return
+        (home, foreign), size = setup["pair"], f"{setup['size'] / 1e6:.0f} MB"
+        if (state := (home, foreign, [item["installed"] for item in app.languages])) != self.shown:
+            self.shown = state
+            fill_picker(self.home, app, home, lambda code: app.choose(home=code))
+            fill_picker(self.foreign, app, foreign, lambda code: app.choose(foreign=code))
+        progress = app.installing.get(f"{home}+{foreign}")
+        busy, again = progress is not None, app.engine.has_pair
+        self.title.setText(tr("One more download.", "Cần tải thêm một chút.") if again else
+                           tr("Hear any video\nin your language.", "Mở video nào cũng nghe được\nbằng tiếng của bạn."))
+        self.home.setEnabled(not busy)
+        self.foreign.setEnabled(not busy)
+        self.error.setText(app.install_error)
+        self.error.setVisible(bool(app.install_error))
+        self.bar.setVisible(busy)
+        self.bar.setValue(round((progress or 0) * 100))
+        self.progress.setVisible(busy)
+        self.progress.setText(tr("Downloading", "Đang tải") + f" {size} · {progress or 0:.0%}")
+        self.download.setVisible(not busy)
+        self.download.setText(tr("Download and start", "Tải rồi dùng luôn") + f" ({size})")
+        self.cancel.setVisible(busy or again)
+        self.cancel.setText(tr("Cancel", "Huỷ") if busy else tr("Not now", "Để sau"))
 
 
 class SettingsPage(QWidget):
@@ -518,17 +611,18 @@ class SettingsPage(QWidget):
 
     def refresh(self):
         app = self.app
-        state = dict(app.settings), app.voices, app.engine.foreign, app.overlay.isVisible()
+        state = dict(app.settings), app.voices, app.engine.home, app.engine.foreign, app.overlay.isVisible()
         if state != self.shown:
             self.shown = state
             self.build()
 
     def build(self):
         app, get = self.app, self.app.settings.get
-        foreign, vietnamese = short_name(app.engine.foreign), short_name("vi")
+        foreign, home = short_name(app.engine.foreign), short_name(app.engine.home)
         shown = [label(tr("Voices", "Giọng đọc"), "h2")]
-        for code in ("vi", app.engine.foreign):
-            if group := languages.voice_group(code):
+        voices = {languages.voice_group(code): code for code in (app.engine.foreign, app.engine.home)}  # hai tiếng có thể chung một giọng
+        for group, code in reversed(voices.items()):
+            if group:
                 shown += [self.voice(code, group), rule()]
         shown += [
             self.row(tr("Read translations aloud", "Đọc bản dịch thành tiếng"), self.switch("aloud")), rule(),
@@ -536,7 +630,7 @@ class SettingsPage(QWidget):
                 [(f"{n}%", n / 100) for n in (10, 20, 35, 50, 100)], app.engine.duck_level, app.set_original)),
             label(tr("Translation", "Dịch"), "h2"),
             self.row(tr("Direction", "Chiều dịch"), Choices(
-                [(tr("Automatic", "Tự động"), "auto"), (f"{foreign} → {vietnamese}", "foreign"), (f"{vietnamese} → {foreign}", "vi")],
+                [(tr("Automatic", "Tự động"), "auto"), (f"{foreign} → {home}", "foreign"), (f"{home} → {foreign}", "vi")],
                 get("direction", "auto"), app.set_direction)), rule(),
             self.row(tr("Save transcripts", "Tự lưu bản ghi"), self.switch("save"), tr("Kept on this computer only.", "Chỉ nằm trên máy này.")),
             label(tr("Floating captions", "Phụ đề nổi"), "h2"),
@@ -611,19 +705,32 @@ class Window(QWidget):
             side.addWidget(button)
             self.stack.addWidget(page)
         side.addStretch()
-        layout = QHBoxLayout(self)
+        main = QWidget()
+        layout = QHBoxLayout(main)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.addWidget(sidebar)
         layout.addWidget(self.stack, 1)
+        self.app, self.setup, self.whole = app, SetupPage(app), QStackedWidget()
+        self.whole.addWidget(main)
+        self.whole.addWidget(self.setup)
+        around = QHBoxLayout(self)
+        around.setContentsMargins(0, 0, 0, 0)
+        around.addWidget(self.whole)
 
     def go(self, page):
         self.stack.setCurrentWidget(page)
         self.group.button(self.stack.indexOf(page)).setChecked(True)
         page.refresh()
+        self.refresh_setup()
+
+    def refresh_setup(self):
+        self.whole.setCurrentIndex(1 if self.app.engine.setup else 0)
+        self.setup.refresh()
 
     def refresh(self):
         """Bản ghi tự tải lại khi mở trang, không phải mỗi khi có chữ mới."""
+        self.refresh_setup()
         page = self.stack.currentWidget()
         if page is not self.transcripts:
             page.refresh()

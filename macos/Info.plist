@@ -6,6 +6,8 @@
     <string>BabelBooth</string>
     <key>CFBundleDisplayName</key>
     <string>BabelBooth</string>
+    <key>CFBundleIconFile</key>
+    <string>icon</string>
     <key>CFBundleIdentifier</key>
     <string>com.linhnv.tatv</string>
     <key>CFBundleExecutable</key>

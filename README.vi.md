@@ -1,8 +1,8 @@
 # BabelBooth
 
-Dịch cabin giữa tiếng Việt và 28 thứ tiếng cho mọi thứ đang phát trên máy tính: mở YouTube, Zoom hay phim, BabelBooth tự hạ nhỏ tiếng gốc, đọc bản dịch đè lên và hiện phụ đề song ngữ ở góc màn hình.
+Dịch cabin 29 thứ tiếng, ghép cặp tuỳ ý, cho mọi thứ đang phát trên máy tính: mở YouTube, Zoom hay phim, BabelBooth tự hạ nhỏ tiếng gốc, đọc bản dịch đè lên và hiện phụ đề song ngữ ở góc màn hình.
 
-Miễn phí, chạy hoàn toàn trên máy, không cần API key. Âm thanh không gửi đi đâu, thống kê sử dụng của các thư viện đi kèm cũng được tắt. Mạng chỉ cần khi cài đặt và khi tải thêm tiếng mới.
+Miễn phí, chạy hoàn toàn trên máy, không cần API key. Âm thanh không gửi đi đâu, thống kê sử dụng của các thư viện đi kèm cũng được tắt. Mạng chỉ cần khi tải tiếng.
 
 [English](README.md)
 
@@ -16,31 +16,22 @@ Miễn phí, chạy hoàn toàn trên máy, không cần API key. Âm thanh khô
 | Nghe micro | Có | Chưa |
 | Chạy model nghe bằng | GPU | CPU |
 | RAM | Khoảng 0,6–1,2 GB | Khoảng 0,6–1,5 GB |
-| Tải về lần đầu | Khoảng 1,5 GB | Khoảng 2,5 GB |
+| Tải về lần đầu | App khoảng 0,15 GB, rồi 0,9–1 GB cho tiếng Anh với tiếng Việt hoặc Tây Ban Nha | App, rồi khoảng 1,6 GB cho tiếng Việt và Anh |
 
 Máy 8 GB RAM có thể đủ nhưng chưa thử; nên có 16 GB.
 
-## Cài trên macOS
+## Cài đặt
 
-Cần [uv](https://docs.astral.sh/uv/) và Command Line Tools (`xcode-select --install`), không cần Xcode.
+Tải ở trang [Releases](https://github.com/nguyenvanlinh1902/BabelBooth/releases), không phải cài thêm gì khác.
 
-```bash
-git clone https://github.com/nguyenvanlinh1902/BabelBooth.git
-cd BabelBooth
-./macos/setup-ai.sh     # tải model, chỉ một lần
-./macos/build.sh
-open macos/build/BabelBooth.app
-```
+- **Windows:** mở `BabelBooth-setup.exe`. Máy tự cài rồi mở app luôn, không hỏi gì.
+- **Mac:** mở `BabelBooth.dmg`, kéo app vào Applications rồi mở. Khi macOS hỏi quyền ghi âm thanh hệ thống, bấm **Cho phép**.
 
-Lần đầu mở, macOS hỏi quyền ghi âm thanh hệ thống: bấm **Cho phép**.
+Lần đầu mở, chọn tiếng của bạn và tiếng cần dịch, rồi bấm **Tải rồi dùng luôn**.
 
-## Cài trên Windows
+Bộ cài chưa được ký số nên hệ thống cảnh báo một lần. Trên Windows bấm **More info → Run anyway**. Trên Mac vào **Cài đặt hệ thống → Quyền riêng tư & Bảo mật**, bấm **Vẫn mở**.
 
-1. Tải file zip ở trang [Releases](https://github.com/nguyenvanlinh1902/BabelBooth/releases) và giải nén.
-2. Bấm đúp `windows\setup.bat`, đợi tải model.
-3. Bấm đúp `windows\BabelBooth.bat`.
-
-File chưa được ký số nên SmartScreen có thể cảnh báo.
+Muốn tự build thì cần [uv](https://docs.astral.sh/uv/). Trên Mac có Command Line Tools: chạy `./macos/setup-ai.sh` một lần rồi `./macos/build.sh`; `./macos/package.sh` tạo file .dmg. Trên Windows, `packaging/windows.ps1` tạo bộ cài.
 
 ## App iPhone (bản thử)
 
@@ -52,11 +43,11 @@ Chữ gốc hiện ngay khi đang nói. Mọi câu đã dịch được lưu tr�
 
 ## Các thứ tiếng
 
-Bạn chọn một tiếng để dịch qua lại với tiếng Việt (bấm vào "Anh ⇄ Việt" trên khung phụ đề, hoặc trong menu). Muốn có thêm tiếng thì mở **Ngôn ngữ**, mỗi tiếng 25–450 MB, tiếng đầu nặng hơn vì các tiếng sau dùng chung giọng đọc và bộ nghe. Tiếng đã cài dùng không cần mạng, không dùng nữa thì gỡ cho nhẹ máy. Ai đang nói tiếng gì thì app tự nhận.
+Bạn chọn tiếng của mình và tiếng cần dịch, cặp nào cũng được: Việt ⇄ Thái, Anh ⇄ Tây Ban Nha, Pháp ⇄ Nhật. Đổi tiếng thì bấm vào "Anh ⇄ Việt" trên khung phụ đề. Muốn có thêm tiếng thì mở **Ngôn ngữ**, tiếng đầu nặng hơn vì các tiếng sau dùng chung giọng đọc và bộ nghe. Tiếng đã cài dùng không cần mạng, không dùng nữa thì gỡ cho nhẹ máy. Ai đang nói tiếng gì thì app tự nhận.
 
 | Tiếng | Nghe | Đọc thành tiếng |
 |---|---|---|
-| Anh | Có | Có |
+| Anh, Việt | Có | Có |
 | Pháp, Đức, Tây Ban Nha, Ý, Bồ Đào Nha, Hà Lan, Nga, Ukraina, Ba Lan, Séc, Slovak, Hungary, Romania, Bulgaria, Croatia, Thụy Điển, Đan Mạch, Phần Lan, Estonia | Có | Có |
 | Nhật, Hàn | Có | Có |
 | Trung (phổ thông), Thái | Có | macOS: giọng của hệ thống. Windows: mới chỉ hiện chữ |
@@ -91,7 +82,7 @@ Vì sao làm vậy và còn thiếu gì: [docs/giai-phap.md](docs/giai-phap.md),
 
 ## Giấy phép
 
-Mã nguồn: MIT. Các model được tải riêng từ Hugging Face hoặc [bản phát hành gói ngôn ngữ](https://github.com/nguyenvanlinh1902/BabelBooth/releases/tag/languages-1) của dự án, và có giấy phép riêng:
+Mã nguồn: MIT. Thư viện nằm trong bộ cài: [docs/licences-desktop.md](docs/licences-desktop.md). Các model được tải riêng từ Hugging Face hoặc [bản phát hành gói ngôn ngữ](https://github.com/nguyenvanlinh1902/BabelBooth/releases/tag/languages-1) của dự án, và có giấy phép riêng:
 
 | Model | Việc | Giấy phép |
 |---|---|---|

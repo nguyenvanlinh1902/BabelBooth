@@ -16,7 +16,8 @@ sys.path.insert(0, str(CORE))
 import languages
 
 jsonschema.validate(languages.CATALOG, json.loads((CORE / "languages.schema.json").read_text(encoding="utf-8")))
-used = {name for code in languages.LANGUAGES for name in languages.components(code)} | set(languages.BUILT_IN) | {"parakeet-mlx"}  # chỉ máy Mac tải
+used = {name for code in languages.LANGUAGES for name in languages.components(code)} | set(languages.BASE)
+used |= {"parakeet-mlx", "parakeet-onnx", "vieneu-int8", "vieneu-fp32"}  # mỗi máy chỉ tải một trong hai
 assert used == set(languages.COMPONENTS), f"Gói thiếu hoặc thừa: {used ^ set(languages.COMPONENTS)}"
 
 # Cài và gỡ với gói giả, "mạng" là một hàm trả về file nén nhỏ.
@@ -61,19 +62,26 @@ with tempfile.TemporaryDirectory() as home:
     os.environ["HF_HOME"] = home
     store = languages.Store(lambda **event: events.append(event))
     folders = lambda: {path.name for path in languages.root().iterdir()}
-    assert languages.installed() == ["en"] and not store.use("ru")
+    assert languages.installed() == [] and store.use(["vi", "en"]) == len(PACK) * len(languages.components("vi+en"))
+    store.install("vi+en")
+    wait(lambda e: e.get("install") == "vi+en" and e.get("done"))
+    assert languages.installed() == ["en", "vi"] and store.use(["vi", "en"]) == 0 and store.current == ("vi", "en")
+    ours = folders()
+    assert ours == set(languages.components("vi+en")) and set(languages.BASE) < ours
+    extra = lambda: folders() - ours
     for code in ("ru", "fr", "ja", "th"):
         store.install(code)
     wait(lambda e: e.get("install") == "th" and e.get("done"))
-    assert languages.installed() == ["en", "ja", "th", "ru", "fr"]
-    assert store.use("ru")
+    assert languages.installed() == ["en", "vi", "ja", "th", "ru", "fr"]
+    assert store.use(["ja", "ru"]) == 0, "Hai tiếng bất kỳ phải ghép được"
     store.remove("ru")
-    store.remove("en")
-    assert {"en", "ru"} <= set(languages.installed()), "Gỡ mất tiếng đang dùng hoặc tiếng Anh"
-    store.remove("fr")
-    assert folders() == {"ru", "ja", "th", "thai", "sensevoice", "supertonic"}, "Phải giữ gói dùng chung"
     store.remove("ja")
-    assert folders() == {"ru", "th", "thai", "supertonic"}, "Phải xoá gói không còn ai dùng"
+    assert {"ja", "ru"} <= set(languages.installed()), "Gỡ mất tiếng đang dùng"
+    store.use(["en", "ru"])
+    store.remove("fr")
+    assert extra() == {"ru", "ja", "th", "thai", "sensevoice", "supertonic"}, "Phải giữ gói dùng chung"
+    store.remove("ja")
+    assert extra() == {"ru", "th", "thai", "supertonic"}, "Phải xoá gói không còn ai dùng"
 
     events.clear()
     slow = 0.05
@@ -84,11 +92,13 @@ with tempfile.TemporaryDirectory() as home:
     slow, fail = 0, True
     store.install("de")
     wait(lambda e: e.get("error") == "offline")
-    assert folders() == {"ru", "th", "thai", "supertonic"}, "Còn sót file tải dở"
+    assert extra() == {"ru", "th", "thai", "supertonic"}, "Còn sót file tải dở"
     events.clear()
     fail = False
     languages.COMPONENTS["de"]["files"][0]["sha256"] = "0" * 64
     store.install("de")
     wait(lambda e: "sha256" in e.get("error", ""))
     assert "de" not in languages.installed()
+    store.remove("vi")
+    assert not {"vi", "vieneu-codec"} & folders() and set(languages.BASE) < folders(), "Tiếng Việt cũng phải gỡ được"
 print("OK")

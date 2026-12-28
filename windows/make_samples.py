@@ -14,7 +14,7 @@ import soxr
 import languages
 from ai_helper import EnglishSpeaker, ForeignSpeaker, VietnameseSpeaker
 
-for code in ("ru", "ja"):
+for code in ("en", "vi", "ru", "ja"):
     languages.fetch(languages.missing(code))
 foreign = ForeignSpeaker()
 for name, speaker, voice, text in (

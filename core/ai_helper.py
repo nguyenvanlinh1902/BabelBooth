@@ -1,23 +1,24 @@
-"""Tiến trình phụ của BabelBooth, dùng chung cho macOS và Windows: nghe, dịch và đọc giữa tiếng Việt và một
-tiếng nước ngoài, đều offline. Mặc định là tiếng Anh; các tiếng khác (languages.py) được cài thêm trong app.
+"""Tiến trình phụ của BabelBooth, dùng chung cho macOS và Windows: nghe, dịch và đọc giữa hai tiếng bất kỳ trong
+languages.json, đều offline. Lần đầu chạy chưa có model nào; app tải đúng những gói cặp tiếng đó cần.
 
 stdin : mỗi dòng một JSON
         {"id": int, "op": "speak", "text": str, "voice": str, "lang": mã}
-        {"id": int, "op": "translate", "text": str, "source": mã, "target": mã}   một trong hai là "vi".
+        {"id": int, "op": "translate", "text": str, "source": mã, "target": mã}
             Thêm "start", "end" (lấy từ phần nghe) thì câu được lưu vào bản ghi của buổi, xem transcripts.py.
-        {"id": int, "op": "sessions", "query": str}            các buổi đã lưu
+        {"id": int, "op": "sessions", "query": str, "home": mã}            các buổi đã lưu
         {"id": int, "op": "export", "name": str, "kind": str}  nội dung một buổi
         {"id": int, "op": "delete", "names": [str]}
-        {"op": "foreign", "code": mã}   đổi sang một tiếng nước ngoài đã cài
-        {"op": "install" | "cancel" | "remove", "code": mã}   cài, huỷ cài hoặc gỡ gói của một tiếng
+        {"op": "pair", "codes": [tiếng của người dùng, tiếng kia]}   phải gửi trước khi nghe
+        {"op": "install" | "cancel" | "remove", "code": mã}   cài, huỷ cài hoặc gỡ gói của một tiếng.
+            Cài và huỷ nhận được cả cặp "vi+en", gồm luôn những gói mọi cặp đều cần.
         {"op": "listen", "on": bool}
-        {"op": "languages", "codes": ["en", "vi"]}   chỉ dịch các tiếng này
+        {"op": "languages", "codes": [mã]}   chỉ dịch các tiếng này của cặp
         {"op": "audio", "pcm": base64 của mẫu int16 mono 16 kHz}
 stdout: các khung [int32 id][int32 số byte][dữ liệu], little-endian. Số byte = 0: hết yêu cầu.
-        id = -1: JSON báo sẵn sàng kèm danh sách giọng và danh sách tiếng nước ngoài.
+        id = -1: JSON báo sẵn sàng kèm danh sách giọng và danh sách tiếng.
         id = -2: JSON từ phần nghe: {"listening": true}, {"text": câu, "lang": mã, "start": giây, "end": giây},
                  {"partial": chữ đang nói dở, "lang": mã}, {"language": mã} hoặc {"error": str}.
-        id = -3: JSON về gói ngôn ngữ: {"foreign": mã, "ready": bool}: đã đổi tiếng, hoặc tiếng đó chưa cài;
+        id = -3: JSON về gói ngôn ngữ: {"pair": [mã, mã], "size": số byte còn phải tải}: 0 là đã đổi cặp;
                  {"install": mã, "progress": 0…1 | "done": true | "cancelled": true | "error": str};
                  {"languages": […]}: danh sách mới sau mỗi lần cài hoặc gỡ, như trong id = -1.
         speak: mẫu float32 mono 48 kHz. translate, export: chữ UTF-8. sessions: JSON. Lỗi thì không có khung dữ liệu.
@@ -28,11 +29,11 @@ import gc
 import json
 import os
 import queue
-import re
 import struct
 import sys
 import threading
-import unicodedata
+import time
+from pathlib import Path
 
 # Thư viện có thể print ra stdout, nên giữ stdout thật cho giao thức và đẩy phần còn lại sang stderr.
 out = os.fdopen(os.dup(1), "wb", buffering=0)
@@ -50,10 +51,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import languages  # noqa: E402
 import transcripts  # noqa: E402
 
-IDLE_UNLOAD = 120  # không đọc tiếng nước ngoài chừng này giây thì trả RAM của giọng đó
-ENGLISH_VOICE = ("gradium/phonon-31m-en", "a924866d9e6e2ad91fc3c797d3ef28587f021026")
-ENGLISH_SPEAKER_FILES = ("gradium/phonon-voices", "6eb682034a8b7ddf8b0cc14664975b93f1bcb403")
-# Tên giọng: (file trong ENGLISH_SPEAKER_FILES, nhãn trong menu)
+IDLE_UNLOAD = 120  # không đọc một tiếng chừng này giây thì trả RAM của giọng đó
+# Tên giọng: (file trong phonon/voices, nhãn trong menu)
 ENGLISH_SPEAKERS = {
     "Easton": ("LMDIYE0Oa377Qh6Z", "Easton — Male · US"), "Micah": ("40QrMVgAxFiUnP9f", "Micah — Male · US"),
     "Harper": ("4SZHfMpw-p46Ywgs", "Harper — Female · US"), "Zoey": ("NbpkqMVS3CJeq2j8", "Zoey — Female · US"),
@@ -81,50 +80,20 @@ def log(error):
     print(f"helper: {error!r}", file=sys.stderr, flush=True)
 
 
-def load_translator():
-    """Dịch Anh ↔ Việt."""
-    if not (languages.root() / "vi").exists():  # vừa nâng cấp từ bản cũ
-        languages.fetch(["vi"])
-    bridge = languages.EnglishBridge()
-
-    def translate(text, source):
-        run = bridge.from_english if source == "en" else bridge.to_english
-        parts = [part.strip() for part in re.split(r"(?<=[.!?…])\s+|\n+", text) if part.strip()]
-        return " ".join(keep_ending(part, unicodedata.normalize("NFC", run(part, "vi"))) for part in parts)
-
-    return translate
-
-
-def keep_ending(source, translated):
-    """Giữ dấu cuối của câu gốc, vì giọng đọc lên xuống theo dấu câu.
-
-    Model hay đổi dấu phẩy giữa câu thành dấu chấm, làm giọng hạ xuống như đã hết ý.
-    """
-    if translated and source[-1] in ",?!":
-        return translated.rstrip(" .,;:?!…") + source[-1]
-    return translated
-
-
 def load_english_voice():
     import ptts
-    from huggingface_hub import snapshot_download
 
-    repo, revision = ENGLISH_VOICE
-    # Đưa đường dẫn trên máy cho ptts để nó không tự tìm model trên mạng.
-    model = snapshot_download(repo, revision=revision, allow_patterns=["*.json", "tokenizer.model", "model.q8.gguf", "default-voice.safetensors"])
-    repo, revision = ENGLISH_SPEAKER_FILES
-    files = {name: f"voices/{file}.safetensors" for name, (file, _) in ENGLISH_SPEAKERS.items()}
-    folder = snapshot_download(repo, revision=revision, allow_patterns=list(files.values()))
-    tts = ptts.TTS(model, lang="en", quant="q8")
-    for name, file in files.items():
-        tts.add_voice(name, f"{folder}/{file}")
+    folder = languages.folder("phonon")
+    tts = ptts.TTS(str(folder), lang="en", quant="q8")
+    for name, (file, _) in ENGLISH_SPEAKERS.items():
+        tts.add_voice(name, str(folder / "voices" / f"{file}.safetensors"))
     return tts
 
 
 def load_foreign_voice():
     import sherpa_onnx
 
-    path = languages.root() / "supertonic"
+    path = languages.folder("supertonic")
     supertonic = sherpa_onnx.OfflineTtsSupertonicModelConfig(
         duration_predictor=f"{path}/duration_predictor.int8.onnx", text_encoder=f"{path}/text_encoder.int8.onnx",
         vector_estimator=f"{path}/vector_estimator.int8.onnx", vocoder=f"{path}/vocoder.int8.onnx",
@@ -136,42 +105,61 @@ def load_foreign_voice():
 
 def load_vietnamese_voice():
     import onnxruntime
-    from speech import IS_APPLE
     from vieneu import Vieneu
+    from vieneu._v3_turbo_engine.onnx_runtime_lite import OnnxV3LiteEngine
 
     default_options = onnxruntime.SessionOptions
 
-    def lean_options():
+    class LeanOptions(default_options):
         """Đọc thẳng trọng số từ file, không chép thêm bản riêng vào RAM. Chậm hơn chút."""
-        options = default_options()
-        options.enable_cpu_mem_arena = False
-        options.add_session_config_entry("session.disable_prepacking", "1")
-        return options
 
-    # Vieneu không cho truyền SessionOptions nên phải thay tạm lúc nạp.
-    onnxruntime.SessionOptions = lean_options
+        def __init__(self):
+            super().__init__()
+            self.enable_cpu_mem_arena = False
+            self.add_session_config_entry("session.disable_prepacking", "1")
+
+    folder, codec = map(languages.folder, languages.ENGINE_COMPONENTS["vieneu"])
+    # Vieneu không cho truyền SessionOptions hay chỗ để bộ giải mã nên phải thay tạm lúc nạp.
+    # Thay bằng một lớp, vì luồng nghe có thể đang nạp thư viện khác cần tới nó.
+    onnxruntime.SessionOptions = LeanOptions
+    OnnxV3LiteEngine._fetch = staticmethod(lambda *_: codec)
     try:
-        # Tác giả báo bản int8 có thể méo tiếng trên CPU Intel/AMD đời cũ, nên chỉ dùng cho chip Apple.
-        return Vieneu(precision="int8") if IS_APPLE else Vieneu()
+        return Vieneu(backend="onnx", backbone_repo=str(folder), onnx_dir=str(folder))
     finally:
         onnxruntime.SessionOptions = default_options
 
 
+def vietnamese_voices():
+    """Đọc từ file đi kèm thư viện, để có danh sách mà không phải nạp model."""
+    from importlib.util import find_spec
+
+    file = Path(find_spec("vieneu").submodule_search_locations[0]) / "assets" / "voices_v3_turbo.json"
+    presets = json.loads(file.read_text(encoding="utf-8"))["presets"]
+    return {name: " — ".join([name, " · ".join(voice["description"].split(" · ")[:2])]) for name, voice in presets.items()}
+
+
 class VietnameseSpeaker:
-    def __init__(self):
+    tts = None
+
+    def warm_up(self):
+        """Lần đọc đầu chậm hơn, nên làm nóng trước."""
         self.tts = load_vietnamese_voice()
+        self.tts.infer("Xin chào.", voice=next(iter(vietnamese_voices())))
 
     def speak(self, request):
+        self.tts = self.tts or load_vietnamese_voice()
         return self.tts.infer_stream(request["text"], voice=request["voice"])
 
     def unload(self):
-        """Luôn giữ sẵn vì đây là chiều dịch chính."""
+        self.tts = None
+        gc.collect()
 
 
 class EnglishSpeaker:
-    """Chỉ nạp khi có câu tiếng Việt đầu tiên cần đọc sang tiếng Anh."""
-
     tts = None
+
+    def warm_up(self):
+        self.tts = load_english_voice()
 
     def speak(self, request):
         import numpy as np
@@ -198,9 +186,12 @@ class EnglishSpeaker:
 
 
 class ForeignSpeaker:
-    """Mọi tiếng nước ngoài trừ tiếng Anh."""
+    """Mọi tiếng trừ tiếng Việt và tiếng Anh."""
 
     tts = None
+
+    def warm_up(self):
+        self.tts = load_foreign_voice()
 
     def speak(self, request):
         import numpy as np
@@ -227,23 +218,36 @@ class ForeignSpeaker:
         gc.collect()
 
 
-def speak_loop(speaker, requests):
-    import numpy as np
+class Voice:
+    """Một giọng đọc chạy ở luồng riêng. Giọng của tiếng người dùng được giữ sẵn trong RAM, giọng khác để không lâu thì bỏ."""
 
-    while True:
-        try:
-            request = requests.get(timeout=IDLE_UNLOAD)
-        except queue.Empty:
-            speaker.unload()
-            continue
-        try:
-            for chunk in speaker.speak(request):
-                samples = np.asarray(chunk, dtype="<f4").reshape(-1)
-                if samples.size:
-                    send(request["id"], samples.tobytes())
-        except Exception as error:
-            log(error)
-        send(request["id"])
+    def __init__(self, speaker):
+        self.speaker, self.keep, self.requests = speaker, False, queue.Queue()
+        threading.Thread(target=self.run, daemon=True).start()
+
+    def run(self):
+        import numpy as np
+
+        while True:
+            try:
+                request = self.requests.get(timeout=IDLE_UNLOAD)
+            except queue.Empty:
+                if not self.keep:
+                    self.speaker.unload()
+                continue
+            try:
+                if request is None:
+                    if self.speaker.tts is None:
+                        self.speaker.warm_up()
+                    continue
+                for chunk in self.speaker.speak(request):
+                    samples = np.asarray(chunk, dtype="<f4").reshape(-1)
+                    if samples.size:
+                        send(request["id"], samples.tobytes())
+            except Exception as error:
+                log(error)
+            if request:
+                send(request["id"])
 
 
 def listen_loop(requests):
@@ -266,30 +270,18 @@ def listen_loop(requests):
 
 
 def main():
-    english_vietnamese = load_translator()
-    english_vietnamese("Hello.", "en")
+    try:
+        languages.adopt()
+    except OSError as error:
+        log(error)  # cùng lắm là phải tải lại
     bridge = languages.EnglishBridge()
-
-    def translate(text, source, target):
-        if source not in {"en", "vi"}:
-            text, source = bridge.to_english(text, source), "en"
-        text = english_vietnamese(text, source)
-        return text if target in {"en", "vi"} else bridge.from_english(text, target)
-
-    vietnamese = VietnameseSpeaker()
-    voices = [{"label": label.replace("⭐", "").strip(), "id": name, "lang": "vi"} for label, name in vietnamese.tts.list_preset_voices()]
+    voices = [{"label": label, "id": name, "lang": "vi"} for name, label in vietnamese_voices().items()]
     voices += [{"label": label, "id": name, "lang": "en"} for name, (_, label) in ENGLISH_SPEAKERS.items()]
     voices += [{"label": label, "id": name, "lang": "other"} for name, (_, label) in FOREIGN_SPEAKERS.items()]
     store = languages.Store(lambda **event: send(-3, json.dumps(event).encode()))
-    # Lần đọc đầu chậm hơn, làm nóng trước khi báo sẵn sàng.
-    vietnamese.tts.infer("Xin chào.", voice=voices[0]["id"])
-    send(-1, json.dumps({"voices": voices, "languages": store.state()}).encode())
-
     # Đọc ở luồng riêng để câu mới vẫn được dịch trong lúc đang tạo giọng.
-    speakers = {"vi": vietnamese, "en": EnglishSpeaker(), "other": ForeignSpeaker()}
-    speak_requests = {code: queue.Queue() for code in speakers}
-    for code, speaker in speakers.items():
-        threading.Thread(target=speak_loop, args=(speaker, speak_requests[code]), daemon=True).start()
+    speakers = {"vi": Voice(VietnameseSpeaker()), "en": Voice(EnglishSpeaker()), "other": Voice(ForeignSpeaker())}
+    send(-1, json.dumps({"voices": voices, "languages": store.state()}).encode())
 
     # Model nghe nặng nên chỉ nạp khi thực sự bật dịch cabin.
     listen_requests = queue.Queue()
@@ -311,13 +303,19 @@ def main():
             listen_requests.put("start" if request["on"] else "stop")
             continue
         if request["op"] == "speak":
-            speak_requests[languages.voice_group(request["lang"])].put(request)
+            speakers[languages.voice_group(request["lang"])].requests.put(request)
             continue
-        if request["op"] == "foreign":
-            ready = store.use(request["code"])
-            if ready:
-                listen_requests.put((request["code"],))
-            store.notify(foreign=request["code"], ready=ready)
+        if request["op"] == "pair":
+            size = store.use(request["codes"])
+            if not size:
+                listen_requests.put(tuple(request["codes"]))
+                home = languages.voice_group(request["codes"][0])
+                for group, voice in speakers.items():
+                    voice.keep = group == home
+                if home:
+                    speakers[home].requests.put(None)
+            store.notify(pair=request["codes"], size=size)
+            store.notify(languages=store.state())
             continue
         if request["op"] in {"install", "cancel", "remove"}:
             try:
@@ -328,14 +326,14 @@ def main():
             continue
         try:
             if request["op"] == "sessions":
-                reply = json.dumps(transcripts.sessions(request["query"]))
+                reply = json.dumps(transcripts.sessions(request["query"], request["home"]))
             elif request["op"] == "export":
                 reply = transcripts.export(request["name"], request["kind"])
             elif request["op"] == "delete":
                 transcripts.delete(request["names"])
                 reply = "ok"
             else:
-                reply = translate(request["text"], request["source"], request["target"])
+                reply = bridge.translate(request["text"], request["source"], request["target"])
             if reply:
                 send(request["id"], reply.encode())
             if request["op"] == "translate" and reply and "start" in request:
@@ -346,16 +344,14 @@ def main():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--download"]:
-        import cabin
+    if sys.argv[1:2] == ["--download"]:  # ai_helper.py --download vi+en
+        languages.adopt()
+        started = time.time()
 
-        speech, _, _ = cabin.load_models()
-        for code, noisy in (("en", False), ("en", True), ("vi", False)):
-            speech.noisy = noisy
-            speech.load(code)
-            speech.unload(code)
-        languages.fetch_built_in()
-        load_english_voice()
-        load_vietnamese_voice().infer("Xin chào.")
+        def show(done):
+            print(f"\r{done:.0%} · {time.time() - started:.0f} s", end="", file=sys.stderr, flush=True)
+
+        languages.fetch(languages.missing(sys.argv[2]), show)
+        print(file=sys.stderr)
     else:
         main()

@@ -2,9 +2,9 @@
 
 A simultaneous interpreter's booth on your computer. Play a video, a call or a film, and BabelBooth lowers the original sound, speaks the translation over it and shows bilingual captions in a corner of the screen.
 
-Free, no API key. Everything runs on your machine: your audio never leaves it, and usage statistics in the bundled libraries are switched off. The network is only needed during setup.
+Free, no API key. Everything runs on your machine: your audio never leaves it, and usage statistics in the bundled libraries are switched off. The network is only needed to download languages.
 
-**Vietnamese ⇄ 28 languages.** English is ready after setup. Add or remove the others inside the app, on the **Languages** page (25–450 MB each; the first ones are larger because later ones share their voice and recogniser). Installed languages work offline.
+**29 languages, in any pair**: Spanish ⇄ English, French ⇄ Japanese, Vietnamese ⇄ Thai. The app downloads only what your pair needs. Add or remove languages later on the **Languages** page. Downloaded languages work offline.
 
 [Tiếng Việt](README.vi.md)
 
@@ -17,31 +17,22 @@ Free, no API key. Everything runs on your machine: your audio never leaves it, a
 | System audio | Yes | Yes |
 | Microphone | Yes | Not yet |
 | Memory in use | About 0.6–1.2 GB | About 0.6–1.5 GB |
-| First download | About 1.5 GB | About 2.5 GB |
+| First download | About 0.15 GB for the app, then 0.9–1 GB for English with Spanish or Vietnamese | The app, then about 1.6 GB for Vietnamese and English |
 
 8 GB of memory should be enough, but has not been tested; 16 GB is recommended.
 
-## Install on macOS
+## Install
 
-You need [uv](https://docs.astral.sh/uv/) and the Command Line Tools (`xcode-select --install`). Xcode is not required.
+Download from [Releases](https://github.com/nguyenvanlinh1902/BabelBooth/releases). Nothing else needs to be installed.
 
-```bash
-git clone https://github.com/nguyenvanlinh1902/BabelBooth.git
-cd BabelBooth
-./macos/setup-ai.sh     # downloads the models, once
-./macos/build.sh
-open macos/build/BabelBooth.app
-```
+- **Windows:** run `BabelBooth-setup.exe`. It installs without asking questions and opens the app.
+- **Mac:** open `BabelBooth.dmg`, drag the app to Applications and open it. When macOS asks to record system audio, click **Allow**.
 
-The first time, macOS asks to record system audio: click **Allow**.
+On the first start, choose your language and the language to translate, then press **Download and start**.
 
-## Install on Windows
+The installers are not signed yet, so the system warns you once. On Windows, click **More info → Run anyway**. On a Mac, open **System Settings → Privacy & Security** and click **Open Anyway**.
 
-1. Download the zip from [Releases](https://github.com/nguyenvanlinh1902/BabelBooth/releases) and extract it.
-2. Double-click `windows\setup.bat` and wait for the models.
-3. Double-click `windows\BabelBooth.bat`.
-
-The files are not signed yet, so SmartScreen may warn you.
+To build it yourself you need [uv](https://docs.astral.sh/uv/). On a Mac with the Command Line Tools, run `./macos/setup-ai.sh` once, then `./macos/build.sh`; `./macos/package.sh` makes the .dmg. On Windows, `packaging/windows.ps1` makes the installer.
 
 The interface is in English or Vietnamese. It follows your system, or you can choose in the menu.
 
@@ -55,11 +46,11 @@ The original words appear while they are being spoken. Translated sentences are 
 
 ## Languages
 
-You choose one language to translate to and from Vietnamese; which of the two is being spoken is detected automatically.
+You choose your own language and the one to translate; which of the two is being spoken is detected automatically. Mandarin, Japanese, Korean and Thai can be paired with each other or with any European language.
 
 | Languages | Hears | Reads aloud |
 |---|---|---|
-| English | Yes | Yes |
+| English, Vietnamese | Yes | Yes |
 | French, German, Spanish, Italian, Portuguese, Dutch, Russian, Ukrainian, Polish, Czech, Slovak, Hungarian, Romanian, Bulgarian, Croatian, Swedish, Danish, Finnish, Estonian | Yes | Yes |
 | Japanese, Korean | Yes | Yes |
 | Chinese (Mandarin), Thai | Yes | macOS: the system voice. Windows: captions only for now |
@@ -79,7 +70,7 @@ System audio ──► speech recognition ──► translation ──► voice 
       └── lowered while speaking            └──► bilingual captions
 ```
 
-- Two recognisers listen and the more confident one wins, so the language is detected even in very short sentences. For Chinese, Japanese, Korean and Thai, Whisper decides instead, so the first word after a change of speaker is sometimes taken for the wrong language.
+- How the spoken language is detected depends on the pair: two European languages share one recogniser and are told apart by the words written, SenseVoice reports Chinese, Japanese and Korean itself, and Whisper decides for the rest. The first words after a change of speaker are sometimes taken for the wrong language, most often between related languages.
 - Speech is cut at clauses instead of full sentences, as a human interpreter does.
 - The app's own voice is excluded from what it hears.
 
@@ -96,13 +87,13 @@ System audio ──► speech recognition ──► translation ──► voice 
 
 1. Real-world testing on Windows. Reports are very welcome.
 2. Test the iPhone app on real phones then Android. Indonesian, Hindi, Khmer and Lao once good enough free models exist.
-3. One-click, signed installers.
+3. Signed installers.
 4. Choose which app to translate.
-5. Custom vocabulary, smaller download on macOS.
+5. Custom vocabulary, and the app's own menus in more languages.
 
 ## Licence
 
-The code is MIT. Models are downloaded separately, from Hugging Face or this project's [language pack release](https://github.com/nguyenvanlinh1902/BabelBooth/releases/tag/languages-1), under their own licences:
+The code is MIT. Libraries inside the installers: [docs/licences-desktop.md](docs/licences-desktop.md). Models are downloaded separately, from Hugging Face or this project's [language pack release](https://github.com/nguyenvanlinh1902/BabelBooth/releases/tag/languages-1), under their own licences:
 
 | Model | Used for | Licence |
 |---|---|---|

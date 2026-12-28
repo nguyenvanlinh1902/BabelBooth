@@ -17,6 +17,7 @@ with tempfile.TemporaryDirectory() as home:
     assert [s["count"] for s in transcripts.sessions()] == [1, 2], "Nghỉ lâu phải sang buổi mới, buổi mới xếp trước"
     first = transcripts.sessions("nuoc sach")[0]
     assert (first["count"], first["preview"], first["langs"]) == (2, "Nước sạch đấy.", ["en", "vi"])
+    assert transcripts.sessions("nuoc sach", home="en")[0]["preview"] == "Clean water."
     assert transcripts.sessions("dung roi") and transcripts.sessions("ПРИВЕТ") and not transcripts.sessions("không có")
     assert transcripts.export(first["name"], "srt") == (
         "1\n00:00:00,000 --> 00:00:02,400\nNước sạch đấy.\nClean water.\n\n"
