@@ -1,5 +1,6 @@
-"""Các model nghe. Parakeet (Anh và châu Âu) có hai cách chạy: GPU của Apple (MLX, nén 4-bit) và CPU (ONNX int8, dùng
-cho Windows). Zipformer (Việt, Thái) và SenseVoice (Trung, Nhật, Hàn) chạy trên CPU ở cả hai nền tảng."""
+"""Các model nghe. Tiếng Anh lúc yên tĩnh dùng Parakeet 110M cho nhẹ, lúc ồn mới gọi Parakeet 600M. Bản 600M cũng nghe
+các tiếng châu Âu, có hai cách chạy: GPU của Apple (MLX, nén 4-bit) và CPU (ONNX int8, dùng cho Windows).
+Mọi model khác chạy trên CPU ở cả hai nền tảng: Zipformer (Việt, Thái), SenseVoice (Trung, Nhật, Hàn)."""
 import gc
 import json
 import math
@@ -61,6 +62,43 @@ def session_options():
     return options
 
 
+def stretch(sentences, sure, usual):
+    """Model nhỏ tự tin thấp hơn Parakeet 600M: `usual` của nó thì chắc ngang `sure`. Kéo giãn quanh mốc đó để so được
+    với nhau. Tính chung cả đoạn vì từng chữ lẻ dao động nhiều."""
+    tokens = [token for sentence in sentences for token in sentence.tokens]
+    if tokens:
+        chance = sure + (sum(token.confidence for token in tokens) / len(tokens) - usual) * 3
+        for token in tokens:
+            token.confidence = min(1.0, max(0.0, chance))
+    return sentences
+
+
+def run_onnx(model, samples):
+    result = model.recognize(samples, sample_rate=16_000)
+    starts = list(result.timestamps or [])
+    chances = [math.exp(p) for p in result.logprobs or []]
+    return split_sentences([
+        Token(*token) for token in zip(result.tokens or [], starts, token_ends(starts, len(samples) / 16_000), chances)
+    ])
+
+
+class English:
+    """Parakeet 110M. Tiếng Anh thường đạt trên 0,82, tiếng Việt bị nghe thành tiếng Anh thì dưới 0,75."""
+
+    def __init__(self):
+        import onnx_asr
+
+        folder = languages.root() / "en-speech"
+        if not folder.exists():  # vừa nâng cấp từ bản cũ
+            languages.fetch(["en-speech"])
+        self.model = onnx_asr.load_model(
+            "nemo-conformer-tdt", folder, quantization="int8", sess_options=session_options(), providers=["CPUExecutionProvider"]
+        ).with_timestamps()
+
+    def hear(self, samples, sure):
+        return stretch(run_onnx(self.model, samples), sure, 0.82)
+
+
 class Vietnamese:
     """Zipformer nghe ra chữ trơn, model dấu câu viết lại cho đủ dấu và chữ hoa."""
 
@@ -94,16 +132,15 @@ class Vietnamese:
         if sum(len(word[0]) for word in words) < 2:
             return []  # tiếng ồn hay bị nghe thành một chữ lẻ
         # Đúng tiếng Việt thì model này thường tự tin trên 0,80, tiếng khác bị nghe thành tiếng Việt thì dưới 0,75.
-        # Kéo giãn quanh mốc 0,76 để so được với độ tự tin của Parakeet.
         chances = [chance for word in words for chance in word[3]]
-        chance = min(1.0, max(0.0, sure + (sum(chances) / len(chances) - 0.76) * 3))
+        chance = sum(chances) / len(chances)
         tokens = []
         for written, (_, start, end, _) in zip(self.punctuate([word[0] for word in words]), words):
             mark = written[-1] if written[-1] in ",.?" else ""
             tokens.append(Token(" " + written.removesuffix(mark), start, end, chance))
             if mark:
                 tokens.append(Token(mark, end, end, chance))
-        return split_sentences(tokens)
+        return stretch(split_sentences(tokens), sure, 0.76)
 
 
 def forget_old_vietnamese():
@@ -136,11 +173,16 @@ class Speech:
 
     def __init__(self):
         self.models = {}
+        self.noisy = False  # Cabin báo. Parakeet 110M nghe kém hẳn khi ồn
 
     def load(self, code):
+        if code == "en" and code in self.models and isinstance(self.models[code], English) == self.noisy:
+            self.unload(code)
         if code not in self.models:
             if code == "vi":
                 self.models[code] = Vietnamese()
+            elif code == "en" and not self.noisy:
+                self.models[code] = English()
             elif languages.speech(code)["engine"] == "parakeet":
                 self.models[code] = self.load_parakeet()
             else:
@@ -157,7 +199,7 @@ class Speech:
     def transcribe(self, code, samples):
         self.load(code)
         model = self.models[code]
-        if code == "vi":
+        if isinstance(model, (English, Vietnamese)):
             return model.hear(samples, self.sure)
         if languages.speech(code)["engine"] == "parakeet":
             return self.run_parakeet(model, samples)
@@ -273,12 +315,7 @@ class ONNXSpeech(Speech):
         ).with_timestamps()
 
     def run_parakeet(self, model, samples):
-        result = model.recognize(samples, sample_rate=16_000)
-        starts = list(result.timestamps or [])
-        chances = [math.exp(p) for p in result.logprobs or []]
-        return split_sentences([
-            Token(*token) for token in zip(result.tokens or [], starts, token_ends(starts, len(samples) / 16_000), chances)
-        ])
+        return run_onnx(model, samples)
 
 
 def load_speech():

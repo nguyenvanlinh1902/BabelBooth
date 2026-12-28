@@ -16,7 +16,7 @@ from pathlib import Path
 
 CATALOG = json.loads(Path(__file__).with_name("languages.json").read_text(encoding="utf-8"))
 LANGUAGES, COMPONENTS = CATALOG["languages"], CATALOG["components"]
-BUILT_IN = ["vi", "vi-speech", "noise"]  # gói mọi cặp tiếng đều cần, tải ngay lúc cài
+BUILT_IN = ["vi", "vi-speech", "en-speech", "noise"]  # gói mọi cặp tiếng đều cần, tải ngay lúc cài
 VOICE_GROUPS = {"phonon": "en", "supertonic": "other"}
 
 

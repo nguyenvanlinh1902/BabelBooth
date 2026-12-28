@@ -37,11 +37,11 @@ Cả bộ AI:
 
 Bản 0.8.0 so với ngay trước khi đổi bộ dịch, cùng một kịch bản và có cả giọng đọc đang nạp:
 
-| Lúc | Trước | 0.8.0 | Bộ nghe Việt mới |
-|---|---|---|---|
-| Vừa mở, chưa nghe | 550 MB | 260 MB | 273 MB |
-| Dịch Anh → Việt | 1.163 MB | 896 MB | 869 MB |
-| Dịch cả hai chiều | 1.714 MB | 1.401 MB | 1.066 MB |
+| Lúc | Trước | 0.8.0 | 0.9.0 | Thêm bộ nghe Anh nhẹ |
+|---|---|---|---|---|
+| Vừa mở, chưa nghe | 550 MB | 260 MB | 273 MB | 275 MB |
+| Dịch Anh → Việt | 1.163 MB | 896 MB | 869 MB | 578 MB |
+| Dịch cả hai chiều | 1.714 MB | 1.401 MB | 1.066 MB | 762 MB |
 
 - Tắt dịch quá 1 phút thì model nghe được nhả khỏi RAM; bật lại mất dưới 1 giây trên Mac.
 - Model tiếng kia chỉ được nạp khi model đang chạy không chắc và Whisper tiny thấy có từ 10% khả năng là tiếng đó. Thử với 50 đoạn giọng thật: lúc đang nghe tiếng Anh, bắt được 22/25 đoạn tiếng Việt dài 1,5 giây, 24/25 đoạn 3 giây, 25/25 đoạn 6 giây, không lần nào nạp thừa. Trong 5 phút tiếng Anh và tiếng Việt xen kẽ, số chữ sai ngang bản cũ và không có câu nào bị nhận nhầm tiếng.
@@ -82,6 +82,20 @@ Bản 0.5.0 trên cùng loại máy ảo: 1.377 MB khi nghe tiếng Anh, 2.152 M
 | Tải về lúc cài (Mac) | 2,4 GB | 77 MB |
 
 Zipformer viết ra chữ trơn. Không dấu câu, không chữ hoa thì bản dịch chỉ được 48,2 điểm, nên phải tự train một model 3 MB thêm dấu câu ([training/punctuation](../training/punctuation)), mất chưa tới 1 ms mỗi câu. Điểm dịch chỉ ngang bộ cũ; phần được là nhẹ hơn và ít sai chữ hơn. Với đúng chữ của người nói thì được 58,9, nên vẫn còn chỗ để cải thiện.
+
+## Nghe tiếng Anh: hai bộ, tự đổi theo độ ồn
+
+25 câu FLEURS nghe riêng từng câu, có bộ lọc ồn, số và chữ số coi như nhau:
+
+| | Yên tĩnh | Ồn 10 dB | Ồn 5 dB | Ồn 0 dB | RAM tiến trình |
+|---|---|---|---|---|---|
+| Parakeet 600M, nén 4-bit | 4,5% | 5,2% | 6,9% | 10,1% | 606 MB |
+| Parakeet Redux, trọng số -1/0/1 | 5,6% | 8,0% | 10,4% | 16,2% | 436 MB |
+| Parakeet 110M, int8 | 5,6% | 7,8% | 11,7% | 19,4% | 248 MB |
+
+Lúc yên tĩnh app dùng bản 110M; khi bộ đo độ ồn báo ồn thì đổi sang bản 600M, hết ồn thì đổi lại. Nghe liên tục Anh và Việt xen kẽ, tiếng Anh sai 7,4% (chỉ dùng 600M: 6,4%), khi ồn 5 dB thì 10,6% (9,6%). Lúc ồn thì RAM như bản 0.9.0. Bản 110M còn phân biệt Anh với Việt rõ hơn: nghe tiếng Việt nó chỉ tự tin dưới 0,78, nghe tiếng Anh từ 3 giây trở lên hầu hết trên 0,82.
+
+Redux bị loại vì nặng hơn bản 110M mà không nghe tốt hơn.
 
 ## Giọng Anh: vì sao dùng Phonon
 

@@ -350,7 +350,8 @@ if __name__ == "__main__":
         import cabin
 
         speech, _, _ = cabin.load_models()
-        for code in ("en", "vi"):
+        for code, noisy in (("en", False), ("en", True), ("vi", False)):
+            speech.noisy = noisy
             speech.load(code)
             speech.unload(code)
         languages.fetch_built_in()

@@ -15,7 +15,7 @@ Miễn phí, chạy hoàn toàn trên máy, không cần API key. Âm thanh khô
 | Nghe tiếng của máy | Có | Có |
 | Nghe micro | Có | Chưa |
 | Chạy model nghe bằng | GPU | CPU |
-| RAM | Khoảng 0,9–1,4 GB | Khoảng 1,1–1,5 GB |
+| RAM | Khoảng 0,6–1,2 GB | Khoảng 1,1–1,5 GB |
 | Tải về lần đầu | Khoảng 4 GB | Khoảng 2,5 GB |
 
 Máy 8 GB RAM có thể đủ nhưng chưa thử; nên có 16 GB.
@@ -95,7 +95,8 @@ Mã nguồn: MIT. Các model được tải riêng từ Hugging Face hoặc [b�
 
 | Model | Việc | Giấy phép |
 |---|---|---|
-| [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | Nghe tiếng Anh và các tiếng châu Âu | CC-BY-4.0 |
+| [Parakeet TDT-CTC 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m) | Nghe tiếng Anh khi yên tĩnh | CC-BY-4.0 |
+| [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | Nghe các tiếng châu Âu, và tiếng Anh khi ồn | CC-BY-4.0 |
 | [VieNeu-TTS v3 Turbo](https://github.com/pnnbao97/VieNeu-TTS) | Giọng Việt | Apache-2.0 |
 | [Phonon 31M](https://huggingface.co/gradium/phonon-31m-en) | Giọng Anh | Apache-2.0 |
 | [Firefox Translations](https://github.com/mozilla/translations) | Dịch | MPL-2.0 |

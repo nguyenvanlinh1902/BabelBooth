@@ -77,6 +77,7 @@ class Cabin:
 
     def feed(self, samples):
         samples = self.clean_noise(samples)
+        self.speech.noisy = self.clean_noise.active
         self.buffer = np.concatenate([self.buffer, samples])
         self.fresh += len(samples)
         if self.fresh >= STEP * RATE:

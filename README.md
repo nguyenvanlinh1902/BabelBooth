@@ -16,7 +16,7 @@ Free, no API key. Everything runs on your machine: your audio never leaves it, a
 | Requires | Apple silicon, macOS 15 | 64-bit Windows 10 version 2004 or later |
 | System audio | Yes | Yes |
 | Microphone | Yes | Not yet |
-| Memory in use | About 0.9–1.4 GB | About 1.1–1.5 GB |
+| Memory in use | About 0.6–1.2 GB | About 1.1–1.5 GB |
 | First download | About 4 GB | About 2.5 GB |
 
 8 GB of memory should be enough, but has not been tested; 16 GB is recommended.
@@ -106,7 +106,8 @@ The code is MIT. Models are downloaded separately, from Hugging Face or this pro
 
 | Model | Used for | Licence |
 |---|---|---|
-| [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | English and European recognition | CC-BY-4.0 |
+| [Parakeet TDT-CTC 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m) | English recognition in quiet | CC-BY-4.0 |
+| [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | European recognition, and English in noise | CC-BY-4.0 |
 | [VieNeu-TTS v3 Turbo](https://github.com/pnnbao97/VieNeu-TTS) | Vietnamese voice | Apache-2.0 |
 | [Phonon 31M](https://huggingface.co/gradium/phonon-31m-en) | English voice | Apache-2.0 |
 | [Firefox Translations](https://github.com/mozilla/translations) | Translation | MPL-2.0 |

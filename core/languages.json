@@ -337,6 +337,14 @@
         {"url": "https://huggingface.co/csukuangfj/sherpa-onnx-zipformer-vi-int8-2025-04-20/resolve/b2745a435379992ad3f299635468db0c34918e1e/tokens.txt", "path": "am/tokens.txt", "size": 25847, "sha256": "f536d03c2e95ebd2930cf0abec88e823bd17d3c1933da7ae6a82db3b80605e15"}
       ]
     },
+    "en-speech": {
+      "files": [
+        {"url": "https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-110m-onnx/resolve/40cd0e28e787fc8a2635abf5258e0f886b5304a9/encoder-model.int8.onnx", "size": 131112569, "sha256": "5a7f8c7dcba5b224b967b7b42ce4f1c84e91bc623d0cc76d954c6e0317f1325e"},
+        {"url": "https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-110m-onnx/resolve/40cd0e28e787fc8a2635abf5258e0f886b5304a9/decoder_joint-model.int8.onnx", "size": 5367901, "sha256": "e1b261a5888667e38d8f700d55ea51171117e14b1e2ee5ebd22f2957dc4fe4c8"},
+        {"url": "https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-110m-onnx/resolve/40cd0e28e787fc8a2635abf5258e0f886b5304a9/vocab.txt", "size": 9953, "sha256": "450e56bd2f036fe5b6aa821865838cc5aa9d8b0106134ce9a9ba0664abe6cd10"},
+        {"url": "https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-110m-onnx/resolve/40cd0e28e787fc8a2635abf5258e0f886b5304a9/config.json", "size": 119, "sha256": "78ea780965f996730ac39defe6718ff3afee686d03b363e62ebf512cfa8e4728"}
+      ]
+    },
     "noise": {
       "files": [
         {"url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet8.onnx", "size": 14623619, "sha256": "2751c1f5a4e849d23a07c675b4c838158b249b42152f10cc318522dd339134f0"}
