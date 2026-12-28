@@ -30,14 +30,13 @@
       "Màn Trò chuyện, tiếng Thái và tiếng Việt",
       "Màn Nghe với phụ đề Anh và Việt"
     ],
-    "languages_title": "Tiếng Việt với {} thứ tiếng",
-    "languages": "Trên Mac và Windows, cần tiếng nào thì thêm tiếng đó. Bốn tiếng chữ mảnh còn thử nghiệm. iPhone có ít tiếng hơn.",
+    "languages_title": "{} thứ tiếng, ghép cặp nào cũng được",
+    "languages": "Việt với Thái, Anh với Nhật, Pháp với Hàn. Trên Mac và Windows, cần tiếng nào thì tải tiếng đó. Bốn tiếng chữ mảnh còn thử nghiệm. iPhone có ít tiếng hơn và hiện chỉ ghép với tiếng Việt.",
     "get_title": "Miễn phí. Không tài khoản, không quảng cáo.",
-    "windows": "Tải về, giải nén, bấm đúp <b>windows\\setup.bat</b>. Xong thì mở <b>windows\\BabelBooth.bat</b>.",
+    "windows": "Tải về và mở. Máy tự cài, rồi app hỏi bạn dùng tiếng gì.",
     "windows_button": "Tải cho Windows",
-    "windows_note": "Bản thử nghiệm {}, Windows 10 trở lên. Lần đầu tải thêm khoảng 2,5 GB. Windows có thể cảnh báo vì app chưa ký.",
-    "mac": "Chip Apple, macOS 15. Hiện phải cài bằng Terminal.",
-    "mac_how": "Xem cách cài",
+    "windows_note": "Bản thử nghiệm {}, Windows 10 trở lên. Lần đầu tải thêm khoảng 1,6 GB cho tiếng Việt và Anh. Windows cảnh báo vì app chưa ký: bấm More info, rồi Run anyway.",
+    "mac": "Tải về, kéo app vào Applications rồi mở.",
     "iphone": "Sắp có bản dùng thử, cần iOS 18 trở lên.",
     "ask_title": "Hỏi trước khi tải",
     "asks": [
@@ -59,7 +58,7 @@
       ],
       [
         "Có cần mạng không?",
-        "Trên máy tính chỉ cần khi cài và khi thêm tiếng. Xong rồi thì dịch không cần mạng."
+        "Trên máy tính chỉ cần khi tải tiếng. Xong rồi thì dịch không cần mạng."
       ],
       [
         "Bản Windows nghe được micro chưa?",
@@ -68,18 +67,20 @@
     ],
     "privacy": "Quyền riêng tư",
     "licences": "Giấy phép",
-    "feedback": "Góp ý"
+    "feedback": "Góp ý",
+    "mac_button": "Tải cho Mac",
+    "mac_note": "Chip Apple, macOS 15 trở lên. Lần đầu tải thêm khoảng 1 GB. App chưa ký nên phải vào Cài đặt hệ thống, mục Quyền riêng tư & Bảo mật, bấm Vẫn mở."
   },
   "en": {
-    "title": "BabelBooth: play an English video, hear it in Vietnamese",
-    "description": "BabelBooth speaks a live translation over YouTube, films and calls, between Vietnamese and other languages. Free, and it runs on your own device.",
+    "title": "BabelBooth: play any video, hear it in your language",
+    "description": "BabelBooth speaks a live translation over YouTube, films and calls, between any two of 29 languages. Free, and it runs on your own device.",
     "nav_languages": "Languages",
     "nav_get": "Download",
     "other": "Tiếng Việt",
     "other_code": "vi",
     "h1": [
-      "Play it in English.",
-      "Hear it in Vietnamese."
+      "Play any video.",
+      "Hear it in your language."
     ],
     "lead": "BabelBooth turns down the original sound and speaks the translation over it while people are still talking. It works on YouTube, films and calls.",
     "try": "Hear it, 20 seconds",
@@ -101,14 +102,13 @@
       "The Talk screen in Thai and Vietnamese",
       "The Listen screen with English and Vietnamese captions"
     ],
-    "languages_title": "Vietnamese and {} other languages",
-    "languages": "On Mac and Windows, add only the languages you need. The four in lighter type are experimental. iPhone has fewer.",
+    "languages_title": "{} languages, in any pair",
+    "languages": "Spanish with English, French with Japanese, Thai with German. On Mac and Windows, download only the languages you need. The four in lighter type are experimental. iPhone has fewer, and pairs them only with Vietnamese for now.",
     "get_title": "Free. No account, no ads.",
-    "windows": "Download, extract and double-click <b>windows\\setup.bat</b>. Then open <b>windows\\BabelBooth.bat</b>.",
+    "windows": "Download it and open it. It installs itself, then asks which languages you want.",
     "windows_button": "Download for Windows",
-    "windows_note": "Experimental {}, for Windows 10 or later. The first run downloads about 2.5 GB more. Windows may warn you because the app is not signed.",
-    "mac": "Apple silicon, macOS 15. For now it is installed from the Terminal.",
-    "mac_how": "Show the steps",
+    "windows_note": "Experimental {}, for Windows 10 or later. The first run downloads the languages: up to 1.6 GB. Windows warns you because the app is not signed: click More info, then Run anyway.",
+    "mac": "Download it, drag the app to Applications and open it.",
     "iphone": "A test version is coming soon, for iOS 18 or later.",
     "ask_title": "Before you download",
     "asks": [
@@ -130,7 +130,7 @@
       ],
       [
         "Does it need the internet?",
-        "On a computer, only for setup and to add a language. After that it translates offline."
+        "On a computer, only to download a language. After that it translates offline."
       ],
       [
         "Does Windows hear the microphone?",
@@ -139,6 +139,8 @@
     ],
     "privacy": "Privacy",
     "licences": "Licences",
-    "feedback": "Feedback"
+    "feedback": "Feedback",
+    "mac_button": "Download for Mac",
+    "mac_note": "Apple silicon, macOS 15 or later. The first run downloads about 1 GB. The app is not signed, so open System Settings, Privacy &amp; Security, and click Open Anyway."
   }
 }

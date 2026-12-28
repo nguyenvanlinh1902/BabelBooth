@@ -71,17 +71,15 @@ nav .brand img { width: 38px; border-radius: 10px; }
 .tongues .new { opacity: .72; font-weight: 400; }
 .tongues p { max-width: 62ch; font-weight: 500; }
 .get { padding: clamp(72px, 9vw, 140px) var(--side) 0; }
-.free { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 20px; margin-top: 44px; align-items: start; }
+.free { display: grid; grid-template-columns: 1fr 1fr .8fr; gap: 20px; margin-top: 44px; align-items: start; }
 .free > div { background: var(--sand); border-radius: 26px; padding: 30px; }
 .free > div:first-child { background: var(--ink); color: var(--paper); }
-.free p { margin: 10px 0 20px; } .free .soft { font-size: 16px; } .free > div:first-child .soft { color: #b6c4d9; margin: 18px 0 0; }
+.free p { margin: 10px 0 20px; } .free .soft { font-size: 16px; } .free .soft { margin: 18px 0 0; } .free > div:first-child .soft { color: #b6c4d9; }
 .ask { padding: clamp(72px, 9vw, 140px) var(--side); display: grid; grid-template-columns: 1fr 1.8fr; gap: 32px 60px; }
 details { border-top: 1px solid var(--line); } details:last-child { border-bottom: 1px solid var(--line); }
 summary { font: 700 22px/1.3 var(--display); padding: 20px 0; cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 20px; }
 summary::-webkit-details-marker { display: none; } summary::after { content: "+"; font-weight: 400; } [open] > summary::after { content: "–"; }
 details p, details ol { margin: 0 0 22px; max-width: 64ch; }
-.free details, .free details:last-child { border: 0; } .free summary { font: 600 16px "Be Vietnam Pro", system-ui, sans-serif; padding: 0 0 12px; text-decoration: underline; justify-content: flex-start; }
-pre { background: var(--ink); color: var(--paper); padding: 16px 18px; border-radius: 14px; overflow-x: auto; font: 13px/1.7 ui-monospace, Menlo, Consolas, monospace; }
 footer { padding: 30px var(--side) 44px; display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 16px; }
 footer span { margin-right: auto; }
 .page { max-width: 780px; padding: 0 20px; margin: 0 auto; }

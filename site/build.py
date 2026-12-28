@@ -67,7 +67,7 @@ def home(lang):
     catalogue = json.loads((ROOT / "core/languages.json").read_text(encoding="utf-8"))["languages"]
     words = "".join(f'<li{" class=new" if code in EXPERIMENTAL else ""}>{entry["name"][lang].removeprefix("Tiếng ")}</li>'
                     for code, entry in sorted(catalogue.items(), key=lambda item: item[0] in EXPERIMENTAL))
-    download = f"{REPO}/releases/download/{VERSION}/BabelBooth-windows.zip" if VERSION else f"{REPO}/releases"
+    download = lambda name: f"{REPO}/releases/download/{VERSION}/{name}" if VERSION else f"{REPO}/releases"
     asks = "".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in t["asks"])
     return top + f"""<body>
 <header class="hero">
@@ -90,12 +90,8 @@ def home(lang):
   <div class="pair"><img src="{up}static/talk-{lang}.webp" width="640" height="1391" alt="{t['phone'][3]}"><img src="{up}static/listen-{lang}.webp" width="640" height="1391" alt="{t['phone'][4]}"></div></section>
 <section class="tongues" id="languages"><h2>{t['languages_title'].format(len(catalogue))}</h2><ul>{words}</ul><p>{t['languages']}</p></section>
 <section class="get" id="get"><h2>{t['get_title']}</h2><div class="free">
-  <div><h3>Windows</h3><p>{t['windows']}</p><a class="button main" href="{download}">{t['windows_button']}</a><p class="soft">{t['windows_note'].format(VERSION)}</p></div>
-  <div><h3>Mac</h3><p>{t['mac']}</p><details><summary>{t['mac_how']}</summary><pre>git clone {REPO}.git
-cd BabelBooth
-./macos/setup-ai.sh
-./macos/build.sh
-open macos/build/BabelBooth.app</pre></details></div>
+  <div><h3>Windows</h3><p>{t['windows']}</p><a class="button main" href="{download('BabelBooth-setup.exe')}">{t['windows_button']}</a><p class="soft">{t['windows_note'].format(VERSION)}</p></div>
+  <div><h3>Mac</h3><p>{t['mac']}</p><a class="button main" href="{download('BabelBooth.dmg')}">{t['mac_button']}</a><p class="soft">{t['mac_note']}</p></div>
   <div><h3>iPhone</h3><p>{t['iphone']}</p></div></div></section>
 <section class="ask"><h2>{t['ask_title']}</h2><div>{asks}</div></section>
 </main>
