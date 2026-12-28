@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   send:
-    runs-on: macos-26  # App Store chỉ nhận bản build bằng Xcode 26 trở lên
+    runs-on: macos-26-intel  # App Store chỉ nhận bản build bằng Xcode 26 trở lên; máy chip Apple của GitHub hay hết chỗ
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
@@ -30,12 +30,13 @@ jobs:
           done
           xcrun altool --help 2>&1 | grep -iE "upload|apiKey|api-key" | head -20 || true
   screenshots:
-    runs-on: macos-26
-    timeout-minutes: 45
+    if: github.event_name == 'push'
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - run: ios/get-models.sh
-      - run: ios/screenshots.sh
+      - run: WAIT=25 ios/screenshots.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: app-store-screenshots, path: ios/build/screenshots, if-no-files-found: ignore }
