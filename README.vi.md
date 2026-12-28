@@ -44,7 +44,7 @@ File chưa được ký số nên SmartScreen có thể cảnh báo.
 
 ## App iPhone (bản thử)
 
-Mở `ios/BabelBooth.xcodeproj` bằng Xcode, chọn tài khoản của bạn ở mục Signing rồi chạy trên máy có iOS 18 trở lên. Hai người nói vào một máy, app dịch và đọc ra loa hoặc tai nghe. Trước khi build, chạy `ios/get-models.sh` một lần. Tiếng Việt nghe ngay trên máy. Anh, Trung, Nhật, Hàn, Thái cũng nghe không cần mạng, sau khi app tự tải gói 120–240 MB qua Wi-Fi. Các tiếng khác thì tiếng nói được gửi tới Apple, trừ khi iOS có sẵn bộ nghe trên máy. Mới thử trên máy ảo, chưa thử trên iPhone thật.
+Mở `ios/BabelBooth.xcodeproj` bằng Xcode, chọn tài khoản của bạn ở mục Signing rồi chạy trên máy có iOS 18 trở lên. Hai người nói vào một máy, app dịch và đọc ra loa hoặc tai nghe. Trước khi build, chạy `ios/get-models.sh` một lần. Tiếng Việt nghe ngay trên máy. Anh, Trung, Nhật, Hàn, Thái cũng nghe không cần mạng, sau khi app tự tải gói 120–240 MB qua Wi-Fi. Các tiếng khác thì tiếng nói được gửi tới Apple, trừ khi iOS có sẵn bộ nghe trên máy. Mới thử trên máy ảo, chưa thử trên iPhone thật. Bản TestFlight đang được chuẩn bị ([hướng dẫn](docs/testflight.md)). [Quyền riêng tư](docs/privacy.md) · [Giấy phép](docs/licences-iphone.md)
 
 ## Bản ghi
 

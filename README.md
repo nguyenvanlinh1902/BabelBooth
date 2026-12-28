@@ -47,7 +47,7 @@ The interface is in English or Vietnamese. It follows your system, or you can ch
 
 ## iPhone app (preview)
 
-Open `ios/BabelBooth.xcodeproj` in Xcode, pick your account under Signing and run it on iOS 18 or later. Two people talk into one phone and the translation comes out of the speaker or earphones. First run `ios/get-models.sh` once. Vietnamese is recognised on the phone. English, Chinese, Japanese, Korean and Thai also work offline, after the app fetches a 120–240 MB pack over Wi-Fi by itself. For other languages, speech is sent to Apple unless iOS can recognise them on the device. It has only been tried in the simulator, not on a real iPhone.
+Open `ios/BabelBooth.xcodeproj` in Xcode, pick your account under Signing and run it on iOS 18 or later. Two people talk into one phone and the translation comes out of the speaker or earphones. First run `ios/get-models.sh` once. Vietnamese is recognised on the phone. English, Chinese, Japanese, Korean and Thai also work offline, after the app fetches a 120–240 MB pack over Wi-Fi by itself. For other languages, speech is sent to Apple unless iOS can recognise them on the device. It has only been tried in the simulator, not on a real iPhone. A TestFlight version is being prepared. [Privacy](docs/privacy.md) · [Licences](docs/licences-iphone.md)
 
 ## Transcripts
 

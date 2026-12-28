@@ -1,0 +1,41 @@
+name: testflight
+# Bấm "Run workflow" để gửi bản mới lên TestFlight. Khi sửa app iPhone trên nhánh new-ui thì chỉ đóng gói thử.
+on:
+  workflow_dispatch:
+  push:
+    branches: [new-ui]
+    paths: ["ios/**", ".github/workflows/testflight.yml"]
+permissions:
+  contents: read
+jobs:
+  send:
+    runs-on: macos-26  # App Store chỉ nhận bản build bằng Xcode 26 trở lên
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: ios/get-models.sh
+      - run: ios/testflight.sh
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          ASC_KEY_ID: ${{ github.event_name == 'workflow_dispatch' && secrets.ASC_KEY_ID || '' }}
+          ASC_ISSUER_ID: ${{ github.event_name == 'workflow_dispatch' && secrets.ASC_ISSUER_ID || '' }}
+          ASC_KEY_P8: ${{ github.event_name == 'workflow_dispatch' && secrets.ASC_KEY_P8 || '' }}
+          APPLE_TEAM_ID: ${{ github.event_name == 'workflow_dispatch' && secrets.APPLE_TEAM_ID || '' }}
+      - name: Apple APIs that need a stated reason
+        run: |
+          app=ios/build/testflight/BabelBooth.xcarchive/Products/Applications/BabelBooth.app
+          ls "$app" "$app/Frameworks" 2>/dev/null || true
+          find "$app" -type f -perm +111 -print0 | while IFS= read -r -d '' file; do
+            echo "== $file"; nm -u "$file" 2>/dev/null | grep -E '_(stat|fstat|lstat|fstatat|getattrlist|statfs|statvfs|fstatfs|mach_absolute_time)$|NSUserDefaults|UserDefaults' || true
+          done
+          xcrun altool --help 2>&1 | grep -iE "upload|apiKey|api-key" | head -20 || true
+  screenshots:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: ios/get-models.sh
+      - run: ios/screenshots.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: app-store-screenshots, path: ios/build/screenshots, if-no-files-found: ignore }

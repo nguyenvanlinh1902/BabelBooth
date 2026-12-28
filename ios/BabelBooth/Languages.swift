@@ -10,6 +10,8 @@ struct LanguagesView: View {
         var id: String { lang.code }
     }
 
+    private static let docs = URL(string: "https://github.com/nguyenvanlinh1902/BabelBooth/blob/main/docs")!
+
     @EnvironmentObject private var booth: Booth
     @ObservedObject private var packs = Packs.shared
     @Environment(\.dismiss) private var dismiss
@@ -35,6 +37,11 @@ struct LanguagesView: View {
                 section(tr("More languages", "Tải thêm"), matches.filter { !$0.isInstalled })
                 Text(tr("Translation works offline once downloaded. To remove a language, open Settings → Apps → Translate.", "Tải xong là dịch không cần mạng. Muốn gỡ thì vào Cài đặt → Ứng dụng → Dịch."))
                     .font(Theme.font(14)).foregroundStyle(Theme.inkSoft).padding(.top, 14)
+                HStack(spacing: 24) {
+                    Link(tr("Privacy", "Quyền riêng tư"), destination: Self.docs.appending(path: "privacy.md"))
+                    Link(tr("Licences", "Giấy phép"), destination: Self.docs.appending(path: "licences-iphone.md"))
+                }
+                .font(Theme.font(14, .semibold)).frame(minHeight: 44)
             }
             .padding(20)
         }
