@@ -12,8 +12,8 @@ xcodebuild archive -project BabelBooth.xcodeproj -scheme BabelBooth -configurati
   -archivePath "$archive" CURRENT_PROJECT_VERSION="${BUILD_NUMBER:-1}" CODE_SIGNING_ALLOWED=NO | grep -E "error|warning: [^M]|ARCHIVE"
 
 app=$archive/Products/Applications/BabelBooth.app
-for file in PrivacyInfo.xcprivacy models/vi/encoder.onnx languages.json; do
-  [[ -e $app/$file || -e $app/$(basename "$file") ]] || { echo "::error::$file is missing from the app"; exit 1; }
+for file in PrivacyInfo.xcprivacy vi/encoder.onnx vi_punctuation.bin languages.json; do
+  [[ -e $app/$file ]] || { echo "::error::$file is missing from the app"; exit 1; }
 done
 for key in CFBundleShortVersionString CFBundleVersion MinimumOSVersion DTSDKName ITSAppUsesNonExemptEncryption; do
   echo "$key: $(plutil -extract $key raw "$app/Info.plist")"

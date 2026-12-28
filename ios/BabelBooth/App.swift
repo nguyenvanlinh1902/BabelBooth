@@ -280,7 +280,7 @@ struct TranscriptsView: View {
                     HStack {
                         Text("\(session.foreign.name) ⇄ \(Lang.vi.name)").font(Theme.font(17, .semibold))
                         Spacer()
-                        Text("\(Archive.clock(session.lines[0].start).prefix(5)) · " + tr("\(session.lines.count) lines", "\(session.lines.count) câu")).font(Theme.font(14)).monospacedDigit()
+                        Text("\(Archive.clock(session.lines[0].start).prefix(5)) · " + tr("\(session.lines.count) line\(session.lines.count == 1 ? "" : "s")", "\(session.lines.count) câu")).font(Theme.font(14)).monospacedDigit()
                     }
                     Text(session.preview).font(Theme.font(15)).foregroundStyle(Theme.inkSoft).lineLimit(1)
                 }

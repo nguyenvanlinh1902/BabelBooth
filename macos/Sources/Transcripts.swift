@@ -136,7 +136,7 @@ struct TranscriptsView: View {
     }
 
     private func summary(_ session: LocalAI.Session) -> String {
-        "\(session.date.formatted(date: .omitted, time: .shortened)) · " + tr("\(session.count) lines", "\(session.count) câu")
+        "\(session.date.formatted(date: .omitted, time: .shortened)) · " + tr("\(session.count) line\(session.count == 1 ? "" : "s")", "\(session.count) câu")
     }
 
     private func reload() async {

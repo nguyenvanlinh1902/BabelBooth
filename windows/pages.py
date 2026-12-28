@@ -368,7 +368,7 @@ class TranscriptsPage(QWidget):
         foreign = next((code for code in session["langs"] if code != "vi"), "en")
         preview = label(QFontMetrics(self.font()).elidedText(session["preview"], Qt.ElideRight, 380), "soft")
         opened = session["name"] == self.opened
-        count = tr(f"{session['count']} lines", f"{session['count']} câu")
+        count = tr(f"{session['count']} line{'' if session['count'] == 1 else 's'}", f"{session['count']} câu")
         line = row(badge(foreign), margins=(0, 6, 0, 6), spacing=14)
         line.addLayout(column(label(f"{short_name(foreign)} ⇄ {short_name('vi')}", "name"), preview), 1)
         line.addWidget(label(f"{when:%H:%M} · {count}"))
