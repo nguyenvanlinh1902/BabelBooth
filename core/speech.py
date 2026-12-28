@@ -153,6 +153,23 @@ def forget_old_vietnamese():
         shutil.rmtree(Path(constants.HF_HUB_CACHE) / f"models--{repo}", ignore_errors=True)
 
 
+def reuse_old_parakeet(folder):
+    """Tới bản 0.9 app tự nén model rồi cất ở chỗ khác. Chính là file đang phát hành, nên dùng lại cho khỏi tải."""
+    from huggingface_hub import constants
+
+    weights = Path(constants.HF_HOME) / "compressed" / "en-ed2b7e8c-v1.safetensors"
+    original = Path(constants.HF_HUB_CACHE) / "models--mlx-community--parakeet-tdt-0.6b-v3"
+    config = next(original.glob("snapshots/*/config.json"), None)
+    if weights.exists() and config:
+        partial = folder.with_name(f"partial-{folder.name}")
+        shutil.rmtree(partial, ignore_errors=True)
+        partial.mkdir(parents=True)
+        shutil.copyfile(config, partial / "parakeet-600m-mlx.json")
+        weights.rename(partial / "parakeet-600m-mlx.safetensors")
+        partial.rename(folder)
+        shutil.rmtree(original, ignore_errors=True)
+
+
 def load_sherpa(code):
     import sherpa_onnx
 
@@ -225,7 +242,6 @@ def token_ends(starts, length):
 class MLXSpeech(Speech):
     # sure: model nghe đúng tiếng của nó thường đạt mức này. floor: dưới mức này là nhạc hoặc tiếng ồn.
     sure, floor = 0.93, 0.75
-    MODEL = ("mlx-community/parakeet-tdt-0.6b-v3", "ed2b7e8c15f9aaa0b5772e2efb986255eaef7e15")
 
     def __init__(self):
         import mlx.core as mx
@@ -237,32 +253,18 @@ class MLXSpeech(Speech):
         mx.set_cache_limit(64 * 1024 * 1024)
 
     def load_parakeet(self):
-        """Lần đầu nén model rồi lưu lại, các lần sau nạp thẳng bản nén: nhanh hơn và không tốn RAM cho bản gốc."""
-        from huggingface_hub import constants, snapshot_download
-        from parakeet_mlx import from_pretrained
+        """Trọng số tải về đã nén sẵn, nên nạp nhanh và không tốn RAM cho bản gốc."""
         from parakeet_mlx.utils import from_config
 
-        repo, revision = self.MODEL
-        saved = Path(constants.HF_HOME) / "compressed" / f"en-{revision[:8]}-v1.safetensors"
-        # Có bản nén rồi thì không cần tải trọng số gốc.
-        folder = Path(snapshot_download(repo, revision=revision, allow_patterns=["config.json"] if saved.exists() else None))
-        if saved.exists():
-            model = from_config(json.loads((folder / "config.json").read_text(encoding="utf-8")))
-            self.compress(model)
-            model.load_weights(str(saved))
-            self.mx.eval(model.parameters())
-        else:
-            model = from_pretrained(str(folder))
-            self.compress(model)
-            self.mx.eval(model.parameters())
-            saved.parent.mkdir(exist_ok=True)
-            partial = saved.with_name("partial-" + saved.name)
-            model.save_weights(str(partial))
-            partial.replace(saved)
-            # Bản gốc nặng gấp 7 lần và từ giờ không dùng tới nữa.
-            weights = folder / "model.safetensors"
-            weights.resolve().unlink(missing_ok=True)
-            weights.unlink(missing_ok=True)
+        folder = languages.root() / "parakeet-mlx"
+        if not folder.exists():
+            reuse_old_parakeet(folder)
+        if not folder.exists():
+            languages.fetch(["parakeet-mlx"])
+        model = from_config(json.loads((folder / "parakeet-600m-mlx.json").read_text(encoding="utf-8")))
+        self.compress(model)
+        model.load_weights(str(folder / "parakeet-600m-mlx.safetensors"))
+        self.mx.eval(model.parameters())
         self.mx.clear_cache()
         return model
 

@@ -345,6 +345,12 @@
         {"url": "https://huggingface.co/OpenVoiceOS-Model-Exports/nvidia-parakeet-tdt_ctc-110m-onnx/resolve/40cd0e28e787fc8a2635abf5258e0f886b5304a9/config.json", "size": 119, "sha256": "78ea780965f996730ac39defe6718ff3afee686d03b363e62ebf512cfa8e4728"}
       ]
     },
+    "parakeet-mlx": {
+      "files": [
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/parakeet-600m-mlx.safetensors", "size": 370924012, "sha256": "ceab484c2bb315b814e1ca1fc88dc0b844e6686ee47aff818d94d3b7afa8c92c"},
+        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/parakeet-600m-mlx.json", "size": 244093, "sha256": "f320f1292511f34ec47f513755fe20fd01dbfc09a925d42730e66059a6e1ef4c"}
+      ]
+    },
     "noise": {
       "files": [
         {"url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet8.onnx", "size": 14623619, "sha256": "2751c1f5a4e849d23a07c675b4c838158b249b42152f10cc318522dd339134f0"}

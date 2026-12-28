@@ -45,7 +45,7 @@ Bản 0.8.0 so với ngay trước khi đổi bộ dịch, cùng một kịch b�
 
 - Tắt dịch quá 1 phút thì model nghe được nhả khỏi RAM; bật lại mất dưới 1 giây trên Mac.
 - Model tiếng kia chỉ được nạp khi model đang chạy không chắc và Whisper tiny thấy có từ 10% khả năng là tiếng đó. Thử với 50 đoạn giọng thật: lúc đang nghe tiếng Anh, bắt được 22/25 đoạn tiếng Việt dài 1,5 giây, 24/25 đoạn 3 giây, 25/25 đoạn 6 giây, không lần nào nạp thừa. Trong 5 phút tiếng Anh và tiếng Việt xen kẽ, số chữ sai ngang bản cũ và không có câu nào bị nhận nhầm tiếng.
-- Trên Mac, bản nén của Parakeet được lưu lại (khoảng 370 MB) nên nạp chỉ mất 0,1–0,2 giây.
+- Trên Mac, Parakeet 600M được tải ở dạng đã nén (371 MB thay vì 2,4 GB), đặt ở trang phát hành `languages-1`, nạp mất 0,1–0,3 giây.
 - Bộ đệm GPU của MLX phải đặt giới hạn. Để mặc định, nó từng phình tới 8,4 GB.
 - Tỉ lệ chữ sai trên 25 câu FLEURS mỗi tiếng, tính cả chỗ chỉ khác cách viết số: Anh 7,8%, Việt 8,4%. Chưa so với bản không nén.
 
@@ -53,7 +53,7 @@ Bản 0.8.0 so với ngay trước khi đổi bộ dịch, cùng một kịch b�
 
 RAM riêng của từng phần, đo trên máy ảo Windows 4 nhân: nghe tiếng Anh 758 MB, nghe tiếng Việt 729 MB, dịch 351 MB, giọng Anh cũ (Kokoro) 619 MB, giọng Việt 1.257 → 282 MB. Tổng cả bộ khi dịch hai chiều, đo với giọng Anh cũ: 2.507 MB.
 
-Bản 0.5.0 trên cùng loại máy ảo: 1.377 MB khi nghe tiếng Anh, 2.152 MB sau khi có cả hai thứ tiếng. Với bộ nghe tiếng Việt mới: 1.084 MB và 1.402 MB.
+Bản 0.5.0 trên cùng loại máy ảo: 1.377 MB khi nghe tiếng Anh, 2.152 MB sau khi có cả hai thứ tiếng. Với bộ nghe tiếng Việt mới: 1.084 MB và 1.402 MB. Thêm bộ nghe tiếng Anh nhẹ, lúc yên tĩnh: 566 MB và 879 MB.
 
 - Giọng Việt giữ bản đầy đủ, vì tác giả cảnh báo bản int8 có thể méo tiếng trên CPU đời cũ. Đọc trọng số từ file làm giọng chậm hơn khoảng 27%, vẫn nhanh hơn lúc phát.
 - Cột "Commit size" trong Task Manager có thể tới vài GB trên CPU Intel. Đó là phần thư viện tính toán đặt trước, không phải RAM đang dùng.

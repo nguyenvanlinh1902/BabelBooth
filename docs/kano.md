@@ -12,7 +12,7 @@ Xếp loại dưới đây dựa trên phản hồi khi dùng thật trong lúc 
 | Phân biệt đúng Anh / Việt | ✅ | ✅ cùng lõi |
 | Không tự nghe lại giọng của mình | ✅ | 🟡 đạt với card âm thanh ảo, chưa thử loa thật |
 | Tắt là trả lại âm lượng như cũ | ✅ | 🟡 đạt với card âm thanh ảo, chưa thử loa thật |
-| Không làm máy ì | ✅ từ 4,8 GB còn 0,9–1,4 GB khi dịch với tiếng Anh | 🟡 RAM khoảng 1,4–2,2 GB, chưa thử trên máy yếu |
+| Không làm máy ì | ✅ từ 4,8 GB còn 0,6–0,8 GB khi dịch với tiếng Anh ở nơi yên tĩnh | 🟡 RAM khoảng 0,6–1,5 GB, chưa thử trên máy yếu |
 | Cài đặt không cần gõ lệnh | ❌ | 🟡 bấm đúp file .bat |
 | Giao diện đúng ngôn ngữ của người dùng | ✅ Anh, Việt | ✅ Anh, Việt |
 | Nghe được khi có còi xe, tiếng đường phố | 🟡 giảm lỗi rõ, chưa xử lý được nhiều người nói cùng lúc | 🟡 cùng lõi |
@@ -29,7 +29,7 @@ Xếp loại dưới đây dựa trên phản hồi khi dùng thật trong lúc 
 | Số ngôn ngữ | 29 | 10 trở lên |
 | Chữ hiện ngay khi đang nói | Có, chữ gốc hiện trước bản dịch | Bản dịch cũng hiện dần |
 | Lưu lại phụ đề (.srt, .txt) | Có, tìm lại và xuất file được | Có |
-| Dung lượng tải | 4 GB trên Mac | Khoảng 2 GB, bằng cách phát hành sẵn model đã nén |
+| Dung lượng tải | ✅ khoảng 1,5 GB trên Mac, nhờ phát hành sẵn model đã nén | 2,5 GB trên Windows, có thể giảm tiếp |
 
 ## Có thì bất ngờ thích
 
@@ -74,5 +74,5 @@ Theo trang giới thiệu của họ, tháng 12/2026. "Không nêu" nghĩa là t
 3. **App iPhone**: đã có bản thử trong `ios/`, nghe được không cần mạng với 6 thứ tiếng, cần chạy trên máy thật.
 4. **Chọn app cần dịch**: chưa thấy dự án nào ở trên nêu, có thể thành điểm mạnh.
 5. **Từ riêng của người dùng**, để tên riêng và từ kỹ thuật không bị dịch sai.
-6. **Giảm dung lượng tải trên Mac** từ 4 GB xuống khoảng 2 GB.
+6. **Giảm dung lượng tải trên Windows**, đang khoảng 2,5 GB.
 7. Chuyển ghi chú trong mã nguồn sang tiếng Anh để người nước ngoài đóng góp được.
