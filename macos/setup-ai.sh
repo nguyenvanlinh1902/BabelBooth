@@ -11,7 +11,7 @@ command -v uv >/dev/null || { echo "uv is required: brew install uv"; exit 1; }
 DEST="$HOME/Library/Application Support/BabelBooth/voice"
 mkdir -p "$DEST"
 [[ -x "$DEST/.venv/bin/python" ]] || uv venv -q --python 3.12 "$DEST/.venv"
-uv pip install -q --python "$DEST/.venv/bin/python" "vieneu==3.9.1" "ctranslate2==4.9.4" \
+uv pip install -q --python "$DEST/.venv/bin/python" --overrides ../core/unused.txt "vieneu==3.9.1" "ctranslate2==4.9.4" \
     "faster-whisper==1.2.1" "parakeet-mlx==0.8.2" "mlx==0.33.0" "ptts==0.10.1" "sherpa-onnx==2.0.4" "onnx-asr==0.13.0" "fxtranslate==0.5.0"
 
 echo "Downloading models (about 4 GB, first time only)…"

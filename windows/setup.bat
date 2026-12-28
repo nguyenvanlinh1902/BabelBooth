@@ -15,7 +15,7 @@ if not exist loopback.exe (
 set "DATA=%LOCALAPPDATA%\BabelBooth"
 if not exist "%DATA%" mkdir "%DATA%"
 if not exist "%DATA%\.venv\Scripts\python.exe" uv venv --python 3.12 "%DATA%\.venv" || goto :failed
-uv pip install --python "%DATA%\.venv\Scripts\python.exe" -r requirements.txt || goto :failed
+uv pip install --python "%DATA%\.venv\Scripts\python.exe" -r requirements.txt --overrides ..\core\unused.txt || goto :failed
 echo Downloading AI models, this can take several minutes...
 set "HF_HOME=%DATA%\models"
 set "HF_HUB_DISABLE_TELEMETRY=1"
