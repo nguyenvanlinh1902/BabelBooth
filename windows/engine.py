@@ -173,6 +173,8 @@ class SystemAudio:
         self.process = None
 
     def start(self):
+        if self.process:  # đổi cặp tiếng khi đang nghe
+            return
         self.process = process = subprocess.Popen(
             [str(HERE / "loopback.exe"), str(os.getpid())],
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=NO_WINDOW,
@@ -364,12 +366,13 @@ class Engine:
                 self.notify("running", False)
             self.notify("setup", self.setup)
         else:
+            was_listening = self.running and self.has_pair
             self.setup, self.has_pair = None, True
             self.home, self.foreign = self.settings["home"], self.settings["foreign"] = value["pair"]
             self.notify("pair", (self.home, self.foreign))
-            if self.running:
+            if self.running and not was_listening:
                 self.listen()
-            elif self.starts_when_ready:
+            elif not self.running and self.starts_when_ready:
                 self.start()
             else:
                 self.send_wanted()

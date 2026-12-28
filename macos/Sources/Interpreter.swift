@@ -127,6 +127,7 @@ final class Interpreter: ObservableObject {
     private var session = 0
     /// Người dùng đã bật dịch trong lúc còn thiếu gói.
     private var startsWhenReady = false
+    private var isListening = false
     private let soloEngine = AVAudioEngine()
     private let voiceTrack: VoiceTrack
     /// Dùng khi không nghe song song: engine riêng, không đụng tới micro.
@@ -272,6 +273,8 @@ final class Interpreter: ObservableObject {
     }
 
     private func listen() {
+        guard !isListening else { return }  // đổi cặp tiếng khi đang nghe
+        isListening = true
         ai.onListen = { [weak self] in self?.handle($0) }
         ai.listen(true)
     }
@@ -284,6 +287,7 @@ final class Interpreter: ObservableObject {
     func stop() {
         guard isRunning else { return }
         isRunning = false
+        isListening = false
         partial = ""
         meter.reset()
         ai.listen(false)

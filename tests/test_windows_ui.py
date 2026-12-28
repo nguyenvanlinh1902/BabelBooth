@@ -163,6 +163,11 @@ assert sent[-1] == dict(op="pair", codes=("vi", "ja"))
 app.engine.event("packages", {"pair": ["vi", "ja"], "size": 0})
 pump()
 assert app.settings["foreign"] == "ja"
+app.engine.start()
+listens = sum(request["op"] == "listen" for request in sent)
+app.engine.event("packages", {"pair": ["vi", "th"], "size": 0})
+assert sum(request["op"] == "listen" for request in sent) == listens, "Đổi cặp khi đang dịch không được mở bộ thu lần nữa"
+app.engine.stop()
 window.languages.search.setText("")
 app.engine.event("packages", {"pair": ["vi", "en"], "size": 0})
 

@@ -97,7 +97,7 @@ for code, path in zip(codes, sys.argv[1:]):
 choose("th")
 play(sys.argv[1 + codes.index("vi")])
 time.sleep(5)
-engine.ask("sessions", op="sessions", query="huong dan")
+engine.ask("sessions", op="sessions", query="huong dan", home="vi")
 deadline = time.time() + 10
 while "sessions" not in answers and time.time() < deadline:
     time.sleep(0.1)
