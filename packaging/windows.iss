@@ -1,12 +1,12 @@
 ; Bộ cài Windows: mở lên là cài, xong thì tự chạy app. Không cần quyền quản trị.
-; iscc /DVersion=0.11.0 packaging\windows.iss   (đọc từ build\windows, ghi ra build\BabelBooth-setup.exe)
+; iscc /DVersion=0.11.0 packaging\windows.iss   (đọc từ build\windows, ghi ra build\Hearover-setup.exe)
 [Setup]
 AppId={{6E1B1B57-1C1F-4B0C-9D3E-BABE1B007400}
-AppName=BabelBooth
+AppName=Hearover
 AppVersion={#Version}
 AppPublisher=nguyenvanlinh1902
-AppPublisherURL=https://github.com/nguyenvanlinh1902/BabelBooth
-DefaultDirName={localappdata}\Programs\BabelBooth
+AppPublisherURL=https://github.com/nguyenvanlinh1902/Hearover
+DefaultDirName={localappdata}\Programs\Hearover
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -20,12 +20,12 @@ DisableFinishedPage=yes
 ShowLanguageDialog=no
 CloseApplications=force
 SetupIconFile=icon.ico
-UninstallDisplayIcon={app}\BabelBooth.exe
+UninstallDisplayIcon={app}\Hearover.exe
 WizardStyle=modern
 Compression=lzma2/max
 SolidCompression=yes
 OutputDir=..\build
-OutputBaseFilename=BabelBooth-setup
+OutputBaseFilename=Hearover-setup
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
@@ -38,7 +38,7 @@ Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [InstallDelete]
-; Dọn bản trước, để không sót thư viện cũ. ".venv" là của bộ cài tới 0.10, nay không dùng nữa.
+; Dọn bản trước, để không sót thư viện cũ. Tới 0.10 app tên là BabelBooth và có thư mục ".venv" riêng, nay không dùng nữa.
 Type: filesandordirs; Name: "{app}\python"
 Type: filesandordirs; Name: "{app}\core"
 Type: filesandordirs; Name: "{app}\windows"
@@ -48,13 +48,13 @@ Type: filesandordirs; Name: "{localappdata}\BabelBooth\.venv"
 Source: "..\build\windows\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\BabelBooth"; Filename: "{app}\BabelBooth.exe"
-Name: "{autodesktop}\BabelBooth"; Filename: "{app}\BabelBooth.exe"
+Name: "{autoprograms}\Hearover"; Filename: "{app}\Hearover.exe"
+Name: "{autodesktop}\Hearover"; Filename: "{app}\Hearover.exe"
 
 [Run]
-Filename: "{app}\BabelBooth.exe"; Flags: nowait; Check: not WizardSilent
+Filename: "{app}\Hearover.exe"; Flags: nowait; Check: not WizardSilent
 
 [UninstallDelete]
 ; Gỡ app thì xoá model đã tải; bản ghi và cài đặt của người dùng vẫn giữ.
-Type: filesandordirs; Name: "{localappdata}\BabelBooth\models"
-Type: files; Name: "{localappdata}\BabelBooth\helper.log"
+Type: filesandordirs; Name: "{localappdata}\Hearover\models"
+Type: files; Name: "{localappdata}\Hearover\helper.log"

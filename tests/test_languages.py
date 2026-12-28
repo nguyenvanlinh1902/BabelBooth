@@ -79,9 +79,9 @@ with tempfile.TemporaryDirectory() as home:
     assert {"ja", "ru"} <= set(languages.installed()), "Gỡ mất tiếng đang dùng"
     store.use(["en", "ru"])
     store.remove("fr")
-    assert extra() == {"ru", "ja", "th", "thai", "sensevoice", "supertonic"}, "Phải giữ gói dùng chung"
+    assert extra() == {"ru", "ja", "th", "thai", "makham", "sensevoice", "supertonic"}, "Phải giữ gói dùng chung"
     store.remove("ja")
-    assert extra() == {"ru", "th", "thai", "supertonic"}, "Phải xoá gói không còn ai dùng"
+    assert extra() == {"ru", "th", "thai", "makham", "supertonic"}, "Phải xoá gói không còn ai dùng"
 
     events.clear()
     slow = 0.05
@@ -92,7 +92,7 @@ with tempfile.TemporaryDirectory() as home:
     slow, fail = 0, True
     store.install("de")
     wait(lambda e: e.get("error") == "offline")
-    assert extra() == {"ru", "th", "thai", "supertonic"}, "Còn sót file tải dở"
+    assert extra() == {"ru", "th", "thai", "makham", "supertonic"}, "Còn sót file tải dở"
     events.clear()
     fail = False
     languages.COMPONENTS["de"]["files"][0]["sha256"] = "0" * 64

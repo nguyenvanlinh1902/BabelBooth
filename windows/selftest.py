@@ -94,8 +94,11 @@ for code, path in zip(codes, sys.argv[1:]):
     if code not in {"en", "vi"}:
         choose(code)
     play(path)
-choose("th")
-play(sys.argv[1 + codes.index("vi")])
+for code in ("zh", "th"):  # hai tiếng có giọng riêng
+    choose(code)
+    before = len(spoken)
+    play(sys.argv[1 + codes.index("vi")])
+    assert len(spoken) > before and max(spoken[before:]) > 0.05, f"Không đọc được {code}"
 time.sleep(5)
 engine.ask("sessions", op="sessions", query="huong dan", home="vi")
 deadline = time.time() + 10

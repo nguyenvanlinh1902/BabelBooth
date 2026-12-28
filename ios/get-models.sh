@@ -16,4 +16,4 @@ d1d27cca84c824a8acf5ce6edf0f2c0880cfe295d2e69b95134de1707e1d9998 decoder.onnx de
 38ec49e1c18e4feb0cad4de13e25c83a866cf56f4a66f22e8ff579d591a69a46 joiner.onnx joiner-epoch-12-avg-8.int8.onnx
 f536d03c2e95ebd2930cf0abec88e823bd17d3c1933da7ae6a82db3b80605e15 tokens.txt tokens.txt
 FILES
-echo "Done. Open BabelBooth.xcodeproj."
+echo "Done. Open Hearover.xcodeproj."

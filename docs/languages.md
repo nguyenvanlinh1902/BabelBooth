@@ -16,7 +16,7 @@ Hai tiếng bất kỳ ghép được thành cặp, vì mọi tiếng đều d�
   "spaces": false,
   "speech": {"engine": "zipformer", "component": "thai", "vietnamese_threshold": 0.4},
   "translation": {"engine": "firefox", "component": "th"},
-  "voice": null
+  "voice": {"engine": "makham"}
 }
 ```
 
@@ -27,7 +27,7 @@ Hai tiếng bất kỳ ghép được thành cặp, vì mọi tiếng đều d�
 | `speech.engine` | `parakeet` (các tiếng châu Âu, dùng chung một model), `sensevoice`, `zipformer` |
 | `speech.vietnamese_threshold` | Khi ghép với tiếng Việt: Whisper cho tiếng Việt từ mức này thì coi là tiếng Việt. Không dùng với `parakeet` |
 | `translation` | Gói dịch hai chiều với tiếng Anh |
-| `voice` | `supertonic` (tiếng Anh: `phonon`, tiếng Việt: `vieneu`), hoặc `null`: macOS dùng giọng của hệ thống, Windows chỉ hiện chữ |
+| `voice` | `supertonic` (tiếng Anh: `phonon`, tiếng Việt: `vieneu`, tiếng Trung: `melo`, tiếng Thái: `makham`), hoặc `null`: macOS dùng giọng của hệ thống, Windows chỉ hiện chữ |
 
 ## Các bước
 

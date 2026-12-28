@@ -19,7 +19,7 @@
       "spaces": false,
       "speech": {"engine": "sensevoice", "component": "sensevoice"},
       "translation": {"engine": "firefox", "component": "zh"},
-      "voice": null
+      "voice": {"engine": "melo"}
     },
     "ko": {
       "name": {"en": "Korean", "vi": "Tiếng Hàn"},
@@ -39,7 +39,7 @@
       "spaces": false,
       "speech": {"engine": "zipformer", "component": "thai", "vietnamese_threshold": 0.4},
       "translation": {"engine": "firefox", "component": "th"},
-      "voice": null
+      "voice": {"engine": "makham"}
     },
     "ru": {
       "name": {"en": "Russian", "vi": "Tiếng Nga"},
@@ -192,147 +192,147 @@
   "components": {
     "zh": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/zh.tar.xz", "size": 66458036, "sha256": "8cc9d95fba8d705645cda880c761f162ca784edd69bc4a4e482229c7cd429a78"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/zh.tar.xz", "size": 66458036, "sha256": "8cc9d95fba8d705645cda880c761f162ca784edd69bc4a4e482229c7cd429a78"}
       ]
     },
     "ko": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/ko.tar.xz", "size": 66107704, "sha256": "04b595d93accd4ae4b1a6598ced457f96126218e2a1b79fc606f4ebeb8959049"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/ko.tar.xz", "size": 66107704, "sha256": "04b595d93accd4ae4b1a6598ced457f96126218e2a1b79fc606f4ebeb8959049"}
       ]
     },
     "ja": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/ja.tar.xz", "size": 65743520, "sha256": "f862f2683c0648f7c1626f7f2f536ba7ad33c3590b309e3dbfab3a905c850d05"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/ja.tar.xz", "size": 65743520, "sha256": "f862f2683c0648f7c1626f7f2f536ba7ad33c3590b309e3dbfab3a905c850d05"}
       ]
     },
     "th": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/th.tar.xz", "size": 45605828, "sha256": "3b1b543bdb82130a35c8962ea4ba0f29f1c736c6f73e9abdca611c5f2a065da0"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/th.tar.xz", "size": 45605828, "sha256": "3b1b543bdb82130a35c8962ea4ba0f29f1c736c6f73e9abdca611c5f2a065da0"}
       ]
     },
     "ru": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/ru.tar.xz", "size": 43966884, "sha256": "048b0f52821d7a1fd85b380145cd2eccc3f0dd7acf02f6b7de496879046c5f81"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/ru.tar.xz", "size": 43966884, "sha256": "048b0f52821d7a1fd85b380145cd2eccc3f0dd7acf02f6b7de496879046c5f81"}
       ]
     },
     "fr": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/fr.tar.xz", "size": 45979876, "sha256": "dbbdefa28000069324f97257e8fb427cb4656f026c149aa2e02750e26e8008eb"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/fr.tar.xz", "size": 45979876, "sha256": "dbbdefa28000069324f97257e8fb427cb4656f026c149aa2e02750e26e8008eb"}
       ]
     },
     "de": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/de.tar.xz", "size": 44774400, "sha256": "5c65200d66e2432c47deb548a8274381b08efaf0db6a1cd9610abde268b31a5f"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/de.tar.xz", "size": 44774400, "sha256": "5c65200d66e2432c47deb548a8274381b08efaf0db6a1cd9610abde268b31a5f"}
       ]
     },
     "es": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/es.tar.xz", "size": 45597856, "sha256": "b2819f17df14f80cead8a187ec82648aeb24884940eb53212d3167fb33e42c28"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/es.tar.xz", "size": 45597856, "sha256": "b2819f17df14f80cead8a187ec82648aeb24884940eb53212d3167fb33e42c28"}
       ]
     },
     "it": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/it.tar.xz", "size": 47108992, "sha256": "a68b0190b26a7dd8ac3f43b5d754d37bd209c15c3ffa318e07ca4498d3325741"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/it.tar.xz", "size": 47108992, "sha256": "a68b0190b26a7dd8ac3f43b5d754d37bd209c15c3ffa318e07ca4498d3325741"}
       ]
     },
     "pt": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/pt.tar.xz", "size": 45625648, "sha256": "1d0ba8a2b718e6fe5af8f565e15445a8d6bcc6750d44243272d73e76798aed79"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/pt.tar.xz", "size": 45625648, "sha256": "1d0ba8a2b718e6fe5af8f565e15445a8d6bcc6750d44243272d73e76798aed79"}
       ]
     },
     "nl": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/nl.tar.xz", "size": 45684228, "sha256": "4520597c6305569ce58018ba2a149ece589e553e661322e472f4518874de999a"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/nl.tar.xz", "size": 45684228, "sha256": "4520597c6305569ce58018ba2a149ece589e553e661322e472f4518874de999a"}
       ]
     },
     "pl": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/pl.tar.xz", "size": 44554204, "sha256": "7f512f4202d42b4d9ae0e81e9b67813b5276ac4c7e2d7def29b6cfe056fb990e"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/pl.tar.xz", "size": 44554204, "sha256": "7f512f4202d42b4d9ae0e81e9b67813b5276ac4c7e2d7def29b6cfe056fb990e"}
       ]
     },
     "cs": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/cs.tar.xz", "size": 45688192, "sha256": "59cb4a38a4844b053f35d5d930bea97e6c5613ff17fa33538256b13ffe0a9f0b"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/cs.tar.xz", "size": 45688192, "sha256": "59cb4a38a4844b053f35d5d930bea97e6c5613ff17fa33538256b13ffe0a9f0b"}
       ]
     },
     "sk": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/sk.tar.xz", "size": 35587264, "sha256": "abe78faa1528f3ecd30d02f4af437d677d2fcd63a9c8c46c7c3888172af11c12"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/sk.tar.xz", "size": 35587264, "sha256": "abe78faa1528f3ecd30d02f4af437d677d2fcd63a9c8c46c7c3888172af11c12"}
       ]
     },
     "hu": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/hu.tar.xz", "size": 44942932, "sha256": "e01fc76db11fc134a8559c0253a6bd8c18e24ff1d93952a2b44a621680ceb398"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/hu.tar.xz", "size": 44942932, "sha256": "e01fc76db11fc134a8559c0253a6bd8c18e24ff1d93952a2b44a621680ceb398"}
       ]
     },
     "ro": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/ro.tar.xz", "size": 24897060, "sha256": "33c4374d284ca7bd07eca3f5e77bae1aa27d6c8f02aec9065364b6727dfe4108"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/ro.tar.xz", "size": 24897060, "sha256": "33c4374d284ca7bd07eca3f5e77bae1aa27d6c8f02aec9065364b6727dfe4108"}
       ]
     },
     "bg": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/bg.tar.xz", "size": 45321916, "sha256": "28d95c49d9fcbfca0141dbf9807cea0ed484982f87b1ab0eefda5c4c38686289"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/bg.tar.xz", "size": 45321916, "sha256": "28d95c49d9fcbfca0141dbf9807cea0ed484982f87b1ab0eefda5c4c38686289"}
       ]
     },
     "uk": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/uk.tar.xz", "size": 35363712, "sha256": "5c9801bf691a6b5391fde7e6d79a499b8ad0f4f93fc87653b0ed181e96ab0f53"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/uk.tar.xz", "size": 35363712, "sha256": "5c9801bf691a6b5391fde7e6d79a499b8ad0f4f93fc87653b0ed181e96ab0f53"}
       ]
     },
     "hr": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/hr.tar.xz", "size": 45279328, "sha256": "863f4dc9877257b7b55d444c1e9955c8ee6e7bf08c08644f4fce2281eecc0db8"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/hr.tar.xz", "size": 45279328, "sha256": "863f4dc9877257b7b55d444c1e9955c8ee6e7bf08c08644f4fce2281eecc0db8"}
       ]
     },
     "sv": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/sv.tar.xz", "size": 25796020, "sha256": "10461b8bd111fb1b4439db836db5c3ff0fc9d6c0b9be11534450c2d9203e60c3"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/sv.tar.xz", "size": 25796020, "sha256": "10461b8bd111fb1b4439db836db5c3ff0fc9d6c0b9be11534450c2d9203e60c3"}
       ]
     },
     "da": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/da.tar.xz", "size": 25356984, "sha256": "a60f4a0fbf8208b2bbeb0d902ccc9db64b7bfe7d2023375d3af826195bd2faf1"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/da.tar.xz", "size": 25356984, "sha256": "a60f4a0fbf8208b2bbeb0d902ccc9db64b7bfe7d2023375d3af826195bd2faf1"}
       ]
     },
     "fi": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/fi.tar.xz", "size": 45002012, "sha256": "52bd3faee30641594651690f0628e40877cb939d900a25ff95d10a0f329e13fb"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/fi.tar.xz", "size": 45002012, "sha256": "52bd3faee30641594651690f0628e40877cb939d900a25ff95d10a0f329e13fb"}
       ]
     },
     "et": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/et.tar.xz", "size": 45299172, "sha256": "4f5d4db50d4977df1cd93a7aa3d2eda9aabdfa4f39b4276fecc6023ebf4de9e6"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/et.tar.xz", "size": 45299172, "sha256": "4f5d4db50d4977df1cd93a7aa3d2eda9aabdfa4f39b4276fecc6023ebf4de9e6"}
       ]
     },
     "sl": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/sl.tar.xz", "size": 46092552, "sha256": "be3f5ef4ae94696d5d729cfbaaca56523b133936898e765abd6861db2528536b"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/sl.tar.xz", "size": 46092552, "sha256": "be3f5ef4ae94696d5d729cfbaaca56523b133936898e765abd6861db2528536b"}
       ]
     },
     "el": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/el.tar.xz", "size": 25699740, "sha256": "8359b94f3a7082aea89cb10167764f23a46b281606e7c34f0c632762232652e5"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/el.tar.xz", "size": 25699740, "sha256": "8359b94f3a7082aea89cb10167764f23a46b281606e7c34f0c632762232652e5"}
       ]
     },
     "lv": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/lv.tar.xz", "size": 36498980, "sha256": "bf1dee3164c37e7d6ece291a9b6e8fc3b0e4f981d7feb2f44e5cc84d7d3839ee"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/lv.tar.xz", "size": 36498980, "sha256": "bf1dee3164c37e7d6ece291a9b6e8fc3b0e4f981d7feb2f44e5cc84d7d3839ee"}
       ]
     },
     "lt": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/lt.tar.xz", "size": 35288112, "sha256": "e86c9ac4fb427d8c56031640b8274e873cad6063b6438664e0832fcf51955e97"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/lt.tar.xz", "size": 35288112, "sha256": "e86c9ac4fb427d8c56031640b8274e873cad6063b6438664e0832fcf51955e97"}
       ]
     },
     "thai": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/speech-th.tar.xz", "size": 122144756, "sha256": "a96c93b91209a540c4828684d518ffc602ad41e90a81fbe4f14d298290104bde"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/speech-th.tar.xz", "size": 122144756, "sha256": "a96c93b91209a540c4828684d518ffc602ad41e90a81fbe4f14d298290104bde"}
       ]
     },
     "vi": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/vi.tar.xz", "size": 37368708, "sha256": "2ab1c57d84f151de54c8023ea318d96efb6e680d517717275bb5b5460eecf30c"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/vi.tar.xz", "size": 37368708, "sha256": "2ab1c57d84f151de54c8023ea318d96efb6e680d517717275bb5b5460eecf30c"}
       ]
     },
     "vi-speech": {
@@ -353,8 +353,8 @@
     },
     "parakeet-mlx": {
       "files": [
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/parakeet-600m-mlx.safetensors", "size": 370924012, "sha256": "ceab484c2bb315b814e1ca1fc88dc0b844e6686ee47aff818d94d3b7afa8c92c"},
-        {"url": "https://github.com/nguyenvanlinh1902/BabelBooth/releases/download/languages-1/parakeet-600m-mlx.json", "size": 244093, "sha256": "f320f1292511f34ec47f513755fe20fd01dbfc09a925d42730e66059a6e1ef4c"}
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/parakeet-600m-mlx.safetensors", "size": 370924012, "sha256": "ceab484c2bb315b814e1ca1fc88dc0b844e6686ee47aff818d94d3b7afa8c92c"},
+        {"url": "https://github.com/nguyenvanlinh1902/Hearover/releases/download/languages-1/parakeet-600m-mlx.json", "size": 244093, "sha256": "f320f1292511f34ec47f513755fe20fd01dbfc09a925d42730e66059a6e1ef4c"}
       ]
     },
     "noise": {
@@ -377,6 +377,31 @@
         {"url": "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/tts.json", "size": 8253, "sha256": "42078d3aef1cd43ab43021f3c54f47d2d75ceb4e75f627f118890128b06a0d09"},
         {"url": "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/unicode_indexer.bin", "size": 262144, "sha256": "8402ca48e5189a8950138580b0fff64db6f072f24ac07cd54ba8b2fbb9883b30"},
         {"url": "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/voice.bin", "size": 517168, "sha256": "67d5209b0ee8ce6c74105ffbe12fe6a7628aea3b4ba2fcb308a4a67938a93ce8"}
+      ]
+    },
+    "melo": {
+      "files": [
+        {"url": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/model.onnx", "size": 170429550, "sha256": "bf30582eb1b012250a35b1a4a80e7dfbcf8485e7bb9de0d95efbbeef0e4ad86d"},
+        {"url": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/lexicon.txt", "size": 6837671, "sha256": "7236884b02435ac5d10cf69b4be40a61b45aa676b5300f0e412f185748fee528"},
+        {"url": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/tokens.txt", "size": 655, "sha256": "d18664a7e12bd7ea1022ddaf951e534e136815016c5a809d6b64156bffb4369d"},
+        {"url": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/date.fst", "size": 59154, "sha256": "eb8aa079ae3cb81d8f4404992f39d61a0cb990947512b5b8d1e54d1f6980e718"},
+        {"url": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/number.fst", "size": 64482, "sha256": "743f402181fcfebf76cc2f0546b71fa26476e626fbe4e460fb7b4c3a7a8bd5bd"},
+        {"url": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/phone.fst", "size": 88630, "sha256": "1ac2b6fa56b1442320c4de7db08353bab8963a2b57f365eebcdd3a2d3562f8d7"},
+        {"url": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/new_heteronym.fst", "size": 21974, "sha256": "ca14b2127e27baa571664e4bb791e143e7425f56a6bc29db08d74f97e6aa4e29"}
+      ]
+    },
+    "makham": {
+      "files": [
+        {"url": "https://huggingface.co/pythainlp/MakHamTTS/resolve/cd812941e8848bffe0dcc9182720ba7cc8ddd13e/paradee_thai/paradee_thai.onnx", "size": 34778468, "sha256": "245dd682d70b9ec72ff480ecd1fa139d1c792100417a97f1f56390c9965a7a1e"},
+        {"url": "https://huggingface.co/pythainlp/MakHamTTS/resolve/cd812941e8848bffe0dcc9182720ba7cc8ddd13e/paradee_thai/config.json", "size": 2669, "sha256": "1340bbfedc4871b311c8dedcd5cf85022f80773db120b1cd85883ecb1883ca43"},
+        {"url": "https://raw.githubusercontent.com/awslabs/FastThaiG2P/e739b07101fe4bd62ed2efb48361b7680bc3d330/data/dict.txt", "size": 1520330, "sha256": "0e64eeb8b75343c624abbccee03eb69ec6aa53de350763e3be5479779e77a9e3"},
+        {"url": "https://raw.githubusercontent.com/awslabs/FastThaiG2P/e739b07101fe4bd62ed2efb48361b7680bc3d330/data/ipa.json", "size": 3661000, "sha256": "affeb3c09478f0d8b1e0f01e9d0174b9c7084b84a1c7547b45b204b2a9dc3971"},
+        {"url": "https://raw.githubusercontent.com/awslabs/FastThaiG2P/e739b07101fe4bd62ed2efb48361b7680bc3d330/data/fallback/PhSTrigram.sts", "path": "fallback/PhSTrigram.sts", "size": 1400502, "sha256": "b36b0af18d29d16169305c1c76a91cfeb9742e7bc37692ea2235bbf30e916df3"},
+        {"url": "https://raw.githubusercontent.com/awslabs/FastThaiG2P/e739b07101fe4bd62ed2efb48361b7680bc3d330/data/fallback/sylform_var.pkl", "path": "fallback/sylform_var.pkl", "size": 249521, "sha256": "152d1395b9251075d41e96f65fa2e7a50cc319c71bf8308b7c19fe35a083836f"},
+        {"url": "https://raw.githubusercontent.com/awslabs/FastThaiG2P/e739b07101fe4bd62ed2efb48361b7680bc3d330/data/fallback/sylrule.lts", "path": "fallback/sylrule.lts", "size": 3855, "sha256": "58e73cb4eda8c4126a5f9f5ea0aa2a38e8dcc1d6e6d6de324be7d6833d248d1f"},
+        {"url": "https://raw.githubusercontent.com/awslabs/FastThaiG2P/e739b07101fe4bd62ed2efb48361b7680bc3d330/data/fallback/sylseg.3g", "path": "fallback/sylseg.3g", "size": 15795689, "sha256": "3450baabc27dbb078939eb0729083e60d51c7b13363d3641cc605faaf32b502e"},
+        {"url": "https://raw.githubusercontent.com/awslabs/FastThaiG2P/e739b07101fe4bd62ed2efb48361b7680bc3d330/data/fallback/thaisyl.dict", "path": "fallback/thaisyl.dict", "size": 31777, "sha256": "90928774b54f00ad7f25cfb13703d5f549f4fa65458002cd75387f3616a1e0fb"},
+        {"url": "https://raw.githubusercontent.com/awslabs/FastThaiG2P/e739b07101fe4bd62ed2efb48361b7680bc3d330/data/fallback/thdict", "path": "fallback/thdict", "size": 2402529, "sha256": "8727c78b62b13b5adeef24d2b1abcd4e7a1cf6be54b7590c32f8acebc2850b76"}
       ]
     },
     "vieneu-int8": {

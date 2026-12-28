@@ -407,7 +407,7 @@ class TranscriptsPage(QWidget):
         return card
 
     def export(self, kind, suffix):
-        start = str(Path.home() / f"BabelBooth {self.opened[:-3]}.{suffix}")
+        start = str(Path.home() / f"Hearover {self.opened[:-3]}.{suffix}")
         self.target, _ = QFileDialog.getSaveFileName(self, tr("Export", "Xuất"), start, f"*.{suffix}")
         if self.target:
             self.core.ask("exported", op="export", name=self.opened, kind=kind)
@@ -417,11 +417,11 @@ class TranscriptsPage(QWidget):
             # Có BOM để các trình phát video cũ trên Windows nhận đúng tiếng Việt.
             Path(self.target).write_text(body, encoding="utf-8-sig")
         except OSError as error:
-            QMessageBox.warning(self, "BabelBooth", str(error))
+            QMessageBox.warning(self, "Hearover", str(error))
 
     def delete(self, names):
         question = tr(f"Delete {len(names)} session(s)? This cannot be undone.", f"Xoá {len(names)} buổi? Xoá rồi không lấy lại được.")
-        if QMessageBox.question(self, "BabelBooth", question) == QMessageBox.Yes:
+        if QMessageBox.question(self, "Hearover", question) == QMessageBox.Yes:
             self.core.ask("deleted", op="delete", names=names)
 
     def deleted(self, _):
@@ -513,7 +513,7 @@ class LanguagesPage(QWidget):
     def remove(self, item):
         name, size = language_name(item["code"]), f"{item['size'] / 1e6:.0f} MB"
         question = tr(f"Remove {name}? This frees {size}. You can download it again later.", f"Gỡ {name}? Máy trống thêm {size}. Sau này tải lại được.")
-        if QMessageBox.question(self, "BabelBooth", question) == QMessageBox.Yes:
+        if QMessageBox.question(self, "Hearover", question) == QMessageBox.Yes:
             self.app.package("remove", item["code"])
 
 
@@ -680,7 +680,7 @@ class SettingsPage(QWidget):
 class Window(QWidget):
     def __init__(self, app):
         super().__init__(objectName="window")
-        self.setWindowTitle("BabelBooth")
+        self.setWindowTitle("Hearover")
         self.setStyleSheet(STYLE)
         self.resize(940, 680)
         self.setMinimumSize(780, 540)
@@ -692,7 +692,7 @@ class Window(QWidget):
         side = QVBoxLayout(sidebar)
         side.setContentsMargins(12, 26, 12, 12)
         side.setSpacing(4)
-        side.addWidget(label("BabelBooth", "brand"))
+        side.addWidget(label("Hearover", "brand"))
         self.group = QButtonGroup(self)
         for index, (name, page) in enumerate((
             (tr("Live", "Trực tiếp"), self.live), (tr("Transcripts", "Bản ghi"), self.transcripts),

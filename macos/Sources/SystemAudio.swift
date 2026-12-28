@@ -24,9 +24,9 @@ final class SystemAudio: @unchecked Sendable {
     private var aggregate = AudioObjectID(kAudioObjectUnknown)
     private var ioProc: AudioDeviceIOProcID?
     private var deviceListener: AudioObjectPropertyListenerBlock?
-    private let queue = DispatchQueue(label: "babelbooth.system-audio")
+    private let queue = DispatchQueue(label: "hearover.system-audio")
     /// Mọi thao tác mở/đóng thiết bị chạy lần lượt ở đây.
-    private let control = DispatchQueue(label: "babelbooth.system-audio.control")
+    private let control = DispatchQueue(label: "hearover.system-audio.control")
     private var converter: AVAudioConverter?
     private var pending = Data()
 
@@ -77,7 +77,7 @@ final class SystemAudio: @unchecked Sendable {
         guard let uid = uidRef?.takeRetainedValue() as String? else { throw Failure(step: tr("Could not read the output device", tr("Could not read the output device", "Không đọc được thiết bị loa")), status: -1) }
 
         let config: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "BabelBooth",
+            kAudioAggregateDeviceNameKey: "Hearover",
             kAudioAggregateDeviceUIDKey: UUID().uuidString,
             kAudioAggregateDeviceMainSubDeviceKey: uid,
             kAudioAggregateDeviceIsPrivateKey: true,

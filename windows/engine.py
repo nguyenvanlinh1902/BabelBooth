@@ -1,4 +1,4 @@
-"""Phần không giao diện của BabelBooth cho Windows: thu tiếng máy, gọi lõi AI, phát giọng dịch và hạ tiếng gốc."""
+"""Phần không giao diện của Hearover cho Windows: thu tiếng máy, gọi lõi AI, phát giọng dịch và hạ tiếng gốc."""
 import base64
 import collections
 import json
@@ -19,7 +19,13 @@ sys.path.insert(0, str(CORE.parent))
 
 import languages  # noqa: E402
 
-DATA = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".babelbooth")) / "BabelBooth"
+DATA = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".hearover")) / "Hearover"
+OLD_DATA = DATA.with_name("BabelBooth")  # tên app tới bản 0.10
+if OLD_DATA.exists() and not DATA.exists():
+    try:
+        OLD_DATA.rename(DATA)
+    except OSError:
+        pass  # bản cũ còn đang chạy: bắt đầu lại từ đầu, lần sau không tự chuyển nữa
 INTERFACE = ""  # "en", "vi" hoặc rỗng là theo máy
 
 
@@ -49,7 +55,7 @@ def short_name(code):
     return language_name(code).replace("Tiếng ", "")
 
 
-DEFAULT_VOICES = {"vi": "Trúc Ly", "en": "Easton", "other": "M3"}
+DEFAULT_VOICES = {"vi": "Trúc Ly", "en": "Easton", "other": "M3", "zh": "Melo", "th": "MakHam"}
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 MAX_WAITING = 3  # tụt lại quá xa thì bỏ câu cũ, như phiên dịch cabin thật
 

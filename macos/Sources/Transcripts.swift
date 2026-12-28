@@ -155,7 +155,7 @@ struct TranscriptsView: View {
     private func save(_ session: LocalAI.Session, _ kind: String, _ type: String) {
         error = nil
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "BabelBooth \(session.name.dropLast(3)).\(type)"
+        panel.nameFieldStringValue = "Hearover \(session.name.dropLast(3)).\(type)"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         Task {
             do { try await ai.export(session, as: kind).write(to: url, atomically: true, encoding: .utf8) } catch { self.error = error.localizedDescription }

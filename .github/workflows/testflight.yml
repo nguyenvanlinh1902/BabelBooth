@@ -23,7 +23,7 @@ jobs:
           APPLE_TEAM_ID: ${{ github.event_name == 'workflow_dispatch' && secrets.APPLE_TEAM_ID || '' }}
       - name: Apple APIs that need a stated reason
         run: |
-          app=ios/build/testflight/BabelBooth.xcarchive/Products/Applications/BabelBooth.app
+          app=ios/build/testflight/Hearover.xcarchive/Products/Applications/Hearover.app
           ls "$app" "$app/Frameworks" 2>/dev/null || true
           find "$app" -type f -perm +111 -print0 | while IFS= read -r -d '' file; do
             echo "== $file"; nm -u "$file" 2>/dev/null | grep -E '_(stat|fstat|lstat|fstatat|getattrlist|statfs|statvfs|fstatfs|mach_absolute_time)$|NSUserDefaults|UserDefaults' || true

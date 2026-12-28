@@ -13,14 +13,14 @@ Hay bị chậm vì tên đăng ký không phải tên thật trên giấy tờ,
 
 ## 2. Tạo app
 
-1. [Certificates, Identifiers & Profiles → Identifiers](https://developer.apple.com/account/resources/identifiers/list) → **+** → App IDs → App. Bundle ID chọn **Explicit**: `com.linhnv.babelbooth`. Không cần tích thêm mục nào.
+1. [Certificates, Identifiers & Profiles → Identifiers](https://developer.apple.com/account/resources/identifiers/list) → **+** → App IDs → App. Bundle ID chọn **Explicit**: `com.linhnv.hearover`. Không cần tích thêm mục nào.
 2. [App Store Connect → Apps](https://appstoreconnect.apple.com/apps) → **+** → New App. Điền theo [app-store/listing.md](app-store/listing.md). Nếu tên đã có người dùng thì đổi phần sau dấu hai chấm.
 
 ## 3. Tạo khoá cho GitHub
 
 App Store Connect → Users and Access → Integrations → App Store Connect API → **Team Keys** → **+**. Quyền chọn **Admin**: quyền thấp hơn [hay bị lỗi khi ký](https://developer.apple.com/forums/thread/698117). File `.p8` chỉ tải được một lần.
 
-Vào [Settings → Secrets → Actions](https://github.com/nguyenvanlinh1902/BabelBooth/settings/secrets/actions) của repo, tạo 4 secret:
+Vào [Settings → Secrets → Actions](https://github.com/nguyenvanlinh1902/Hearover/settings/secrets/actions) của repo, tạo 4 secret:
 
 | Tên | Giá trị |
 |---|---|
@@ -33,7 +33,7 @@ Khoá này có toàn quyền với tài khoản Apple. Đừng gửi cho ai, đ�
 
 ## 4. Gửi bản đầu tiên
 
-[Actions → testflight](https://github.com/nguyenvanlinh1902/BabelBooth/actions/workflows/testflight.yml) → **Run workflow**. Chạy xong, đợi Apple xử lý rồi bản mới hiện ở tab TestFlight. Từ lần sau chỉ cần bấm lại nút này, số build tự tăng.
+[Actions → testflight](https://github.com/nguyenvanlinh1902/Hearover/actions/workflows/testflight.yml) → **Run workflow**. Chạy xong, đợi Apple xử lý rồi bản mới hiện ở tab TestFlight. Từ lần sau chỉ cần bấm lại nút này, số build tự tăng.
 
 ## 5. Mời người thử
 

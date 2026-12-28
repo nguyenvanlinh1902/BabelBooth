@@ -1,7 +1,7 @@
 {
   "vi": {
-    "title": "BabelBooth: mở video tiếng Anh, nghe bằng tiếng Việt",
-    "description": "BabelBooth đọc bản dịch tiếng Việt đè lên YouTube, phim và cuộc gọi, ngay khi người ta đang nói. Miễn phí, chạy trên máy của bạn.",
+    "title": "Hearover: mở video tiếng Anh, nghe bằng tiếng Việt",
+    "description": "Hearover đọc bản dịch tiếng Việt đè lên YouTube, phim và cuộc gọi, ngay khi người ta đang nói. Miễn phí, chạy trên máy của bạn.",
     "nav_languages": "Ngôn ngữ",
     "nav_get": "Tải về",
     "other": "English",
@@ -10,18 +10,18 @@
       "Mở video tiếng Anh.",
       "Nghe bằng tiếng Việt."
     ],
-    "lead": "BabelBooth vặn nhỏ tiếng gốc và đọc bản dịch đè lên, ngay khi người ta đang nói. YouTube, phim hay cuộc gọi đều được.",
+    "lead": "Hearover vặn nhỏ tiếng gốc và đọc bản dịch đè lên, ngay khi người ta đang nói. YouTube, phim hay cuộc gọi đều được.",
     "try": "Nghe thử 20 giây",
     "cta": "Tải miễn phí",
     "play": "Nghe thử",
     "pause": "Tạm dừng",
     "track_en": "Tiếng gốc",
     "track_vi": "Bản dịch",
-    "made": "Bản dịch và giọng đọc do BabelBooth tạo, ghép sẵn để nghe thử. Gạt công tắc để nghe tiếng gốc.",
+    "made": "Bản dịch và giọng đọc do Hearover tạo, ghép sẵn để nghe thử. Gạt công tắc để nghe tiếng gốc.",
     "work": [
       "Họp với khách Nhật, nghe bằng tiếng Việt",
       "Họ nói tiếng của họ, bạn nghe tiếng Việt. Lỡ một câu thì đọc lại ngay trên màn hình, họp xong còn nguyên bản ghi hai thứ tiếng.",
-      "Cửa sổ BabelBooth với các câu Anh và Việt vừa dịch"
+      "Cửa sổ Hearover với các câu Anh và Việt vừa dịch"
     ],
     "phone": [
       "Đi Thái, đặt điện thoại xuống bàn rồi nói",
@@ -72,8 +72,8 @@
     "mac_note": "Chip Apple, macOS 15 trở lên. Lần đầu tải thêm khoảng 1 GB. App chưa ký nên phải vào Cài đặt hệ thống, mục Quyền riêng tư & Bảo mật, bấm Vẫn mở."
   },
   "en": {
-    "title": "BabelBooth: play any video, hear it in your language",
-    "description": "BabelBooth speaks a live translation over YouTube, films and calls, between any two of 29 languages. Free, and it runs on your own device.",
+    "title": "Hearover: play any video, hear it in your language",
+    "description": "Hearover speaks a live translation over YouTube, films and calls, between any two of 29 languages. Free, and it runs on your own device.",
     "nav_languages": "Languages",
     "nav_get": "Download",
     "other": "Tiếng Việt",
@@ -82,18 +82,18 @@
       "Play any video.",
       "Hear it in your language."
     ],
-    "lead": "BabelBooth turns down the original sound and speaks the translation over it while people are still talking. It works on YouTube, films and calls.",
+    "lead": "Hearover turns down the original sound and speaks the translation over it while people are still talking. It works on YouTube, films and calls.",
     "try": "Hear it, 20 seconds",
     "cta": "Download free",
     "play": "Play the demo",
     "pause": "Pause",
     "track_en": "Original",
     "track_vi": "Translation",
-    "made": "Translated and voiced by BabelBooth, mixed in advance for this demo. Flip the switch to hear the original.",
+    "made": "Translated and voiced by Hearover, mixed in advance for this demo. Flip the switch to hear the original.",
     "work": [
       "Follow a call in a language you don’t speak",
       "They speak theirs, you hear yours. If you miss a sentence, read it on the screen, and keep the transcript in both languages afterwards.",
-      "The BabelBooth window with English and Vietnamese sentences"
+      "The Hearover window with English and Vietnamese sentences"
     ],
     "phone": [
       "In Vietnam, put your phone on the table and talk",

@@ -1,4 +1,4 @@
-"""Tiến trình phụ của BabelBooth, dùng chung cho macOS và Windows: nghe, dịch và đọc giữa hai tiếng bất kỳ trong
+"""Tiến trình phụ của Hearover, dùng chung cho macOS và Windows: nghe, dịch và đọc giữa hai tiếng bất kỳ trong
 languages.json, đều offline. Lần đầu chạy chưa có model nào; app tải đúng những gói cặp tiếng đó cần.
 
 stdin : mỗi dòng một JSON
@@ -60,7 +60,7 @@ ENGLISH_SPEAKERS = {
     "Spencer": ("JOW0vchyswkQUMDS", "Spencer — Male · UK"), "Edwin": ("zUCxzrOrugTSis03", "Edwin — Male · UK"),
 }
 DEFAULT_ENGLISH_SPEAKER = "Easton"
-# Giọng Supertonic đọc mọi tiếng nước ngoài trừ tiếng Anh: (số thứ tự trong model, nhãn). M3 và F4 nói nhanh nhất nên ít bị tụt lại sau video.
+# Giọng Supertonic đọc mọi tiếng không có giọng riêng: (số thứ tự trong model, nhãn). M3 và F4 nói nhanh nhất nên ít bị tụt lại sau video.
 FOREIGN_SPEAKERS = {
     "M3": (7, "Male 3 — Fast"), "F4": (3, "Female 4 — Fast"),
     "F1": (0, "Female 1"), "F2": (1, "Female 2"), "F3": (2, "Female 3"), "F5": (4, "Female 5"),
@@ -185,8 +185,16 @@ class EnglishSpeaker:
         gc.collect()
 
 
+def trim(samples, rate):
+    """Model chèn tới hơn 1 giây im lặng quanh mỗi câu, để nguyên thì bản dịch tụt lại dần."""
+    import numpy as np
+
+    loud = np.flatnonzero(np.abs(samples) > 0.01)
+    return samples[max(0, loud[0] - rate // 20):loud[-1] + rate // 10] if loud.size else samples
+
+
 class ForeignSpeaker:
-    """Mọi tiếng trừ tiếng Việt và tiếng Anh."""
+    """Mọi tiếng không có giọng riêng."""
 
     tts = None
 
@@ -205,16 +213,75 @@ class ForeignSpeaker:
         config.speed = 1.05  # từ 1.25 trở lên model bắt đầu bỏ sót chữ
         config.extra = {"lang": request["lang"]}
         audio = self.tts.generate(request["text"], config)
-        samples = np.asarray(audio.samples, dtype=np.float32)
-        # Model chèn tới hơn 1 giây im lặng quanh mỗi câu, để nguyên thì bản dịch tụt lại dần.
-        loud = np.flatnonzero(np.abs(samples) > 0.01)
-        if loud.size:
-            margin = audio.sample_rate // 20
-            samples = samples[max(0, loud[0] - margin):loud[-1] + 2 * margin]
+        samples = trim(np.asarray(audio.samples, dtype=np.float32), audio.sample_rate)
         yield soxr.resample(samples, audio.sample_rate, 48_000)
 
     def unload(self):
         self.tts = None
+        gc.collect()
+
+
+class ChineseSpeaker:
+    """Đọc từng câu một để câu dài cũng có tiếng sớm."""
+
+    tts = None
+
+    def warm_up(self):
+        import sherpa_onnx
+
+        path = languages.folder("melo")
+        vits = sherpa_onnx.OfflineTtsVitsModelConfig(model=f"{path}/model.onnx", lexicon=f"{path}/lexicon.txt", tokens=f"{path}/tokens.txt")
+        self.tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(
+            model=sherpa_onnx.OfflineTtsModelConfig(vits=vits, num_threads=4),
+            rule_fsts=",".join(f"{path}/{name}.fst" for name in ("date", "phone", "number", "new_heteronym")),
+        ))
+
+    def speak(self, request):
+        import re
+
+        import numpy as np
+        import soxr
+
+        if self.tts is None:
+            self.warm_up()
+        text = re.sub(r"(\d{1,2})[:：](\d{2})(?!\d)", lambda m: f"{int(m[1])}点" + (f"{m[2]}分" if int(m[2]) else ""), request["text"])
+        for part in re.split(r"(?<=[。！？!?；;])", text):
+            if part.strip():
+                audio = self.tts.generate(part, speed=1.05)
+                samples = trim(np.asarray(audio.samples, dtype=np.float32), audio.sample_rate)
+                yield soxr.resample(samples, audio.sample_rate, 48_000)
+
+    def unload(self):
+        self.tts = None
+        gc.collect()
+
+
+class ThaiSpeaker:
+    tts = None
+
+    def warm_up(self):
+        import onnxruntime
+        from thai import Reader
+
+        path = languages.folder("makham")
+        options = onnxruntime.SessionOptions()
+        options.intra_op_num_threads = 2
+        self.reader = Reader()
+        self.symbols = json.loads((path / "config.json").read_text(encoding="utf-8"))["vocab"]
+        self.tts = onnxruntime.InferenceSession(str(path / "paradee_thai.onnx"), options, providers=["CPUExecutionProvider"])
+
+    def speak(self, request):
+        import numpy as np
+        import soxr
+
+        if self.tts is None:
+            self.warm_up()
+        numbers = [0, *(self.symbols[c] for c in self.reader.read(request["text"]) if c in self.symbols), 0]
+        samples = self.tts.run(None, {"input_ids": np.array([numbers], np.int64), "speed": np.array([1], np.float32)})[0]
+        yield soxr.resample(trim(samples.reshape(-1).astype(np.float32), 24_000), 24_000, 48_000)
+
+    def unload(self):
+        self.tts = self.reader = None
         gc.collect()
 
 
@@ -278,9 +345,11 @@ def main():
     voices = [{"label": label, "id": name, "lang": "vi"} for name, label in vietnamese_voices().items()]
     voices += [{"label": label, "id": name, "lang": "en"} for name, (_, label) in ENGLISH_SPEAKERS.items()]
     voices += [{"label": label, "id": name, "lang": "other"} for name, (_, label) in FOREIGN_SPEAKERS.items()]
+    voices += [{"label": "Melo — Female", "id": "Melo", "lang": "zh"}, {"label": "MakHam — Female", "id": "MakHam", "lang": "th"}]
     store = languages.Store(lambda **event: send(-3, json.dumps(event).encode()))
     # Đọc ở luồng riêng để câu mới vẫn được dịch trong lúc đang tạo giọng.
-    speakers = {"vi": Voice(VietnameseSpeaker()), "en": Voice(EnglishSpeaker()), "other": Voice(ForeignSpeaker())}
+    speakers = {"vi": Voice(VietnameseSpeaker()), "en": Voice(EnglishSpeaker()), "other": Voice(ForeignSpeaker()),
+                "zh": Voice(ChineseSpeaker()), "th": Voice(ThaiSpeaker())}
     send(-1, json.dumps({"voices": voices, "languages": store.state()}).encode())
 
     # Model nghe nặng nên chỉ nạp khi thực sự bật dịch cabin.

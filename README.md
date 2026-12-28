@@ -1,6 +1,6 @@
-# BabelBooth
+# Hearover
 
-A simultaneous interpreter's booth on your computer. Play a video, a call or a film, and BabelBooth lowers the original sound, speaks the translation over it and shows bilingual captions in a corner of the screen.
+A simultaneous interpreter's booth on your computer. Play a video, a call or a film, and Hearover lowers the original sound, speaks the translation over it and shows bilingual captions in a corner of the screen.
 
 Free, no API key. Everything runs on your machine: your audio never leaves it, and usage statistics in the bundled libraries are switched off. The network is only needed to download languages.
 
@@ -23,10 +23,10 @@ Free, no API key. Everything runs on your machine: your audio never leaves it, a
 
 ## Install
 
-Download from [Releases](https://github.com/nguyenvanlinh1902/BabelBooth/releases). Nothing else needs to be installed.
+Download from [Releases](https://github.com/nguyenvanlinh1902/Hearover/releases). Nothing else needs to be installed.
 
-- **Windows:** run `BabelBooth-setup.exe`. It installs without asking questions and opens the app.
-- **Mac:** open `BabelBooth.dmg`, drag the app to Applications and open it. When macOS asks to record system audio, click **Allow**.
+- **Windows:** run `Hearover-setup.exe`. It installs without asking questions and opens the app.
+- **Mac:** open `Hearover.dmg`, drag the app to Applications and open it. When macOS asks to record system audio, click **Allow**.
 
 On the first start, choose your language and the language to translate, then press **Download and start**.
 
@@ -38,7 +38,7 @@ The interface is in English or Vietnamese. It follows your system, or you can ch
 
 ## iPhone app (preview)
 
-Open `ios/BabelBooth.xcodeproj` in Xcode, pick your account under Signing and run it on iOS 18 or later. Two people talk into one phone and the translation comes out of the speaker or earphones. First run `ios/get-models.sh` once. Vietnamese is recognised on the phone. English, Chinese, Japanese, Korean and Thai also work offline, after the app fetches a 120–240 MB pack over Wi-Fi by itself. For other languages, speech is sent to Apple unless iOS can recognise them on the device. It has only been tried in the simulator, not on a real iPhone. A TestFlight version is being prepared. [Privacy](docs/privacy.md) · [Licences](docs/licences-iphone.md)
+Open `ios/Hearover.xcodeproj` in Xcode, pick your account under Signing and run it on iOS 18 or later. Two people talk into one phone and the translation comes out of the speaker or earphones. First run `ios/get-models.sh` once. Vietnamese is recognised on the phone. English, Chinese, Japanese, Korean and Thai also work offline, after the app fetches a 120–240 MB pack over Wi-Fi by itself. For other languages, speech is sent to Apple unless iOS can recognise them on the device. It has only been tried in the simulator, not on a real iPhone. A TestFlight version is being prepared. [Privacy](docs/privacy.md) · [Licences](docs/licences-iphone.md)
 
 ## Transcripts
 
@@ -53,10 +53,12 @@ You choose your own language and the one to translate; which of the two is being
 | English, Vietnamese | Yes | Yes |
 | French, German, Spanish, Italian, Portuguese, Dutch, Russian, Ukrainian, Polish, Czech, Slovak, Hungarian, Romanian, Bulgarian, Croatian, Swedish, Danish, Finnish, Estonian | Yes | Yes |
 | Japanese, Korean | Yes | Yes |
-| Chinese (Mandarin), Thai | Yes | macOS: the system voice. Windows: captions only for now |
+| Chinese (Mandarin), Thai | Yes | Yes |
 | Greek, Latvian, Slovenian, Lithuanian | Experimental: a third to half of the words were misheard in our small test, Lithuanian is untested | Experimental |
 
 In the same test Swedish, Danish, Estonian, Romanian and Hungarian had about a quarter to a third of the words misheard; Russian, German, French, Spanish, Italian, Chinese and Thai were clearly better (1–11%).
+
+The voices are about as clear to a speech recogniser as real speakers reading the same sentences. Finnish is the exception: it was misheard more often (14% against 2% of words, in four sentences).
 
 To add a language to the project, edit one JSON file: [docs/languages.md](docs/languages.md) (in Vietnamese).
 
@@ -66,7 +68,7 @@ Everything except English is translated through English, so quality is below a d
 
 ```
 System audio ──► speech recognition ──► translation ──► voice ──► speakers
-      │        (Parakeet, SenseVoice…)     (Firefox)         (VieNeu, Phonon, Supertonic)
+      │        (Parakeet, SenseVoice…)     (Firefox)         (VieNeu, Phonon, Supertonic…)
       └── lowered while speaking            └──► bilingual captions
 ```
 
@@ -93,7 +95,7 @@ System audio ──► speech recognition ──► translation ──► voice 
 
 ## Licence
 
-The code is MIT. Libraries inside the installers: [docs/licences-desktop.md](docs/licences-desktop.md). Models are downloaded separately, from Hugging Face or this project's [language pack release](https://github.com/nguyenvanlinh1902/BabelBooth/releases/tag/languages-1), under their own licences:
+The code is MIT. Libraries inside the installers: [docs/licences-desktop.md](docs/licences-desktop.md). Models are downloaded separately, from Hugging Face or this project's [language pack release](https://github.com/nguyenvanlinh1902/Hearover/releases/tag/languages-1), under their own licences:
 
 | Model | Used for | Licence |
 |---|---|---|
@@ -106,6 +108,8 @@ The code is MIT. Libraries inside the installers: [docs/licences-desktop.md](doc
 | [Zipformer Thai](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html) | Thai recognition | Apache-2.0 |
 | [Zipformer Vietnamese](https://huggingface.co/zzasdf/viet_iter3_pseudo_label) | Vietnamese recognition | Apache-2.0 |
 | [Punctuation model](training/punctuation) | Vietnamese punctuation and capitals, trained for this app on [OpenSubtitles](https://www.opensubtitles.org) and Wikimedia text from [OPUS](https://opus.nlpl.eu) | MIT code, see its page for the data |
+| [MeloTTS](https://github.com/myshell-ai/MeloTTS) | Chinese voice | MIT |
+| [MakHam](https://huggingface.co/pythainlp/MakHamTTS) by PyThaiNLP, with [FastThaiG2P](https://github.com/awslabs/FastThaiG2P) | Thai voice | Apache-2.0 |
 | [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) | Voice for the other languages | OpenRAIL |
 | [DPDFNet](https://github.com/ceva-ip/DPDFNet) by Ceva | Noise filter | Apache-2.0 |
 | [Whisper tiny](https://huggingface.co/Systran/faster-whisper-tiny) | Spotting other languages | MIT |

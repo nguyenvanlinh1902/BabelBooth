@@ -5,7 +5,7 @@ Chép từng ô sang trang của Apple. `tests/test_listing.py` kiểm tra giớ
 ## English (U.S.)
 
 ### Name
-BabelBooth: Voice Translator
+Hearover: Voice Translator
 
 ### Subtitle
 Vietnamese both ways, aloud
@@ -17,7 +17,7 @@ Put the phone between two people. Each one speaks their own language, and hears 
 vietnamese,interpreter,travel,conversation,offline,captions,subtitle,thai,japanese,korean,vietnam
 
 ### Description
-Put your iPhone between two people. One speaks Vietnamese, the other their own language. BabelBooth works out who is speaking, shows the translation and reads it aloud.
+Put your iPhone between two people. One speaks Vietnamese, the other their own language. Hearover works out who is speaking, shows the translation and reads it aloud.
 
 TALK
 The top half of the screen is turned around, so the person facing you reads their own language without moving the phone. No earphones needed.
@@ -40,7 +40,7 @@ No account, no ads, no analytics, and no server of ours. For some languages, iOS
 Translations can be wrong. Do not rely on them for medical, legal or emergency matters.
 
 ### What to Test
-Thank you for trying BabelBooth. It has not been used much on real iPhones yet, so these matter most:
+Thank you for trying Hearover. It has not been used much on real iPhones yet, so these matter most:
 1. Talk: put the phone between two people and speak in turn. Does it pick the right language? Is the voice loud enough?
 2. Listen: play a video on another device and read along.
 3. Try it on a noisy street, and with aeroplane mode on once the pack has downloaded.
@@ -59,7 +59,7 @@ The app downloads speech recognition model data (not executable code) from Huggi
 ## Vietnamese
 
 ### Name
-BabelBooth: Phiên dịch nói
+Hearover: Phiên dịch nói
 
 ### Subtitle
 Dịch hai chiều và đọc to
@@ -71,7 +71,7 @@ Dịch hai chiều và đọc to
 dịch,tiếng anh,du lịch,phiên dịch,giao tiếp,phụ đề,tiếng nhật,tiếng hàn
 
 ### Description
-Đặt iPhone giữa hai người. Một người nói tiếng Việt, người kia nói tiếng của họ. BabelBooth tự nhận ra ai đang nói tiếng gì, hiện bản dịch và đọc thành tiếng.
+Đặt iPhone giữa hai người. Một người nói tiếng Việt, người kia nói tiếng của họ. Hearover tự nhận ra ai đang nói tiếng gì, hiện bản dịch và đọc thành tiếng.
 
 TRÒ CHUYỆN
 Nửa trên màn hình quay về phía người đối diện, nên họ đọc được tiếng của mình mà không phải xoay máy. Không cần tai nghe.
@@ -94,7 +94,7 @@ Không tài khoản, không quảng cáo, không thống kê, không có máy ch
 Bản dịch có thể sai. Đừng dựa vào nó cho việc y tế, pháp lý hay khẩn cấp.
 
 ### What to Test
-Cảm ơn bạn đã thử BabelBooth. App chưa được dùng nhiều trên iPhone thật, nên cần nhất là:
+Cảm ơn bạn đã thử Hearover. App chưa được dùng nhiều trên iPhone thật, nên cần nhất là:
 1. Trò chuyện: đặt máy giữa hai người, nói lần lượt. App có nhận đúng tiếng không, giọng đọc có đủ to không?
 2. Nghe: mở video trên máy khác rồi đọc phụ đề.
 3. Thử ngoài đường ồn, và thử bật chế độ máy bay sau khi gói đã tải xong.
@@ -105,13 +105,13 @@ Khi góp ý, ghi giúp đời iPhone và tiếng bạn dùng.
 
 | Mục | Chọn |
 |---|---|
-| Bundle ID | `com.linhnv.babelbooth` |
-| SKU | `babelbooth` |
+| Bundle ID | `com.linhnv.hearover` |
+| SKU | `hearover` |
 | Primary language | English (U.S.) |
 | Category | Travel, phụ: Productivity |
 | Price | Free |
-| Privacy Policy URL | https://github.com/nguyenvanlinh1902/BabelBooth/blob/main/docs/privacy.md |
-| Support URL | https://github.com/nguyenvanlinh1902/BabelBooth/issues |
+| Privacy Policy URL | https://github.com/nguyenvanlinh1902/Hearover/blob/main/docs/privacy.md |
+| Support URL | https://github.com/nguyenvanlinh1902/Hearover/issues |
 | App Privacy | **Data Not Collected**. Chúng ta không nhận dữ liệu nào, và [Apple không bắt khai phần do chính Apple thu thập](https://developer.apple.com/app-store/app-privacy-details/). |
 | Encryption | Đã khai sẵn trong app, Apple không hỏi nữa |
 | Age rating | Trả lời "None" / "No" cho mọi câu |

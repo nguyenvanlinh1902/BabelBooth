@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct BabelBoothApp: App {
+struct HearoverApp: App {
     @StateObject private var booth = Booth()
 
     var body: some Scene {

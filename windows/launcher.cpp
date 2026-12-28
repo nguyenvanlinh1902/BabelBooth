@@ -1,4 +1,4 @@
-// BabelBooth.exe: chạy giao diện bằng bản Python nằm cạnh nó.
+// Hearover.exe: chạy giao diện bằng bản Python nằm cạnh nó.
 #include <windows.h>
 #include <string>
 
@@ -11,7 +11,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     STARTUPINFOW startup{sizeof(startup)};
     PROCESS_INFORMATION process{};
     if (!CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, 0, nullptr, folder.c_str(), &startup, &process)) {
-        MessageBoxW(nullptr, L"BabelBooth is damaged. Please install it again.", L"BabelBooth", MB_ICONERROR);
+        MessageBoxW(nullptr, L"Hearover is damaged. Please install it again.", L"Hearover", MB_ICONERROR);
         return 1;
     }
     AllowSetForegroundWindow(process.dwProcessId);

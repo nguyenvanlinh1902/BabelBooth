@@ -24,9 +24,10 @@ IS_APPLE = sys.platform == "darwin" and platform.machine() == "arm64"
 # Gói mà mọi tiếng dùng chung một loại model đều cần. Tác giả VieNeu báo bản int8 có thể méo tiếng trên CPU Intel/AMD đời cũ.
 ENGINE_COMPONENTS = {
     "parakeet": ["parakeet-mlx" if IS_APPLE else "parakeet-onnx"], "phonon": ["phonon"],
+    "melo": ["melo"], "makham": ["makham"],
     "vieneu": ["vieneu-int8" if IS_APPLE else "vieneu-fp32", "vieneu-codec"],
 }
-VOICE_GROUPS = {"phonon": "en", "vieneu": "vi", "supertonic": "other"}
+VOICE_GROUPS = {"phonon": "en", "vieneu": "vi", "supertonic": "other", "melo": "zh", "makham": "th"}
 
 
 def root():
@@ -137,7 +138,7 @@ def fetch(names, on_progress=lambda done: None, cancelled=lambda: False):
             for file in COMPONENTS[name]["files"]:
                 path, digest = partial / file_path(file), hashlib.sha256()
                 path.parent.mkdir(exist_ok=True)
-                request = urllib.request.Request(file["url"], headers={"User-Agent": "BabelBooth"})
+                request = urllib.request.Request(file["url"], headers={"User-Agent": "Hearover"})
                 with urllib.request.urlopen(request, timeout=30, context=context) as source, open(path, "wb") as target:
                     while block := source.read(1 << 18):
                         if cancelled():

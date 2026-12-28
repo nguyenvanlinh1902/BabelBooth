@@ -29,11 +29,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
-struct BabelBoothApp: App {
+struct HearoverApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        MenuBarExtra("BabelBooth", systemImage: "captions.bubble.fill") {
+        MenuBarExtra("Hearover", systemImage: "captions.bubble.fill") {
             StatusMenu(interpreter: delegate.interpreter, overlay: delegate.overlay)
         }
     }

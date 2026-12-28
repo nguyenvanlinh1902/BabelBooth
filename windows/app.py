@@ -1,4 +1,4 @@
-"""BabelBooth cho Windows: khung phụ đề song ngữ nổi ở góc trên màn hình, cửa sổ chính và biểu tượng ở khay hệ thống."""
+"""Hearover cho Windows: khung phụ đề song ngữ nổi ở góc trên màn hình, cửa sổ chính và biểu tượng ở khay hệ thống."""
 import json
 import sys
 
@@ -192,7 +192,7 @@ class App:
         self.languages, self.installing, self.install_error = [], {}, ""  # mã tiếng → phần đã tải
         self.window = Window(self)
         self.tray = QSystemTrayIcon(self.icon())
-        self.tray.setToolTip("BabelBooth")
+        self.tray.setToolTip("Hearover")
         self.menu = self.build_menu()
         self.tray.setContextMenu(self.menu)
         self.tray.activated.connect(lambda reason: reason == QSystemTrayIcon.Trigger and self.overlay.show())
@@ -217,7 +217,7 @@ class App:
 
     def build_menu(self):
         menu = QMenu()
-        menu.addAction(tr("Open BabelBooth", "Mở BabelBooth"), self.expand)
+        menu.addAction(tr("Open Hearover", "Mở Hearover"), self.expand)
         menu.addAction(tr("Show floating captions", "Hiện phụ đề nổi"), self.overlay.show)
         names = {
             language_name(item["code"]) + experimental(item): item["code"]
@@ -362,7 +362,7 @@ def main():
         import ctypes
 
         # Không có dòng này thì thanh tác vụ hiện biểu tượng của Python.
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("BabelBooth")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Hearover")
     application = QApplication(sys.argv)
     application.setWindowIcon(App.icon())
     application.setQuitOnLastWindowClosed(False)

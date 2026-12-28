@@ -177,7 +177,7 @@ shot(window, "settings")
 click(window.settings, "Góc trái")
 assert app.settings["corner"] == "left"
 click(window.settings, "English")
-assert app.window is not window and app.window.windowTitle() == "BabelBooth"
+assert app.window is not window and app.window.windowTitle() == "Hearover"
 shot(app.window, "settings-en")
 app.window.close()
 pump()

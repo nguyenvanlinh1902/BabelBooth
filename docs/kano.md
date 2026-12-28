@@ -53,7 +53,7 @@ Xếp loại dưới đây dựa trên phản hồi khi dùng thật trong lúc 
 
 Theo trang giới thiệu của họ, tháng 12/2026. "Không nêu" nghĩa là trang không nói tới.
 
-| | BabelBooth | [my-translator](https://github.com/phuc-nt/my-translator) | [live-translator](https://github.com/umutcetinkaya/live-translator) | [LiveTranslate](https://github.com/TheDeathDragon/LiveTranslate) |
+| | Hearover | [my-translator](https://github.com/phuc-nt/my-translator) | [live-translator](https://github.com/umutcetinkaya/live-translator) | [LiveTranslate](https://github.com/TheDeathDragon/LiveTranslate) |
 |---|---|---|---|---|
 | Hệ điều hành | macOS, Windows | macOS, Windows | macOS | Windows |
 | Chạy hoàn toàn trên máy | ✅ | Thử nghiệm, chỉ chip Apple | ✅ | ✅ |

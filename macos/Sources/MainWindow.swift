@@ -57,7 +57,7 @@ struct MainView: View {
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("BabelBooth").font(Theme.font(19, .bold)).padding(.horizontal, 12).padding(.bottom, 14)
+            Text("Hearover").font(Theme.font(19, .bold)).padding(.horizontal, 12).padding(.bottom, 14)
             ForEach(Page.allCases) { page in
                 Button { overlay.page = page } label: {
                     HStack(spacing: 10) {

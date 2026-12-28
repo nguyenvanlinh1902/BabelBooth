@@ -10,7 +10,7 @@ struct LanguagesView: View {
         var id: String { lang.code }
     }
 
-    private static let docs = URL(string: "https://github.com/nguyenvanlinh1902/BabelBooth/blob/main/docs")!
+    private static let docs = URL(string: "https://github.com/nguyenvanlinh1902/Hearover/blob/main/docs")!
 
     @EnvironmentObject private var booth: Booth
     @ObservedObject private var packs = Packs.shared

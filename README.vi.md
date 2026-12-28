@@ -1,6 +1,6 @@
-# BabelBooth
+# Hearover
 
-Dịch cabin 29 thứ tiếng, ghép cặp tuỳ ý, cho mọi thứ đang phát trên máy tính: mở YouTube, Zoom hay phim, BabelBooth tự hạ nhỏ tiếng gốc, đọc bản dịch đè lên và hiện phụ đề song ngữ ở góc màn hình.
+Dịch cabin 29 thứ tiếng, ghép cặp tuỳ ý, cho mọi thứ đang phát trên máy tính: mở YouTube, Zoom hay phim, Hearover tự hạ nhỏ tiếng gốc, đọc bản dịch đè lên và hiện phụ đề song ngữ ở góc màn hình.
 
 Miễn phí, chạy hoàn toàn trên máy, không cần API key. Âm thanh không gửi đi đâu, thống kê sử dụng của các thư viện đi kèm cũng được tắt. Mạng chỉ cần khi tải tiếng.
 
@@ -22,10 +22,10 @@ Máy 8 GB RAM có thể đủ nhưng chưa thử; nên có 16 GB.
 
 ## Cài đặt
 
-Tải ở trang [Releases](https://github.com/nguyenvanlinh1902/BabelBooth/releases), không phải cài thêm gì khác.
+Tải ở trang [Releases](https://github.com/nguyenvanlinh1902/Hearover/releases), không phải cài thêm gì khác.
 
-- **Windows:** mở `BabelBooth-setup.exe`. Máy tự cài rồi mở app luôn, không hỏi gì.
-- **Mac:** mở `BabelBooth.dmg`, kéo app vào Applications rồi mở. Khi macOS hỏi quyền ghi âm thanh hệ thống, bấm **Cho phép**.
+- **Windows:** mở `Hearover-setup.exe`. Máy tự cài rồi mở app luôn, không hỏi gì.
+- **Mac:** mở `Hearover.dmg`, kéo app vào Applications rồi mở. Khi macOS hỏi quyền ghi âm thanh hệ thống, bấm **Cho phép**.
 
 Lần đầu mở, chọn tiếng của bạn và tiếng cần dịch, rồi bấm **Tải rồi dùng luôn**.
 
@@ -35,7 +35,7 @@ Muốn tự build thì cần [uv](https://docs.astral.sh/uv/). Trên Mac có Com
 
 ## App iPhone (bản thử)
 
-Mở `ios/BabelBooth.xcodeproj` bằng Xcode, chọn tài khoản của bạn ở mục Signing rồi chạy trên máy có iOS 18 trở lên. Hai người nói vào một máy, app dịch và đọc ra loa hoặc tai nghe. Trước khi build, chạy `ios/get-models.sh` một lần. Tiếng Việt nghe ngay trên máy. Anh, Trung, Nhật, Hàn, Thái cũng nghe không cần mạng, sau khi app tự tải gói 120–240 MB qua Wi-Fi. Các tiếng khác thì tiếng nói được gửi tới Apple, trừ khi iOS có sẵn bộ nghe trên máy. Mới thử trên máy ảo, chưa thử trên iPhone thật. Bản TestFlight đang được chuẩn bị ([hướng dẫn](docs/testflight.md)). [Quyền riêng tư](docs/privacy.md) · [Giấy phép](docs/licences-iphone.md)
+Mở `ios/Hearover.xcodeproj` bằng Xcode, chọn tài khoản của bạn ở mục Signing rồi chạy trên máy có iOS 18 trở lên. Hai người nói vào một máy, app dịch và đọc ra loa hoặc tai nghe. Trước khi build, chạy `ios/get-models.sh` một lần. Tiếng Việt nghe ngay trên máy. Anh, Trung, Nhật, Hàn, Thái cũng nghe không cần mạng, sau khi app tự tải gói 120–240 MB qua Wi-Fi. Các tiếng khác thì tiếng nói được gửi tới Apple, trừ khi iOS có sẵn bộ nghe trên máy. Mới thử trên máy ảo, chưa thử trên iPhone thật. Bản TestFlight đang được chuẩn bị ([hướng dẫn](docs/testflight.md)). [Quyền riêng tư](docs/privacy.md) · [Giấy phép](docs/licences-iphone.md)
 
 ## Bản ghi
 
@@ -50,10 +50,12 @@ Bạn chọn tiếng của mình và tiếng cần dịch, cặp nào cũng đư
 | Anh, Việt | Có | Có |
 | Pháp, Đức, Tây Ban Nha, Ý, Bồ Đào Nha, Hà Lan, Nga, Ukraina, Ba Lan, Séc, Slovak, Hungary, Romania, Bulgaria, Croatia, Thụy Điển, Đan Mạch, Phần Lan, Estonia | Có | Có |
 | Nhật, Hàn | Có | Có |
-| Trung (phổ thông), Thái | Có | macOS: giọng của hệ thống. Windows: mới chỉ hiện chữ |
+| Trung (phổ thông), Thái | Có | Có |
 | Hy Lạp, Latvia, Slovenia, Litva | Thử nghiệm: một phần ba tới một nửa số từ nghe sai trong bài thử nhỏ, Litva chưa thử | Thử nghiệm |
 
 Trong bài thử đó, Thụy Điển, Đan Mạch, Estonia, Romania, Hungary nghe sai khoảng một phần tư tới một phần ba số từ; Nga, Đức, Pháp, Tây Ban Nha, Ý, Trung, Thái tốt hơn hẳn (1–11%).
+
+Đem bộ nghe thử lại thì giọng đọc của app rõ ngang người thật đọc cùng câu. Riêng tiếng Phần Lan kém hơn: sai 14% số từ so với 2%, thử trên bốn câu.
 
 Muốn đóng góp thêm một tiếng cho dự án thì sửa một file JSON: [docs/languages.md](docs/languages.md).
 
@@ -82,7 +84,7 @@ Vì sao làm vậy và còn thiếu gì: [docs/giai-phap.md](docs/giai-phap.md),
 
 ## Giấy phép
 
-Mã nguồn: MIT. Thư viện nằm trong bộ cài: [docs/licences-desktop.md](docs/licences-desktop.md). Các model được tải riêng từ Hugging Face hoặc [bản phát hành gói ngôn ngữ](https://github.com/nguyenvanlinh1902/BabelBooth/releases/tag/languages-1) của dự án, và có giấy phép riêng:
+Mã nguồn: MIT. Thư viện nằm trong bộ cài: [docs/licences-desktop.md](docs/licences-desktop.md). Các model được tải riêng từ Hugging Face hoặc [bản phát hành gói ngôn ngữ](https://github.com/nguyenvanlinh1902/Hearover/releases/tag/languages-1) của dự án, và có giấy phép riêng:
 
 | Model | Việc | Giấy phép |
 |---|---|---|
@@ -95,6 +97,8 @@ Mã nguồn: MIT. Thư viện nằm trong bộ cài: [docs/licences-desktop.md](
 | [Zipformer Thai](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html) | Nghe tiếng Thái | Apache-2.0 |
 | [Zipformer Việt](https://huggingface.co/zzasdf/viet_iter3_pseudo_label) | Nghe tiếng Việt | Apache-2.0 |
 | [Model dấu câu](training/punctuation) | Dấu câu và chữ hoa tiếng Việt, tự train cho app bằng chữ từ [OpenSubtitles](https://www.opensubtitles.org) và Wikimedia, lấy qua [OPUS](https://opus.nlpl.eu) | Code MIT, dữ liệu xem trang của nó |
+| [MeloTTS](https://github.com/myshell-ai/MeloTTS) | Giọng Trung | MIT |
+| [MakHam](https://huggingface.co/pythainlp/MakHamTTS) của PyThaiNLP, kèm [FastThaiG2P](https://github.com/awslabs/FastThaiG2P) | Giọng Thái | Apache-2.0 |
 | [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) | Giọng cho các tiếng khác | OpenRAIL |
 | [DPDFNet](https://github.com/ceva-ip/DPDFNet) của Ceva | Lọc tạp âm | Apache-2.0 |
 | [Whisper tiny](https://huggingface.co/Systran/faster-whisper-tiny) | Nhận ra tiếng thứ ba | MIT |

@@ -1,6 +1,6 @@
 # Licences in the iPhone app
 
-BabelBooth itself is under the [MIT licence](../LICENSE). It includes or downloads:
+Hearover itself is under the [MIT licence](../LICENSE). It includes or downloads:
 
 | Part | Used for | Licence |
 |---|---|---|

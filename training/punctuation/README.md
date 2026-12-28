@@ -1,6 +1,6 @@
 # Model dấu câu tiếng Việt
 
-Bộ nghe tiếng Việt viết ra chữ trơn. Model này thêm dấu phẩy, chấm, hỏi và chữ hoa. File dùng trong app là `core/vi_punctuation.bin` (3 MB), chạy bằng `core/punctuate.py` trên máy tính và `ios/BabelBooth/Punctuator.swift` trên iPhone.
+Bộ nghe tiếng Việt viết ra chữ trơn. Model này thêm dấu phẩy, chấm, hỏi và chữ hoa. File dùng trong app là `core/vi_punctuation.bin` (3 MB), chạy bằng `core/punctuate.py` trên máy tính và `ios/Hearover/Punctuator.swift` trên iPhone.
 
 Cấu tạo: bảng 16.000 từ và 6 lớp tích chập, 2,8 triệu tham số, nén int8.
 

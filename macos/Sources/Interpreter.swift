@@ -107,8 +107,8 @@ final class Interpreter: ObservableObject {
 
     /// Giọng đọc; rỗng là dùng giọng của macOS.
     /// Mặc định chọn giọng nhiều ngữ điệu và nói nhanh sẵn, để đỡ phải tua nhanh.
-    private static let defaultVoices = ["vi": "Trúc Ly", "en": "Easton", "other": "M3"]
-    private static let voiceKeys = ["vi": "vietnameseVoice", "en": "englishVoice", "other": "foreignVoice"]
+    private static let defaultVoices = ["vi": "Trúc Ly", "en": "Easton", "other": "M3", "zh": "Melo", "th": "MakHam"]
+    private static let voiceKeys = ["vi": "vietnameseVoice", "en": "englishVoice", "other": "foreignVoice", "zh": "chineseVoice", "th": "thaiVoice"]
     /// Theo nhóm giọng, xem `LocalAI.Preset`.
     @Published var voices = defaultVoices.reduce(into: [String: String]()) {
         $0[$1.key] = UserDefaults.standard.string(forKey: voiceKeys[$1.key]!) ?? $1.value
@@ -366,12 +366,12 @@ final class Interpreter: ObservableObject {
             status = tr("Ready. Play a video and it is translated automatically.", "Đã sẵn sàng. Mở video là app tự dịch.")
         } catch {
             stop()
-            errorMessage = tr("\(error.localizedDescription). Turn on BabelBooth in System Settings → Privacy & Security → Screen & System Audio Recording, then try again.", "\(error.localizedDescription). Kiểm tra System Settings → Privacy & Security → Screen & System Audio Recording, bật BabelBooth rồi thử lại.")
+            errorMessage = tr("\(error.localizedDescription). Turn on Hearover in System Settings → Privacy & Security → Screen & System Audio Recording, then try again.", "\(error.localizedDescription). Kiểm tra System Settings → Privacy & Security → Screen & System Audio Recording, bật Hearover rồi thử lại.")
             return
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
             guard let self, self.isRunning, session == self.session, !self.systemAudio.hasHeardAnything else { return }
-            self.status = tr("Nothing heard yet. If a video is playing, turn on BabelBooth in System Settings → Privacy & Security → Screen & System Audio Recording.", "Chưa nghe thấy gì. Nếu video đang phát, bật BabelBooth trong System Settings → Privacy & Security → Screen & System Audio Recording.")
+            self.status = tr("Nothing heard yet. If a video is playing, turn on Hearover in System Settings → Privacy & Security → Screen & System Audio Recording.", "Chưa nghe thấy gì. Nếu video đang phát, bật Hearover trong System Settings → Privacy & Security → Screen & System Audio Recording.")
         }
     }
 
@@ -385,7 +385,7 @@ final class Interpreter: ObservableObject {
         let session = session
         guard await AVCaptureDevice.requestAccess(for: .audio) else {
             stop()
-            errorMessage = tr("No microphone access. Turn on BabelBooth in System Settings → Privacy & Security → Microphone.", "Chưa cấp quyền micro. Mở System Settings → Privacy & Security → Microphone và bật BabelBooth.")
+            errorMessage = tr("No microphone access. Turn on Hearover in System Settings → Privacy & Security → Microphone.", "Chưa cấp quyền micro. Mở System Settings → Privacy & Security → Microphone và bật Hearover.")
             return
         }
         // Người dùng đã tắt trong lúc đợi cấp quyền.

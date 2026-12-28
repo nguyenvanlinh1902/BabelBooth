@@ -73,7 +73,7 @@ final class Booth: ObservableObject {
             apple = langs.filter { !local.contains($0) }.reduce(into: [:]) { $0[$1] = SFSpeechRecognizer(locale: Locale(identifier: $1.voiceCode)) }
             guard await Self.allowed(speech: !apple.isEmpty) else {
                 stop()
-                errorMessage = tr("BabelBooth needs the microphone and speech recognition. Turn both on in Settings → Apps → BabelBooth.", "BabelBooth cần quyền micro và nhận dạng giọng nói. Bật cả hai trong Cài đặt → Ứng dụng → BabelBooth.")
+                errorMessage = tr("Hearover needs the microphone and speech recognition. Turn both on in Settings → Apps → Hearover.", "Hearover cần quyền micro và nhận dạng giọng nói. Bật cả hai trong Cài đặt → Ứng dụng → Hearover.")
                 return
             }
             guard activity == wanted else { return }

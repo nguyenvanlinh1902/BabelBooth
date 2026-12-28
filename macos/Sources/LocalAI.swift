@@ -12,7 +12,7 @@ final class LocalAI: ObservableObject {
     struct Preset: Identifiable, Hashable {
         let id: String
         let label: String
-        /// "vi", "en", hoặc "other" cho các tiếng còn lại.
+        /// "vi", "en", "zh", "th", hoặc "other" cho các tiếng còn lại.
         let group: String
     }
     struct Choice: Identifiable, Hashable {
@@ -29,7 +29,7 @@ final class LocalAI: ObservableObject {
     }
 
     static let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("BabelBooth/voice")
+        .appendingPathComponent("Hearover/voice")
     /// Lỗi của lần chạy gần nhất.
     static let log = directory.appendingPathComponent("helper.log")
 
@@ -54,7 +54,16 @@ final class LocalAI: ObservableObject {
     private var translations: [Int32: CheckedContinuation<String, Error>] = [:]
     private var nextID: Int32 = 0
 
+    /// Tới bản 0.10 app tên là BabelBooth: chuyển model và bản ghi sang chỗ mới, khỏi tải lại.
+    private static func moveOldData() {
+        let new = directory.deletingLastPathComponent()
+        let old = new.deletingLastPathComponent().appendingPathComponent("BabelBooth")
+        guard !FileManager.default.fileExists(atPath: new.path) else { return }
+        try? FileManager.default.moveItem(at: old, to: new)
+    }
+
     func start(helper: URL?) {
+        Self.moveOldData()
         // Bản phát hành mang sẵn Python trong app; bản tự build thì dùng cái do setup-ai.sh tạo.
         let python = [
             Bundle.main.resourceURL?.appendingPathComponent("python/bin/python3"), Self.directory.appendingPathComponent(".venv/bin/python"),

@@ -85,7 +85,7 @@ final class OverlayController: ObservableObject {
                 contentRect: CGRect(x: 0, y: 0, width: 940, height: 680),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false
             )
-            window.title = "BabelBooth"
+            window.title = "Hearover"
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
             window.isMovableByWindowBackground = true

@@ -1,6 +1,6 @@
 """Thêm dấu câu và chữ hoa cho chữ tiếng Việt mà bộ nghe viết ra trơn tuột.
 
-Model nhỏ (3 MB) tự train, chạy bằng numpy. iPhone dùng cùng file model: ios/BabelBooth/Punctuator.swift.
+Model nhỏ (3 MB) tự train, chạy bằng numpy. iPhone dùng cùng file model: ios/Hearover/Punctuator.swift.
 """
 import json
 from pathlib import Path

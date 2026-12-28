@@ -4,14 +4,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 out=build/testflight
-archive=$out/BabelBooth.xcarchive
+archive=$out/Hearover.xcarchive
 rm -rf "$out"; mkdir -p "$out"
 
 # Chưa ký ở bước này: Apple ký lúc export, nên không cần chứng chỉ dev hay iPhone đã đăng ký.
-xcodebuild archive -project BabelBooth.xcodeproj -scheme BabelBooth -configuration Release -destination "generic/platform=iOS" \
+xcodebuild archive -project Hearover.xcodeproj -scheme Hearover -configuration Release -destination "generic/platform=iOS" \
   -archivePath "$archive" CURRENT_PROJECT_VERSION="${BUILD_NUMBER:-1}" CODE_SIGNING_ALLOWED=NO | grep -E "error|warning: [^M]|ARCHIVE"
 
-app=$archive/Products/Applications/BabelBooth.app
+app=$archive/Products/Applications/Hearover.app
 for file in PrivacyInfo.xcprivacy vi/encoder.onnx vi_punctuation.bin languages.json; do
   [[ -e $app/$file ]] || { echo "::error::$file is missing from the app"; exit 1; }
 done
@@ -44,5 +44,5 @@ cat > "$out/export.plist" <<PLIST
 PLIST
 xcodebuild -exportArchive -archivePath "$archive" -exportPath "$out" -exportOptionsPlist "$out/export.plist" \
   -allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-xcrun altool --upload-app --type ios --file "$out/BabelBooth.ipa" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+xcrun altool --upload-app --type ios --file "$out/Hearover.ipa" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
 echo "::notice::Sent build ${BUILD_NUMBER:-1} to TestFlight. Apple usually needs a while to process it."
