@@ -1,0 +1,144 @@
+{
+  "vi": {
+    "title": "BabelBooth: mở video tiếng Anh, nghe bằng tiếng Việt",
+    "description": "BabelBooth đọc bản dịch tiếng Việt đè lên YouTube, phim và cuộc gọi, ngay khi người ta đang nói. Miễn phí, chạy trên máy của bạn.",
+    "nav_languages": "Ngôn ngữ",
+    "nav_get": "Tải về",
+    "other": "English",
+    "other_code": "en",
+    "h1": [
+      "Mở video tiếng Anh.",
+      "Nghe bằng tiếng Việt."
+    ],
+    "lead": "BabelBooth vặn nhỏ tiếng gốc và đọc bản dịch đè lên, ngay khi người ta đang nói. YouTube, phim hay cuộc gọi đều được.",
+    "try": "Nghe thử 20 giây",
+    "cta": "Tải miễn phí",
+    "play": "Nghe thử",
+    "pause": "Tạm dừng",
+    "track_en": "Tiếng gốc",
+    "track_vi": "Bản dịch",
+    "made": "Bản dịch và giọng đọc do BabelBooth tạo, ghép sẵn để nghe thử. Gạt công tắc để nghe tiếng gốc.",
+    "work": [
+      "Họp với khách Nhật, nghe bằng tiếng Việt",
+      "Họ nói tiếng của họ, bạn nghe tiếng Việt. Lỡ một câu thì đọc lại ngay trên màn hình, họp xong còn nguyên bản ghi hai thứ tiếng.",
+      "Cửa sổ BabelBooth với các câu Anh và Việt vừa dịch"
+    ],
+    "phone": [
+      "Đi Thái, đặt điện thoại xuống bàn rồi nói",
+      "Mỗi người một nửa màn hình, chữ quay đúng về phía mình. App tự biết ai đang nói tiếng gì và đọc bản dịch ra loa.",
+      "Bản iPhone sắp mở cho dùng thử.",
+      "Màn Trò chuyện, tiếng Thái và tiếng Việt",
+      "Màn Nghe với phụ đề Anh và Việt"
+    ],
+    "languages_title": "Tiếng Việt với {} thứ tiếng",
+    "languages": "Trên Mac và Windows, cần tiếng nào thì thêm tiếng đó. Bốn tiếng chữ mảnh còn thử nghiệm. iPhone có ít tiếng hơn.",
+    "get_title": "Miễn phí. Không tài khoản, không quảng cáo.",
+    "windows": "Tải về, giải nén, bấm đúp <b>windows\\setup.bat</b>. Xong thì mở <b>windows\\BabelBooth.bat</b>.",
+    "windows_button": "Tải cho Windows",
+    "windows_note": "Bản thử nghiệm {}, Windows 10 trở lên. Lần đầu tải thêm khoảng 2,5 GB. Windows có thể cảnh báo vì app chưa ký.",
+    "mac": "Chip Apple, macOS 15. Hiện phải cài bằng Terminal.",
+    "mac_how": "Xem cách cài",
+    "iphone": "Sắp có bản dùng thử, cần iOS 18 trở lên.",
+    "ask_title": "Hỏi trước khi tải",
+    "asks": [
+      [
+        "Lời tôi nói có bị gửi đi đâu không?",
+        "Trên Mac và Windows thì không, mọi thứ chạy trên máy bạn. Trên iPhone, tiếng Việt được nghe ngay trên máy; vài tiếng khác có thể gửi tới Apple để chuyển thành chữ. Chúng tôi không có máy chủ nào nhận dữ liệu của bạn."
+      ],
+      [
+        "Dịch có chính xác không?",
+        "Câu nói rõ, thông thường thì hiểu tốt. App hay nghe sai khi nhiều người nói cùng lúc hoặc khi câu tiếng Việt chen từ tiếng Anh. Đừng dựa vào nó cho việc y tế, pháp lý hay khẩn cấp."
+      ],
+      [
+        "Có bị trễ không?",
+        "Có, bản dịch đi sau người nói vài giây, như phiên dịch thật."
+      ],
+      [
+        "Máy tôi có chạy nổi không?",
+        "App dùng khoảng 0,6 đến 1,5 GB bộ nhớ khi đang dịch. Nên có máy 16 GB."
+      ],
+      [
+        "Có cần mạng không?",
+        "Trên máy tính chỉ cần khi cài và khi thêm tiếng. Xong rồi thì dịch không cần mạng."
+      ],
+      [
+        "Bản Windows nghe được micro chưa?",
+        "Chưa. Bản Windows mới dịch âm thanh phát ra từ máy. Bản Mac có cả hai."
+      ]
+    ],
+    "privacy": "Quyền riêng tư",
+    "licences": "Giấy phép",
+    "feedback": "Góp ý"
+  },
+  "en": {
+    "title": "BabelBooth: play an English video, hear it in Vietnamese",
+    "description": "BabelBooth speaks a live translation over YouTube, films and calls, between Vietnamese and other languages. Free, and it runs on your own device.",
+    "nav_languages": "Languages",
+    "nav_get": "Download",
+    "other": "Tiếng Việt",
+    "other_code": "vi",
+    "h1": [
+      "Play it in English.",
+      "Hear it in Vietnamese."
+    ],
+    "lead": "BabelBooth turns down the original sound and speaks the translation over it while people are still talking. It works on YouTube, films and calls.",
+    "try": "Hear it, 20 seconds",
+    "cta": "Download free",
+    "play": "Play the demo",
+    "pause": "Pause",
+    "track_en": "Original",
+    "track_vi": "Translation",
+    "made": "Translated and voiced by BabelBooth, mixed in advance for this demo. Flip the switch to hear the original.",
+    "work": [
+      "Follow a call in a language you don’t speak",
+      "They speak theirs, you hear yours. If you miss a sentence, read it on the screen, and keep the transcript in both languages afterwards.",
+      "The BabelBooth window with English and Vietnamese sentences"
+    ],
+    "phone": [
+      "In Vietnam, put your phone on the table and talk",
+      "Each person gets half the screen, turned to face them. The app works out who is speaking which language and reads the translation aloud.",
+      "The iPhone version will open for testing soon.",
+      "The Talk screen in Thai and Vietnamese",
+      "The Listen screen with English and Vietnamese captions"
+    ],
+    "languages_title": "Vietnamese and {} other languages",
+    "languages": "On Mac and Windows, add only the languages you need. The four in lighter type are experimental. iPhone has fewer.",
+    "get_title": "Free. No account, no ads.",
+    "windows": "Download, extract and double-click <b>windows\\setup.bat</b>. Then open <b>windows\\BabelBooth.bat</b>.",
+    "windows_button": "Download for Windows",
+    "windows_note": "Experimental {}, for Windows 10 or later. The first run downloads about 2.5 GB more. Windows may warn you because the app is not signed.",
+    "mac": "Apple silicon, macOS 15. For now it is installed from the Terminal.",
+    "mac_how": "Show the steps",
+    "iphone": "A test version is coming soon, for iOS 18 or later.",
+    "ask_title": "Before you download",
+    "asks": [
+      [
+        "Is what I say sent anywhere?",
+        "Not on Mac or Windows: everything runs on your machine. On iPhone, Vietnamese is recognised on the device; some other languages may go to Apple to be turned into text. We have no server that receives your data."
+      ],
+      [
+        "How accurate is it?",
+        "Good with clear everyday speech. It often mishears several people at once, or Vietnamese mixed with English words. Do not rely on it for medical, legal or emergency matters."
+      ],
+      [
+        "Is there a delay?",
+        "Yes, the translation runs a few seconds behind, as a human interpreter would."
+      ],
+      [
+        "Will my computer cope?",
+        "The app uses about 0.6 to 1.5 GB of memory while translating. 16 GB is recommended."
+      ],
+      [
+        "Does it need the internet?",
+        "On a computer, only for setup and to add a language. After that it translates offline."
+      ],
+      [
+        "Does Windows hear the microphone?",
+        "Not yet. It translates sound played by the computer. The Mac version does both."
+      ]
+    ],
+    "privacy": "Privacy",
+    "licences": "Licences",
+    "feedback": "Feedback"
+  }
+}

@@ -1,0 +1,8 @@
+<svg viewBox="0 0 1600 740" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<rect class="air" width="1600" height="740"/><circle class="sun" cx="520" cy="250" r="105"/>
+<path class="far" d="M0 470 170 370 330 430 560 300 760 410 960 330 1190 440 1390 350 1600 430V740H0Z"/>
+<path class="mid" d="M0 560Q260 430 560 520T1120 510 1600 540V740H0Z"/>
+<g class="temple"><path d="M392 330h16v-52h-16z"/><path d="M280 372q70-10 120-50 50 40 120 50l-14 22H294z"/><path d="M320 394h160v44H320z"/><path d="M250 474q90-12 150-52 60 40 150 52l-16 24H266z"/><path d="M296 498h208v50H296z"/><path d="M214 588q110-14 186-62 76 48 186 62l-18 28H232z"/><path d="M270 616h260v80H270z"/></g>
+<path class="near" d="M0 690Q420 600 820 670T1600 640V740H0Z"/>
+<g class="shop"><path class="wall" d="M760 470h330v230H760z"/><path class="roof" d="M730 478l40-66h310l40 66z"/><path class="cloth" d="M790 500h66v62h-66zM864 500h66v62h-66zM938 500h66v62h-66z"/><path class="glow" d="M790 562h214v138H790z"/><circle class="lamp" cx="1046" cy="528" r="22"/><path class="seat" d="M800 662h28v38h-28zM842 662h28v38h-28zM884 662h28v38h-28zM926 662h28v38h-28zM968 662h28v38h-28z"/></g>
+</svg>

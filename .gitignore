@@ -9,3 +9,4 @@ training/punctuation/data/
 *.npz
 *.safetensors
 training/punctuation/vocab.txt
+site/dist/
