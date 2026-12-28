@@ -14,11 +14,13 @@ import shutil
 import sys
 import tarfile
 import threading
+import time
 import unicodedata
 from pathlib import Path
 
 CATALOG = json.loads(Path(__file__).with_name("languages.json").read_text(encoding="utf-8"))
 LANGUAGES, COMPONENTS = CATALOG["languages"], CATALOG["components"]
+RETRY_AFTER = [1, 4, 10]  # giây; máy chủ bận hoặc mạng chập chờn thì thử lại
 BASE = ["whisper-tiny", "noise"]  # cặp tiếng nào cũng cần
 IS_APPLE = sys.platform == "darwin" and platform.machine() == "arm64"
 # Gói mà mọi tiếng dùng chung một loại model đều cần. Tác giả VieNeu báo bản int8 có thể méo tiếng trên CPU Intel/AMD đời cũ.
@@ -119,6 +121,7 @@ class Cancelled(Exception):
 
 def fetch(names, on_progress=lambda done: None, cancelled=lambda: False):
     """Tải các gói. Thư mục chỉ mang tên thật khi đã đủ và đúng sha256."""
+    import http.client
     import ssl
     import urllib.request
 
@@ -136,19 +139,31 @@ def fetch(names, on_progress=lambda done: None, cancelled=lambda: False):
         partial.mkdir()
         try:
             for file in COMPONENTS[name]["files"]:
-                path, digest = partial / file_path(file), hashlib.sha256()
+                path = partial / file_path(file)
                 path.parent.mkdir(exist_ok=True)
                 request = urllib.request.Request(file["url"], headers={"User-Agent": "Hearover"})
-                with urllib.request.urlopen(request, timeout=30, context=context) as source, open(path, "wb") as target:
-                    while block := source.read(1 << 18):
-                        if cancelled():
-                            raise Cancelled
-                        target.write(block)
-                        digest.update(block)
-                        done += len(block)
-                        on_progress(done / total)
-                if digest.hexdigest() != file["sha256"]:
-                    raise OSError(f"{path.name}: sha256 mismatch")
+                before = done
+                for wait in [*RETRY_AFTER, None]:
+                    digest, done = hashlib.sha256(), before
+                    try:
+                        with urllib.request.urlopen(request, timeout=30, context=context) as source, open(path, "wb") as target:
+                            while block := source.read(1 << 18):
+                                if cancelled():
+                                    raise Cancelled
+                                target.write(block)
+                                digest.update(block)
+                                done += len(block)
+                                on_progress(done / total)
+                        if digest.hexdigest() != file["sha256"]:
+                            raise OSError(f"{path.name}: sha256 mismatch")
+                        break
+                    except (OSError, http.client.HTTPException):
+                        if wait is None:
+                            raise
+                        for _ in range(wait * 10):
+                            if cancelled():
+                                raise Cancelled
+                            time.sleep(0.1)
                 if path.name.endswith(".tar.xz"):
                     with tarfile.open(path) as archive:
                         archive.extractall(partial, filter="data")

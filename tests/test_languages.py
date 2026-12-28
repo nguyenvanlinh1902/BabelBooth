@@ -33,6 +33,8 @@ import urllib.request
 
 slow = 0
 fail = False
+busy = 0  # số lần tới máy chủ còn báo bận
+languages.RETRY_AFTER = [0, 0, 0]
 
 
 class Response(io.BytesIO):
@@ -42,8 +44,12 @@ class Response(io.BytesIO):
 
 
 def urlopen(*_, **__):
+    global busy
     if fail:
         raise OSError("offline")
+    if busy:
+        busy -= 1
+        raise OSError("503")
     return Response(PACK)
 
 
@@ -69,6 +75,7 @@ with tempfile.TemporaryDirectory() as home:
     ours = folders()
     assert ours == set(languages.components("vi+en")) and set(languages.BASE) < ours
     extra = lambda: folders() - ours
+    busy = 3
     for code in ("ru", "fr", "ja", "th"):
         store.install(code)
     wait(lambda e: e.get("install") == "th" and e.get("done"))
